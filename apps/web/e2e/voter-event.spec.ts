@@ -1,16 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { giveMedal } from './ballot.ts'
 
 // Data comes from firebase/scripts/seed.ts. Each test gets a fresh browser context, so
 // a fresh anonymous voter.
-
-/** Shows `cookie` (by its thumbnail) and gives it the medal for `place` ('1st', '2nd', '3rd'). */
-async function giveMedal(page: Page, cookie: number, place: string) {
-  await page.getByRole('button', { name: new RegExp(`^Show cookie ${cookie}\\b`) }).click()
-  await page
-    .getByRole('group', { name: `Give cookie ${cookie} a medal` })
-    .getByRole('button', { name: new RegExp(`^${place} place`) })
-    .click()
-}
 
 test('a voter ranks every category and submits once', async ({ page }) => {
   await page.goto('/event/bake-off-2025')
