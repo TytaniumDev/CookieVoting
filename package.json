@@ -21,6 +21,7 @@
     "test": "npm run test --workspaces --if-present",
     "test:stories": "npm run test:stories -w @cookie-voting/web",
     "test:e2e": "npm run build -w @cookie-voting/functions && firebase emulators:exec --project demo-cookie-voting --only auth,firestore,storage,functions \"npm run seed && npm run test:e2e -w @cookie-voting/web\"",
+    "test:live": "npm run test:live -w @cookie-voting/web",
     "storybook": "npm run storybook -w @cookie-voting/web",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build",
     "emulators": "npm run build -w @cookie-voting/functions && firebase emulators:start --project demo-cookie-voting",

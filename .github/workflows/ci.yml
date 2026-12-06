@@ -216,3 +216,8 @@ jobs:
         run: npx firebase deploy --project cookie-voting --only firestore,storage,functions,hosting --force --non-interactive
       - name: Apply the photo bucket's CORS config
         run: gcloud storage buckets update gs://cookie-voting.firebasestorage.app --cors-file=firebase/storage-cors.json
+      # Read-only checks that the live site came up: config, sign-in, App Check, 404,
+      # manifest, link previews. They never sign in or touch data (playwright.live.config.ts).
+      - run: npx playwright install --with-deps chromium
+      - name: Check the live site
+        run: npm run test:live
