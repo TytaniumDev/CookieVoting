@@ -550,7 +550,11 @@ still accepts partial ballots.
 
 Voters sign in anonymously on page load (`useVoter` in `lib/auth.ts`).
 Selections live in React state in `BallotFlow` (`awardPlace` from
-`packages/shared`) and survive moving between categories, but not a reload.
+`packages/shared`) and are mirrored to `localStorage` per event and voter
+(`lib/ballotDraft.ts`), with the screen the voter is on, so a reload before
+submit (a phone dropping the tab, pull-to-refresh, a deploy's stale-chunk
+reload) carries on with the same picks. The draft is cleared once the server
+has the ballot; without storage (private mode) picks stay in memory only.
 Submit writes `events/{eventId}/ballots/{uid}` once (`lib/ballots.ts`, kept
 apart from `lib/mutations.ts` so the voter chunk doesn't load Storage). The
 page listens to the voter's own ballot doc: once it exists, the voter sees the
