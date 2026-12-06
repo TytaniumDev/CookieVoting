@@ -35,6 +35,7 @@ npm test                 # unit tests (all workspaces)
 npm run test:stories     # every story rendered + play fn + axe, in Chromium
 npm run test:emulators   # security rules + Cloud Functions tests on the Firebase emulators (needs Java 21)
 npm run test:e2e         # Playwright against a build on the seeded emulators (mobile + desktop profiles)
+npm run test:live        # read-only checks of https://cookie-voting.web.app (CI runs them after each deploy)
 npm run emulators        # local Firebase (UI at http://localhost:4000); then `npm run seed` in another shell
 npm run storybook        # Storybook at http://localhost:6006
 npm run format           # Prettier write

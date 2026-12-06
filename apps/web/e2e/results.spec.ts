@@ -1,25 +1,7 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { cookieRows, openAllResults, pointsOf } from './resultsPage.ts'
 
 // Data comes from firebase/scripts/seed.ts: bake-off-2024 has results open and 20 ballots.
-
-/** The results' last slide: every cookie of every category, in one list. */
-async function openAllResults(page: Page): Promise<Locator> {
-  await page.getByRole('button', { name: '📜 All results' }).click()
-  return page.getByRole('region', { name: 'All results' })
-}
-
-function cookieRows(page: Page, category: string): Locator {
-  return page
-    .getByRole('region', { name: 'All results' })
-    .getByRole('region', { name: category })
-    .getByRole('listitem')
-}
-
-async function pointsOf(row: Locator): Promise<number> {
-  const match = /(\d+)\s+pts?\b/.exec(await row.innerText())
-  if (!match) throw new Error(`No points in: ${await row.innerText()}`)
-  return Number(match[1])
-}
 
 /** Every cookie's points in a category, added up. */
 async function totalPoints(page: Page, category: string): Promise<number> {

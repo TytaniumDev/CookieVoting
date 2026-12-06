@@ -808,6 +808,26 @@ until real-device testing (useful from phase 3).
   (wider than the ball if needed, never past the edge) and the layout reserves the tie
   line (`layoutOrnaments` `ties`).
 
+### Session — 2026-12-05 (event-readiness tests)
+
+- Owner asked for an end-to-end test of every flow before the first big event. New
+  `e2e/event-day.spec.ts` runs a whole event on the emulators: an admin builds it from an
+  empty dashboard (bakers, two plates, tap to box and tag), three voters on their own
+  phones (two at once), the live ballot count, one ballot per phone, each voter's own
+  shuffle (checked against their stored ballot), opening results (the waiting voter moves
+  over by themselves), a late voter (picks first, then results), fixing a mis-tagged
+  baker mid-event, hiding results and closing voting. Every number on All results is
+  checked against a tally worked out in the test from the stored ballots
+  (`e2e/emulatorData.ts` reads the emulator over REST).
+- Shared E2E helpers: `e2e/ballot.ts` (medals, voting every category, voter uid) and
+  `e2e/resultsPage.ts` (All results rows and points).
+- Production is never written to (CLAUDE.md). `npm run test:live` checks the live site
+  read-only (config, sign-in, App Check loads, 404, manifest, link preview) and runs in
+  the deploy job after each deploy. It never opens an event page, because that signs in
+  anonymously and would create a user.
+- No app bugs turned up. Test gotcha: wait for the Bakers step to render after creating
+  an event before typing a name, or the field remounts and drops it.
+
 ### Session — 2026-12-06 (no error screen during deploys)
 
 - Audit finding: a tab open during a deploy could flash "Oh, crumbs!" (Sentry
