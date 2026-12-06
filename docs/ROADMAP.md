@@ -850,3 +850,13 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Still open for the owner: budget alert and bucket location, the old `FIREBASE_TOKEN` /
   `VITE_*` secrets (agents can't list repo secrets through the proxy, so unconfirmed),
   optional Cloud Vision API off, and a real-phone dry run.
+
+### Session — 2026-12-06 (no error screen during deploys)
+
+- Audit finding: a tab open during a deploy could flash "Oh, crumbs!" (Sentry
+  COOKIE-VOTING-8). The `vite:preloadError` listener called `preventDefault()`, so the lazy
+  `import()` resolved to `undefined` and `loadChunk` saw a TypeError, not a chunk error.
+- Now the listener only reloads, `loadChunk` waits out any error once a reload has started,
+  `RouteErrorPage` reloads on a chunk error instead of showing the card, and the reload
+  lands on the page the link was heading to rather than the one it was tapped from.
+- New E2E `deploy-reload.spec.ts` fakes the deploy by serving `index.html` for one chunk.

@@ -4,13 +4,17 @@ import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { routes } from './app/routes.ts'
 import { initMonitoring, reactErrorHandler, wrapCreateBrowserRouter } from './lib/monitoring.ts'
-import { listenForStaleChunks } from './lib/staleChunk.ts'
+import { listenForStaleChunks, reloadToPendingNavigation } from './lib/staleChunk.ts'
 import './styles/index.css'
 
 initMonitoring()
 listenForStaleChunks()
 
 const router = wrapCreateBrowserRouter(createBrowserRouter)(routes)
+reloadToPendingNavigation(() => {
+  const next = router.state.navigation.location
+  return next && router.createHref(next)
+})
 
 createRoot(document.getElementById('root')!, {
   // Errors React catches or can't recover from go to Sentry too.
