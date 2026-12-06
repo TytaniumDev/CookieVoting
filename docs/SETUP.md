@@ -6,6 +6,34 @@ project is already on the Blaze plan with Firestore, Storage, Auth and Hosting
 set up, so the owner only needs to verify a few settings and clear out what the
 previous attempt left behind.
 
+## Where things stand (2026-12-06)
+
+The app is live at <https://cookie-voting.web.app> and every merge to `main`
+deploys it. Most of this file is a record of what was done; only these are open:
+
+- [ ] **Budget alert** and **bucket location** check (§1). Not confirmed yet.
+- [ ] **Delete the unused `FIREBASE_TOKEN` and `VITE_*` repository secrets** (§2d).
+- [ ] Optional: disable the Cloud Vision API (§2d).
+- [ ] **Dry run** on real phones: create a small event, vote from two or three
+      phones, open results.
+
+Done:
+
+| Step                                                   | Done       | Where |
+| ------------------------------------------------------ | ---------- | ----- |
+| Blaze plan, Google + Anonymous sign-in                 | 2026-10-13 | §1    |
+| Old functions, Firestore data and photos deleted       | 2026-10-13 | §2    |
+| First admin (`admins/` in Firestore)                   | 2026-10-13 | §3    |
+| `FIREBASE_SERVICE_ACCOUNT` deploy secret, first deploy | 2026-10-13 | §4    |
+| Storage rules may read Firestore                       | 2026-10-14 | §4e   |
+| Storybook on GitHub Pages                              | done       | §5    |
+| Sentry secrets in Doppler, synced to GitHub            | by 10-15   | §6    |
+| App Check key registered, enforced on Cloud Firestore  | 2026-10-16 | §7    |
+| GitHub auto-merge and `main` branch protection         | 2026-10-16 | §8    |
+
+To give someone admin access, see [§9](#9-adding-more-admins); it needs no
+console work.
+
 This file lists the steps only the owner can do. Agent sessions never touch the
 real project: they build and test against the Firebase emulators with the
 `demo-cookie-voting` project ID, and changes reach `cookie-voting` only through
@@ -13,13 +41,13 @@ the deploy job in CI (see §4).
 
 ## Known facts about the project
 
-| Item                 | Value                                                                       |
-| -------------------- | --------------------------------------------------------------------------- |
-| Project ID           | `cookie-voting`                                                             |
-| Hosting              | <https://cookie-voting.web.app> (serves the old app until the first deploy) |
-| Storage bucket       | `cookie-voting.firebasestorage.app`                                         |
-| Old functions region | `us-west1` (new functions use the same region)                              |
-| Web config           | Public; readable at <https://cookie-voting.web.app/__/firebase/init.json>   |
+| Item                 | Value                                                                     |
+| -------------------- | ------------------------------------------------------------------------- |
+| Project ID           | `cookie-voting`                                                           |
+| Hosting              | <https://cookie-voting.web.app> (the new app since 2026-10-13)            |
+| Storage bucket       | `cookie-voting.firebasestorage.app`                                       |
+| Old functions region | `us-west1` (new functions use the same region)                            |
+| Web config           | Public; readable at <https://cookie-voting.web.app/__/firebase/init.json> |
 
 The web config (API key, app ID, …) identifies the project; it is not a secret,
 so it gets committed to the repo in phase 2. Access is protected by Auth and
@@ -27,7 +55,9 @@ security rules, not by hiding the config.
 
 ## 1. Check the basics (~5 min)
 
-Do this before real-device testing (roadmap phase 3).
+Blaze and sign-in are confirmed: functions deploy, and admins sign in with
+Google and voters anonymously on the live site. The budget alert and bucket
+location haven't been confirmed.
 
 - [ ] **Blaze plan still active.** Firebase console → ⚙️ → _Usage and billing_ →
       _Details & settings_ should show Blaze. (The old app's Cloud Functions
@@ -48,7 +78,10 @@ Do this before real-device testing (roadmap phase 3).
 
 ## 2. Clear out the previous attempt
 
-Do this before real-device testing (roadmap phase 3). Why it matters:
+**Done 2026-10-13** (a–c, from the owner's Mac): old functions, all Firestore
+data and all bucket files deleted. Still open from (d): the old repository
+secrets and, optionally, the Cloud Vision API. Kept for reference, and for a
+fresh project. Why it mattered:
 
 - The old **Cloud Functions are still deployed**. `processCookieImage` runs on
   every Storage upload and calls the paid Cloud Vision API for files under
@@ -104,7 +137,9 @@ up empty. (With the Google Cloud CLI:
 
 ## 3. Make yourself an admin
 
-Do this after step 2b, which would delete it.
+**Done 2026-10-13:** `admins/tywholland@gmail.com` exists. Only needed again on a
+fresh project, after step 2b (which would delete it). To add anyone else, use
+[§9](#9-adding-more-admins) instead.
 
 Firebase console → _Firestore_ → _Start collection_ → collection ID `admins` →
 document ID = **your Google account email in lowercase** → add a field
@@ -113,6 +148,11 @@ everyone else signs in and taps **Ask to be an admin**, and you approve them on
 the app's **Admins** page.
 
 ## 4. Deploy credentials for GitHub Actions
+
+**Done 2026-10-13:** the `github-deploy@cookie-voting.iam.gserviceaccount.com`
+service account has the roles below and its key is the
+`FIREBASE_SERVICE_ACCOUNT` secret; every merge to `main` deploys. Kept for
+reference, and for a fresh project.
 
 CI (`.github/workflows/ci.yml`) deploys to `cookie-voting` on every push to
 `main` once tests pass: Firestore rules and indexes, Storage rules, Cloud
@@ -164,20 +204,24 @@ gcloud projects add-iam-policy-binding cookie-voting \
   --role="roles/firebaserules.firestoreServiceAgent" --condition=None
 ```
 
-**f) Tidy up.** Once that works, delete the old `FIREBASE_TOKEN` and `VITE_*`
+**f) Tidy up (still open).** Once that works, delete the old `FIREBASE_TOKEN` and `VITE_*`
 secrets (step 2d).
 
 ## 5. Storybook on GitHub Pages
 
 GitHub → repo _Settings_ → _Pages_ → _Build and deployment_ → Source:
-**GitHub Actions**. The old attempt published Storybook here too, so this may
-already be set.
+**GitHub Actions**. **Done:** the _Publish Storybook to GitHub Pages_ job runs
+green on every merge, at <https://tytaniumdev.github.io/CookieVoting/>.
 
 ## 6. Error reporting with Sentry
 
-The web app reports errors (crashes, failed saves and uploads) to Sentry. It's
-off until these GitHub Actions secrets exist; the owner keeps them in Doppler
-and syncs them to the repo.
+**Done by 2026-10-15:** the secrets below are in Doppler and synced to GitHub;
+errors and in-app feedback reach the Sentry project `cookie-voting` (org
+`tytaniumdev`).
+
+The web app reports errors (crashes, failed saves and uploads) and the in-app
+Feedback button's reports to Sentry. It's off in a build without these GitHub
+Actions secrets; the owner keeps them in Doppler and syncs them to the repo.
 
 | Secret              | Where it comes from                                                  | Needed for            |
 | ------------------- | -------------------------------------------------------------------- | --------------------- |
@@ -217,3 +261,36 @@ and each voter costs about one per hour on the site. It's off until the key exis
 To undo, click _Unenforce_ on the same page; nothing else changes.
 
 **Done 2026-10-16:** reused the existing score-based key "CookieVoting" (`6Ld_XTEsAAAAAOYBwm-drZmNZG8mgwZdXHCxzF_A`, now also allowing `web.app`); Firestore enforced, Storage and Authentication not.
+
+## 8. GitHub auto-merge and branch protection
+
+**Done 2026-10-16** (from the owner's terminal): the repo allows auto-merge, and
+`main` requires the five CI checks (lint/types/unit/build, story tests, E2E
+mobile, E2E desktop, emulators), admins included, without requiring the branch
+to be up to date. Agent threads turn on squash auto-merge when they open a PR;
+see CLAUDE.md → _Pull requests and merging_. Repo settings can't be changed from
+agent sessions, so any future change here is a command the owner runs.
+
+## 9. Adding more admins
+
+No console work: everything happens in the app, and the new admin is let in
+the moment they're approved.
+
+**They ask, you approve (usual way)**
+
+1. The new admin opens <https://cookie-voting.web.app> and taps **Sign in with
+   Google**.
+2. They see _Not on the admin list_ and tap **Ask to be an admin**.
+3. Any admin sees _Someone wants to be an admin_ on the dashboard, opens
+   **Admins** (top of the dashboard), and taps **Approve** (or **Decline**).
+   The asker's page lets them in straight away, no reload.
+
+**Add them yourself**
+
+Dashboard → **Admins** → _Add an admin_ → type their **Google account email** →
+**Add admin**. Next time they sign in with that account, they're in. Use the
+exact address of the Google account they'll sign in with; a work or school
+account that isn't Google won't match.
+
+**Remove an admin:** **Admins** → **Remove** beside their email. You can't
+remove yourself, so there's always at least one admin.

@@ -64,7 +64,7 @@ listed at the end with their reasons. The phased build plan is in
 - **Reused project.** `cookie-voting` hosted the previous attempt, so it already
   has Blaze billing, Firestore, the Storage bucket, Auth and Hosting. Its
   leftovers (old functions, data in the same `events/` paths, permissive test
-  rules) must be cleared first; the owner checklist is in
+  rules) were cleared on 2026-10-13; the owner checklist and its status are in
   [SETUP.md](./SETUP.md).
 - **Regions.** New Cloud Functions go in `us-west1`, alongside the old
   functions and (probably) the bucket. The Firestore database keeps whatever
