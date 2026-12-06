@@ -203,18 +203,19 @@ with photos and a way to change a category.
 ## Owner actions
 
 Things only the repo owner can do, in the existing `cookie-voting` project.
-Step-by-step instructions are in [`SETUP.md`](./SETUP.md). None are needed
-until real-device testing (useful from phase 3).
+Step-by-step instructions and the current status are in [`SETUP.md`](./SETUP.md).
+Adding admins needs no owner step: see SETUP.md §9.
 
-- [ ] Check the basics: Blaze still active, $1 budget alert, bucket location, Google + Anonymous sign-in enabled (SETUP.md §1)
-- [ ] Clear out the previous attempt: old functions, Firestore data, photos (SETUP.md §2)
-- [ ] Add your email to `admins/` (SETUP.md §3)
-- [ ] Deploy credentials for GitHub Actions: a service account key as the `FIREBASE_SERVICE_ACCOUNT` secret (SETUP.md §4)
-- [ ] GitHub Pages source set to "GitHub Actions" (SETUP.md §5)
+- [ ] Check the basics (SETUP.md §1): Blaze and Google + Anonymous sign-in confirmed; $1 budget alert and bucket location not confirmed yet
+- [x] Clear out the previous attempt: old functions, Firestore data, photos (SETUP.md §2), done 2026-10-13
+- [x] Add your email to `admins/` (SETUP.md §3), done 2026-10-13
+- [x] Deploy credentials for GitHub Actions: `FIREBASE_SERVICE_ACCOUNT` secret (SETUP.md §4), done 2026-10-13
+- [x] GitHub Pages source set to "GitHub Actions" (SETUP.md §5)
 - [ ] Delete the unused `FIREBASE_TOKEN` and `VITE_*` repository secrets (GitHub → Settings → Secrets and variables → Actions)
 - [x] Storage service agent may read Firestore (SETUP.md §4e), done 2026-10-14
-- [ ] Sentry secrets in Doppler, synced to GitHub (SETUP.md §6)
+- [x] Sentry secrets in Doppler, synced to GitHub (SETUP.md §6), done 2026-10-15
 - [x] App Check: reCAPTCHA key, `RECAPTCHA_SITE_KEY` in Doppler, enforced on Cloud Firestore (SETUP.md §7), done 2026-10-16 from the owner's Mac
+- [x] GitHub auto-merge and `main` branch protection (SETUP.md §8), done 2026-10-16
 - [ ] Dry run: create a small event, vote from two or three real phones, open results
 
 ---
@@ -838,3 +839,14 @@ until real-device testing (useful from phase 3).
   complete (an admin removed a cookie) opens the first incomplete category instead.
 - Tests: `ballotDraft.test.ts` (per event and voter, bad data, blocked storage) and the
   E2E `picks survive a reload before the ballot is sent`.
+
+### Session — 2026-12-06 (setup docs brought up to date)
+
+- SETUP.md opens with what's done and what's open; each done section says so with its
+  date. ROADMAP owner actions ticked to match. Verified from the repo and live checks:
+  deploys, Storybook on Pages and auto-merge settings; the rest from earlier sessions.
+- New SETUP.md §8 (auto-merge and branch protection, done) and §9 (adding admins: ask +
+  approve in the app, or add by Google email; no console work).
+- Still open for the owner: budget alert and bucket location, the old `FIREBASE_TOKEN` /
+  `VITE_*` secrets (agents can't list repo secrets through the proxy, so unconfirmed),
+  optional Cloud Vision API off, and a real-phone dry run.
