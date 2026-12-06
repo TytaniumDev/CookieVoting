@@ -11,6 +11,13 @@ import { BallotReview } from '../../components/BallotReview/BallotReview.tsx'
 import { Button } from '../../components/Button/Button.tsx'
 import { Card } from '../../components/Card/Card.tsx'
 import { SlowNotice } from '../../components/SlowNotice/SlowNotice.tsx'
+import {
+  clearBallotDraft,
+  loadBallotDraft,
+  REVIEW,
+  saveBallotDraft,
+  type BallotDraft,
+} from '../../lib/ballotDraft.ts'
 import { submitBallot } from '../../lib/ballots.ts'
 import type { Category, Event } from '../../lib/data.ts'
 import { reconnectFirestore } from '../../lib/firebase.ts'
@@ -24,9 +31,36 @@ export type VotableCategory = Category & { photo: NonNullable<Category['photo']>
 
 const LANDING = -1
 
+type Medals = Readonly<Record<string, CategoryPlaces>>
+
+// Admins can edit cookies while people vote; drop medals of cookies that are gone.
+function placesIn(medals: Medals, category: VotableCategory): CategoryPlaces {
+  return Array.from({ length: maxPicksFor(category.cookies.length) }, (_, i) => {
+    const id = medals[category.id]?.[i] ?? null
+    return category.cookies.some((c) => c.id === id) ? id : null
+  })
+}
+
 /**
- * Landing → one category at a time → review → submit (PRD §7). Picks stay in memory
- * until submit. Every category needs all its picks (owner decision Q3).
+ * The screen a saved draft was on. The review only if every category is still complete
+ * (an admin may have removed a picked cookie since), else the first one that isn't.
+ */
+function screenFor(draft: BallotDraft | null, categories: readonly VotableCategory[]): number {
+  if (!draft?.at) return LANDING
+  if (draft.at === REVIEW) {
+    const incomplete = categories.findIndex((c) =>
+      placesIn(draft.medals, c).some((id) => id === null),
+    )
+    return incomplete === -1 ? categories.length : incomplete
+  }
+  const index = categories.findIndex((c) => c.id === draft.at)
+  return index === -1 ? LANDING : index
+}
+
+/**
+ * Landing → one category at a time → review → submit (PRD §7). Picks are kept on the
+ * device until submit (`ballotDraft.ts`), so a reload carries on where the voter was.
+ * Every category needs all its picks (owner decision Q3).
  */
 export function BallotFlow({
   event,
@@ -43,20 +77,16 @@ export function BallotFlow({
   /** Called once the server has the ballot, with the rankings it holds. */
   onSent: (rankings: BallotRankings) => void
 }) {
-  const [screen, setScreenState] = useState(LANDING)
-  const [medals, setMedals] = useState<Record<string, CategoryPlaces>>({})
+  const [draft] = useState(() => loadBallotDraft(event.id, uid))
+  const [screen, setScreenState] = useState(() => screenFor(draft, categories))
+  const [medals, setMedals] = useState<Medals>(draft?.medals ?? {})
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [slow, restartWait] = useTakingLong(submitting)
   const [reconnecting, setReconnecting] = useState(false)
   const reviewing = screen >= categories.length
 
-  // Admins can edit cookies while people vote; drop medals of cookies that are gone.
-  const placesFor = (category: VotableCategory): CategoryPlaces =>
-    Array.from({ length: maxPicksFor(category.cookies.length) }, (_, i) => {
-      const id = medals[category.id]?.[i] ?? null
-      return category.cookies.some((c) => c.id === id) ? id : null
-    })
+  const placesFor = (category: VotableCategory): CategoryPlaces => placesIn(medals, category)
   // Only read once every category is complete (review and submit), so there are no gaps.
   const rankingFor = (category: VotableCategory): CategoryRanking =>
     placesFor(category).filter((id) => id !== null)
@@ -69,6 +99,11 @@ export function BallotFlow({
   }
 
   const category = categories[screen]
+  const at = screen === LANDING ? null : (category?.id ?? REVIEW)
+
+  useEffect(() => {
+    saveBallotDraft(event.id, uid, { medals, at })
+  }, [event.id, uid, medals, at])
 
   useEffect(() => {
     if (slow) reportSlow('submit-ballot')
@@ -82,7 +117,9 @@ export function BallotFlow({
     try {
       // Resolves once the server has it; the page then moves on to the thank-you screen
       // without waiting for the ballot listener, which a stalled connection can hold up.
-      onSent(await submitBallot(event.id, uid, ballot))
+      const rankings = await submitBallot(event.id, uid, ballot)
+      clearBallotDraft(event.id, uid)
+      onSent(rankings)
     } catch (e) {
       const code = (e as { code?: string }).code
       setError(
