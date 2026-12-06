@@ -807,3 +807,13 @@ until real-device testing (useful from phase 3).
   a ball-wide tag pushed the winner's tag off the bottom. Tags are now one line per row
   (wider than the ball if needed, never past the edge) and the layout reserves the tie
   line (`layoutOrnaments` `ties`).
+
+### Session — 2026-12-06 (no error screen during deploys)
+
+- Audit finding: a tab open during a deploy could flash "Oh, crumbs!" (Sentry
+  COOKIE-VOTING-8). The `vite:preloadError` listener called `preventDefault()`, so the lazy
+  `import()` resolved to `undefined` and `loadChunk` saw a TypeError, not a chunk error.
+- Now the listener only reloads, `loadChunk` waits out any error once a reload has started,
+  `RouteErrorPage` reloads on a chunk error instead of showing the card, and the reload
+  lands on the page the link was heading to rather than the one it was tapped from.
+- New E2E `deploy-reload.spec.ts` fakes the deploy by serving `index.html` for one chunk.

@@ -383,9 +383,15 @@ GitHub (owner: not worth the overhead).
 which Hosting no longer has. Every route's `lazy` goes through `loadChunk`
 (`lib/staleChunk.ts`): on a chunk-load error it reloads the page once (a
 `sessionStorage` timestamp stops a loop) and keeps the router's loading state until
-then; Vite's `vite:preloadError` does the same. If the reload didn't help, or a page
-throws, the route `ErrorBoundary` (`pages/RouteErrorPage.tsx`) shows a friendly
-"Try again" card under the app bar and reports to Sentry. Hosting serves everything
+then. Vite's `vite:preloadError` reloads too, without `preventDefault()` (that makes the
+`import()` resolve to `undefined` and the page lookup throw a TypeError, Sentry
+COOKIE-VOTING-8); once a reload has started, `loadChunk` waits out any error. The reload
+goes to the URL the router was navigating to (`reloadToPendingNavigation` in `main.tsx`),
+since the URL only changes after the next page loads. A chunk error that reaches the route
+`ErrorBoundary` (`pages/RouteErrorPage.tsx`) reloads the same way and shows the spinner.
+If the reload didn't help, or a page throws, it shows a friendly "Try again" card under
+the app bar and reports to Sentry. `e2e/deploy-reload.spec.ts` simulates a deploy by
+answering a chunk with `index.html`, as Hosting's rewrite does. Hosting serves everything
 with `Cache-Control: no-cache` (revalidate via ETag) except the hashed `/assets/**`
 and fonts, which stay immutable, so a reload always gets the current `index.html`.
 
