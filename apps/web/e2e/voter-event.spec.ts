@@ -62,6 +62,51 @@ test('a voter ranks every category and submits once', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Start voting' })).toBeHidden()
 })
 
+test('picks survive a reload before the ballot is sent', async ({ page }) => {
+  await page.goto('/event/bake-off-2025')
+  await page.getByRole('button', { name: 'Start voting' }).click()
+  await expect(page.getByRole('heading', { name: 'Gingerbread People' })).toBeVisible()
+  await giveMedal(page, 1, '1st')
+  await giveMedal(page, 2, '2nd')
+  await giveMedal(page, 3, '3rd')
+  await page.getByRole('button', { name: 'Next category →' }).click()
+  await expect(page.getByRole('heading', { name: 'Stars' })).toBeVisible()
+  await giveMedal(page, 4, '1st')
+
+  // The phone drops the tab: the voter is back on the category they were on, picks kept.
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Stars' })).toBeVisible()
+  await expect(page.getByText('Category 2 of 6')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Show cookie 4, your 1st place' })).toBeVisible()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Gingerbread People' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Show cookie 2, your 2nd place' })).toBeVisible()
+  await page.getByRole('button', { name: 'Next category →' }).click()
+
+  const rest = ['Stars', 'Candy Canes', 'Stockings', 'Trees', 'Cats']
+  for (const name of rest) {
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+    // Stars already has cookie 4 in 1st; every plate has at least 4 cookies.
+    if (name !== 'Stars') await giveMedal(page, 3, '1st')
+    await giveMedal(page, 1, '2nd')
+    await giveMedal(page, 2, '3rd')
+    await page.getByRole('button', { name: /next category|review my votes/i }).click()
+  }
+  // A reload on the review stays on the review.
+  await expect(page.getByRole('heading', { name: 'Check your votes' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Check your votes' })).toBeVisible()
+  await expect(page.getByRole('img', { name: '1st place' })).toHaveCount(6)
+  await page.getByRole('button', { name: 'Submit my votes' }).click()
+  await expect(page.getByRole('heading', { name: 'Your picks' })).toBeVisible()
+
+  // Once sent, the device keeps no draft.
+  const drafts = await page.evaluate(
+    'Object.keys(localStorage).filter((k) => k.startsWith("cookie-voting:ballot-draft:")).length',
+  )
+  expect(drafts).toBe(0)
+})
+
 test('a voter changes a category from the waiting room', async ({ page }) => {
   await page.goto('/event/bake-off-2025')
   await page.getByRole('button', { name: 'Start voting' }).click()
