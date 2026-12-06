@@ -829,6 +829,17 @@ Adding admins needs no owner step: see SETUP.md §9.
 - No app bugs turned up. Test gotcha: wait for the Bakers step to render after creating
   an event before typing a name, or the field remounts and drops it.
 
+### Session — 2026-12-06 (picks survive a reload)
+
+- Event-readiness audit finding: a voter's picks lived only in React state, so a reload
+  before submit (iOS dropping the tab, pull-to-refresh, a deploy's stale-chunk reload)
+  lost them. `lib/ballotDraft.ts` now keeps the unsubmitted picks and the current screen
+  in `localStorage` per event and voter; `BallotFlow` restores them on load and clears
+  them once the server has the ballot. A restored review whose picks are no longer
+  complete (an admin removed a cookie) opens the first incomplete category instead.
+- Tests: `ballotDraft.test.ts` (per event and voter, bad data, blocked storage) and the
+  E2E `picks survive a reload before the ballot is sent`.
+
 ### Session — 2026-12-06 (setup docs brought up to date)
 
 - SETUP.md opens with what's done and what's open; each done section says so with its
