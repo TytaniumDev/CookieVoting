@@ -265,8 +265,10 @@ export function ResultsPage() {
           <h2 id="all-results-heading" className="text-center text-3xl sm:text-4xl">
             All results
           </h2>
+          {/* Cards fade out under the heading instead of meeting it at a hard line; the top
+              padding keeps them clear of the fade until they scroll. */}
           <div
-            className={`-mx-1 mt-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-1 ${FESTIVE_BOTTOM} text-ink *:shrink-0`}
+            className={`-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-1 pt-3 ${FESTIVE_BOTTOM} text-ink [mask-image:linear-gradient(to_bottom,transparent,black_--spacing(3))] *:shrink-0`}
           >
             <BakerLeaderboard
               bakers={bakers}

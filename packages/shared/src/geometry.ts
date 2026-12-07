@@ -32,6 +32,22 @@ export function clampBox(box: Box): Box {
   }
 }
 
+/**
+ * The smallest square (in photo pixels) around a box, so a cookie can fill a circle whole:
+ * the extra room shows the plate around it. Shifted to stay inside the photo where it fits;
+ * along an axis where it doesn't, it stays centred on the box.
+ */
+export function squareBox(box: Box, photo: { width: number; height: number }): Box {
+  const side = Math.max(box.width * photo.width, box.height * photo.height)
+  const width = side / photo.width
+  const height = side / photo.height
+  const fit = (start: number, size: number, newSize: number) => {
+    const centred = start + (size - newSize) / 2
+    return newSize <= 1 ? clamp(centred, 0, 1 - newSize) : centred
+  }
+  return { x: fit(box.x, box.width, width), y: fit(box.y, box.height, height), width, height }
+}
+
 /** The box spanning two points (in any order), clipped to the photo. */
 export function boxFromPoints(a: Point, b: Point): Box {
   const x1 = clamp(Math.min(a.x, b.x), 0, 1)
