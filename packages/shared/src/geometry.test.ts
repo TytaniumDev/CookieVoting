@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { boxFromPoints, clampBox, iou, moveBox, readingOrder, resizeBox } from './geometry.ts'
+import {
+  boxFromPoints,
+  clampBox,
+  iou,
+  moveBox,
+  readingOrder,
+  resizeBox,
+  squareBox,
+} from './geometry.ts'
 
 const box = (x: number, y: number, width = 0.1, height = 0.1) => ({ x, y, width, height })
 
@@ -79,5 +87,35 @@ describe('readingOrder', () => {
     const cookies = [{ box: box(0.5, 0.5) }, { box: box(0, 0) }]
     readingOrder(cookies)
     expect(cookies[0]?.box.x).toBe(0.5)
+  })
+})
+
+describe('squareBox', () => {
+  const photo = { width: 2000, height: 1000 }
+  it('widens a tall box into a square around its centre', () => {
+    // 200 × 400 px → 400 × 400 px
+    const sq = squareBox(box(0.4, 0.3, 0.1, 0.4), photo)
+    expect(sq.width).toBeCloseTo(0.2)
+    expect(sq.height).toBeCloseTo(0.4)
+    expect(sq.x).toBeCloseTo(0.35)
+    expect(sq.y).toBeCloseTo(0.3)
+  })
+  it('heightens a wide box', () => {
+    // 400 × 200 px → 400 × 400 px
+    const sq = squareBox(box(0.4, 0.4, 0.2, 0.2), photo)
+    expect(sq.width).toBeCloseTo(0.2)
+    expect(sq.height).toBeCloseTo(0.4)
+    expect(sq.y).toBeCloseTo(0.3)
+  })
+  it('shifts back inside the photo at an edge', () => {
+    const sq = squareBox(box(0.9, 0.02, 0.05, 0.04), photo)
+    // 100 × 40 px → 100 × 100 px, which would start above the photo
+    expect(sq.y).toBe(0)
+    expect(sq.height).toBeCloseTo(0.1)
+  })
+  it('stays centred where the square is bigger than the photo', () => {
+    const sq = squareBox(box(0.1, 0, 0.8, 1), photo)
+    expect(sq.height).toBeCloseTo(1.6)
+    expect(sq.y).toBeCloseTo(-0.3)
   })
 })
