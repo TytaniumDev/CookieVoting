@@ -66,5 +66,41 @@ test('two admins on a phone and a laptop set up one event together', async ({
   await laptop.keyboard.press('Delete')
   await expect(phonePlate.getByRole('button', { name: cookies })).toHaveCount(1)
 
+  // The laptop adds a baker; the phone's Cookies step asks for her cookie straight away.
+  await laptop.getByRole('button', { name: /^bakers/i }).click()
+  await laptop.getByLabel('Name').fill('ann')
+  await laptop.getByRole('button', { name: /^add ann$/i }).click()
+  await expect(phone.getByText('Tap Ann’s cookie')).toBeVisible()
+
+  // The phone tags the cookie; the laptop sees who baked it.
+  await phonePlate.getByRole('button', { name: cookies }).click()
+  await phone
+    .getByRole('dialog', { name: /who baked/i })
+    .getByRole('button', { name: 'Ann' })
+    .click()
+  await laptop.getByRole('button', { name: /^cookies/i }).click()
+  await laptop
+    .getByRole('navigation', { name: 'Plates' })
+    .getByRole('button', { name: /^stars/i })
+    .click()
+  await expect(laptopPlate.getByRole('button', { name: /^cookie \d, ann$/i })).toBeVisible()
+
+  // The laptop finishes the second plate; the phone opens voting and the laptop follows.
+  await laptop
+    .getByRole('navigation', { name: 'Plates' })
+    .getByRole('button', { name: /^plate 2/i })
+    .click()
+  const laptopPlate2 = laptop.getByRole('group', { name: 'Plate 2 plate' })
+  await expect(laptopPlate2.locator('img')).toHaveJSProperty('complete', true)
+  await laptop.getByRole('button', { name: 'Add cookie' }).focus()
+  await laptop.keyboard.press('Enter')
+  await expect(laptopPlate2.getByRole('button', { name: /^cookie \d, ann$/i })).toBeVisible()
+  await phone.getByRole('button', { name: /^voting/i }).click()
+  await phone.getByRole('button', { name: 'Open voting' }).click()
+  // The laptop stays on its step (no yanking mid-task), but its stepper and Voting step update.
+  await expect(laptop.getByRole('button', { name: /^voting.*\(done\)/i })).toBeVisible()
+  await laptop.getByRole('button', { name: /^voting/i }).click()
+  await expect(laptop.getByRole('heading', { name: 'Voting is open' })).toBeVisible()
+
   await laptopContext.close()
 })

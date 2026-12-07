@@ -860,3 +860,13 @@ Adding admins needs no owner step: see SETUP.md §9.
   `RouteErrorPage` reloads on a chunk error instead of showing the card, and the reload
   lands on the page the link was heading to rather than the one it was tapped from.
 - New E2E `deploy-reload.spec.ts` fakes the deploy by serving `index.html` for one chunk.
+
+### Session — 2026-12-07 (multi-admin live sync check)
+
+- Owner asked whether one admin can upload photos while another, on another device, boxes
+  and tags cookies and finishes setup, with near-real-time updates. Audit: every admin
+  screen reads through `onSnapshot` hooks in `lib/data.ts`; plate edits merge in a
+  transaction; baker tags, roster and status are field-level writes. No gaps found.
+- `e2e/handoff.spec.ts` now also covers the roster, baker tagging and opening voting across
+  the two devices. Setup doesn't jump an admin to another step when someone else finishes
+  one (by design); the stepper ticks update live instead.
