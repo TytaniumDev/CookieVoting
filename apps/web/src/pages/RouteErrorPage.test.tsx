@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -44,7 +44,8 @@ describe('RouteErrorPage', () => {
     renderFailing(stale)
     expect(await screen.findByText(/didn't load/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
-    expect(reportError).toHaveBeenCalled()
+    // Reported from an effect, which can run just after the card first shows.
+    await waitFor(() => expect(reportError).toHaveBeenCalled())
   })
 
   it('shows a friendly message for other errors', async () => {
