@@ -5,6 +5,7 @@ import { Alert } from '../../components/Alert/Alert.tsx'
 import { Card } from '../../components/Card/Card.tsx'
 import { PageLoading } from '../../components/PageLoading/PageLoading.tsx'
 import { useVoter } from '../../lib/auth.ts'
+import { loadBallotDraft } from '../../lib/ballotDraft.ts'
 import { useBallot, useCategories, useEvent } from '../../lib/data.ts'
 import { BallotFlow, type VotableCategory } from './BallotFlow.tsx'
 import { WaitingRoom } from './WaitingRoom.tsx'
@@ -63,11 +64,15 @@ export function VoterEventPage() {
   }
 
   if (current.status === 'setup') {
+    // Someone part-way through when an admin closes voting gets their picks back after.
+    const started = loadBallotDraft(eventId, uid!) !== null
     return (
       <Card className="space-y-2 text-center">
         <h1 className="text-3xl">{current.name}</h1>
         <p className="text-ink-muted">
-          Voting isn't open yet. This page updates by itself when it opens.
+          {started
+            ? 'The organisers have paused voting for a moment. Your picks so far are saved, and this page carries on by itself when voting opens again.'
+            : "Voting isn't open yet. This page updates by itself when it opens."}
         </p>
       </Card>
     )

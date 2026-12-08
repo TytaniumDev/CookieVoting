@@ -561,6 +561,12 @@ Selections live in React state in `BallotFlow` (`awardPlace` from
 submit (a phone dropping the tab, pull-to-refresh, a deploy's stale-chunk
 reload) carries on with the same picks. The draft is cleared once the server
 has the ballot; without storage (private mode) picks stay in memory only.
+Each ballot screen is its own history entry (`?category=<id>`, `?step=review`;
+`pages/voter/ballotScreen.ts`), so a phone's back button or gesture steps back
+through the categories instead of leaving the site; a category opened from the
+review goes back to it when done, and sending steps back past the ballot's
+entries so Back from the thank-you leaves the event. If an admin closes voting
+mid-ballot, the page says voting is paused and the draft waits for it to reopen.
 Submit writes `events/{eventId}/ballots/{uid}` once (`lib/ballots.ts`, kept
 apart from `lib/mutations.ts` so the voter chunk doesn't load Storage). The
 page listens to the voter's own ballot doc: once it exists, the voter sees the
@@ -593,7 +599,9 @@ in the same `CategoryStep` the ballot uses, starting from the sent picks;
 "Save my picks" writes just that category (`updateBallotCategory`) and comes
 back. A category added after the voter sent their ballot shows "No votes here
 yet" and can be voted in the same way. Changes are only possible while the
-event is `voting`; once results open the voter is on the results page.
+event is `voting`; once results open the voter is on the results page, and
+while an admin has voting closed the picks are read-only and the page says
+voting is paused.
 
 ### Results page
 

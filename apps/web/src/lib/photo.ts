@@ -23,7 +23,10 @@ export interface PreparedPhoto {
  * 2048 px, JPEG at 85%. A 12 MP photo shrinks to roughly 300–600 KB.
  */
 export async function preparePlatePhoto(file: Blob): Promise<PreparedPhoto> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => {
+    // The browser's own message ("The source image could not be decoded") means nothing to admins.
+    throw new Error("That file isn't a photo this browser can open. Try a JPEG or PNG.")
+  })
   try {
     const { width, height } = fitWithin(bitmap.width, bitmap.height)
     const canvas = new OffscreenCanvas(width, height)

@@ -51,6 +51,22 @@ test('an admin creates an event and manages its bakers', async ({ page }, testIn
   )
 })
 
+test('removing a baker whose cookies are tagged asks first', async ({ page }) => {
+  await signInAs(page, 'admin@example.com')
+  // The address admins might type lands on their events.
+  await page.goto('/admin')
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('heading', { name: 'Your events' })).toBeVisible()
+
+  await page.goto('/admin/events/bake-off-2025?step=bakers')
+  await page.getByRole('button', { name: 'Remove Ann' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Remove Ann?' })
+  await expect(dialog.getByText(/cookies? lose/)).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Remove Ann' })).toBeVisible()
+})
+
 test('an admin adds categories with plate photos', async ({ page }, testInfo) => {
   const eventName = `E2E Categories ${testInfo.project.name} ${Date.now()}`
   await signInAs(page, 'admin@example.com')
