@@ -41,6 +41,11 @@ function renderWaitingRoom(status: EventStatus) {
 describe('WaitingRoom', () => {
   beforeAll(() => {
     vi.stubGlobal('scrollTo', vi.fn<() => void>())
+    // The scene is picked at random; the snow globe checks for reduced motion, which jsdom lacks.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn<(query: string) => Pick<MediaQueryList, 'matches'>>(() => ({ matches: true })),
+    )
   })
 
   it('lets voters change their picks while voting is open', () => {
