@@ -56,6 +56,7 @@ function sentPlaces(category: VotableCategory, rankings: BallotRankings): Catego
  *
  * A late voter, who votes once results are already open, lands here too (owner decision
  * 2026-10-15): the same thanks and their picks, read-only, with a View results button.
+ * While an admin has voting closed, the picks are read-only too and the page says so.
  */
 export function WaitingRoom({
   event,
@@ -95,8 +96,10 @@ export function WaitingRoom({
   }, [slow])
 
   const resultsOpen = event.status === 'results'
-  // Picks can't change once results are open (the rules deny it).
-  const editing = resultsOpen ? undefined : categories.find((c) => c.id === params.get('edit'))
+  // Picks can change only while voting is open (the rules deny it once results open, or
+  // while an admin has closed voting to fix something).
+  const canEdit = event.status === 'voting'
+  const editing = canEdit ? categories.find((c) => c.id === params.get('edit')) : undefined
 
   function open(categoryId: string) {
     setDraft(null)
@@ -198,6 +201,14 @@ export function WaitingRoom({
                 View results
               </Link>
             </>
+          ) : !canEdit ? (
+            <>
+              <h1 className="text-3xl sm:text-4xl">Your votes are in</h1>
+              <p className="text-ink-muted">
+                The organisers have paused voting for a moment. This page updates by itself, so you
+                can leave it open.
+              </p>
+            </>
           ) : (
             <>
               <h1 className="text-3xl sm:text-4xl">{copy.title}</h1>
@@ -212,7 +223,7 @@ export function WaitingRoom({
       <PicksSummary
         categories={categories}
         rankings={rankings}
-        onEdit={resultsOpen ? undefined : open}
+        onEdit={canEdit ? open : undefined}
       />
     </div>
   )

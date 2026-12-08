@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import { REVIEW } from '../../lib/ballotDraft.ts'
+import { atFromParams, LANDING, paramsFor, screenFor } from './ballotScreen.ts'
+
+const cookies = (...ids: string[]) => ids.map((id) => ({ id }))
+const categories = [
+  { id: 'stars', cookies: cookies('s1', 's2', 's3') },
+  { id: 'trees', cookies: cookies('t1', 't2') },
+]
+const complete = { stars: ['s1', 's2', 's3'], trees: ['t2', 't1'] }
+
+describe('atFromParams and paramsFor', () => {
+  it('round-trip every place on the ballot', () => {
+    for (const at of [null, 'stars', REVIEW]) {
+      expect(atFromParams(new URLSearchParams(paramsFor(at)))).toBe(at)
+    }
+  })
+
+  it('reads an empty category as the start page', () => {
+    expect(atFromParams(new URLSearchParams('category='))).toBeNull()
+  })
+})
+
+describe('screenFor', () => {
+  it('finds the start page and each category', () => {
+    expect(screenFor(null, categories, {})).toBe(LANDING)
+    expect(screenFor('stars', categories, {})).toBe(0)
+    expect(screenFor('trees', categories, {})).toBe(1)
+  })
+
+  it('shows the review once every category is complete', () => {
+    expect(screenFor(REVIEW, categories, complete)).toBe(2)
+  })
+
+  it('sends the review to the first incomplete category', () => {
+    expect(screenFor(REVIEW, categories, { stars: complete.stars })).toBe(1)
+    // A picked cookie an admin removed since no longer counts.
+    expect(screenFor(REVIEW, categories, { ...complete, stars: ['s1', 's2', 'gone'] })).toBe(0)
+  })
+
+  it('carries on past a category an admin deleted', () => {
+    expect(screenFor('deleted', categories, { stars: complete.stars })).toBe(1)
+    expect(screenFor('deleted', categories, complete)).toBe(2)
+  })
+})

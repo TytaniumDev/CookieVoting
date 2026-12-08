@@ -870,3 +870,22 @@ Adding admins needs no owner step: see SETUP.md §9.
 - `e2e/handoff.spec.ts` now also covers the roster, baker tagging and opening voting across
   the two devices. Setup doesn't jump an admin to another step when someone else finishes
   one (by design); the stepper ticks update live instead.
+
+### Session — 2026-12-08 (QA pass)
+
+- Owner asked for a QA-team style pass: a written test plan (Claude Doc "CookieVoting QA
+  test plan", 28 cases across admin, voter and navigation) run with scripted Chromium at
+  375 and 1440 px on the seeded emulators.
+- Fixed: ballot screens are history entries, so a phone's Back no longer leaves the site
+  mid-ballot (and a category deleted mid-ballot no longer shifts the voter along); a
+  category changed from the review returns to the review; the waiting room is read-only and
+  says voting is paused while an admin has voting closed (it used to offer changes the rules
+  then refused); a voter mid-ballot sees "paused, picks saved" instead of "not open yet";
+  removing a baker with tagged cookies asks first; a file that isn't a photo gets a plain
+  error; `/admin` goes to the dashboard; "Give out both medals" for 2-cookie categories.
+- Left as is (noted in the plan): an iPhone's swipe-back with a results pop-up open leaves
+  the results page (Android's back closes the pop-up); the voter "Event not found" page has
+  no button (there's nowhere useful to send them); results can be opened from setup with no
+  cookies (owner decision Q2: any status, any order).
+- `e2e/admin.spec.ts` "adds categories" (drag reorder announcer) fails locally in the cloud
+  container on `main` too; CI is the judge.

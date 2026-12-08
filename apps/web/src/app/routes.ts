@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router'
+import { redirect, type RouteObject } from 'react-router'
 import { loadChunk } from '../lib/staleChunk.ts'
 import { NotFoundPage } from '../pages/NotFoundPage.tsx'
 import { RouteErrorPage } from '../pages/RouteErrorPage.tsx'
@@ -35,6 +35,9 @@ export const routes: RouteObject[] = [
                     Component: (await import('../pages/admin/AdminHomePage.tsx')).AdminHomePage,
                   })),
               },
+              // Admins typing the obvious address land on their events. (The loader
+              // redirects before anything renders; the Component only keeps the router quiet.)
+              { path: '/admin', loader: () => redirect('/'), Component: LoadingScreen },
               {
                 path: '/admin/events/new',
                 lazy: () =>

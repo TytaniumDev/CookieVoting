@@ -19,6 +19,13 @@ export interface CategoryStepProps {
   busy?: boolean
 }
 
+/** "1 more medal", "both medals", "all 3 medals", "2 more medals". */
+function medalsLeft(left: number, total: number): string {
+  if (left === 1) return '1 more medal'
+  if (left < total) return `${left} more medals`
+  return total === 2 ? 'both medals' : `all ${total} medals`
+}
+
 /**
  * One category's ballot on the festive cranberry page: its name, the cookies to give
  * medals to, then a button that waits until every medal is given (owner decision Q3).
@@ -81,9 +88,7 @@ export function CategoryStep({
             onClick={onDone}
             className="disabled:bg-transparent disabled:opacity-100 disabled:shadow-none disabled:ring-2 disabled:ring-primary-hover"
           >
-            {left > 0
-              ? `Give out ${left === 1 ? '1 more medal' : left === places.length ? `all ${left} medals` : `${left} more medals`} to go on`
-              : doneLabel}
+            {left > 0 ? `Give out ${medalsLeft(left, places.length)} to go on` : doneLabel}
           </Button>
         }
       />
