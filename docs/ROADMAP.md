@@ -889,3 +889,20 @@ Adding admins needs no owner step: see SETUP.md §9.
   cookies (owner decision Q2: any status, any order).
 - `e2e/admin.spec.ts` "adds categories" (drag reorder announcer) fails locally in the cloud
   container on `main` too; CI is the judge.
+
+### Session — 2026-12-08 (Back navigation sweep)
+
+- Owner asked to catch every bug like the QA pass's "Back leaves the site mid-ballot".
+  Audited Back, Forward, reload and deep links on every route, step, sheet and dialog with
+  scripted Chromium (Pixel 7 and 1440 px) on the seeded emulators. Rules now in
+  ARCHITECTURE.md → Back, Forward and reload.
+- Fixed: Back over any pop-up (results cookie/baker sheets, including stacked ones; photo
+  zoom; confirm dialogs) closed nothing and left the page, on iPhone and laptops
+  (`useBackToClose`); Back after creating an event showed an empty New event form; Forward
+  after sending a ballot reopened a sent category's address; a late voter's Back from the
+  results went to the event page, which only bounced them back to the results; admin step
+  and plate changes now push history entries (owner decision), so Back returns to the
+  previous step instead of the dashboard.
+- Tests: `e2e/back-navigation.spec.ts`, `src/lib/useBackToClose.test.tsx`.
+- Not changed: the `BakerMenu` popover in the plate editor doesn't take a Back entry
+  (it's a menu, not a page-covering pop-up).

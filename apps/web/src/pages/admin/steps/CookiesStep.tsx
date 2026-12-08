@@ -114,13 +114,11 @@ export function CookiesStep({
 
   function goTo(categoryId: string) {
     setPicked(null)
-    setSearchParams(
-      (params) => {
-        params.set('category', categoryId)
-        return params
-      },
-      { replace: true },
-    )
+    // A history entry, so Back returns to the plate before (like the steps).
+    setSearchParams((params) => {
+      params.set('category', categoryId)
+      return params
+    })
   }
 
   // A warning needs reading, so it gets a row; the usual prompt floats on the photo.
@@ -228,7 +226,7 @@ export function CookiesStep({
         ) : (
           <Button
             variant={plateIsDone ? 'primary' : 'secondary'}
-            onClick={() => setSearchParams({ step: 'voting' }, { replace: true })}
+            onClick={() => setSearchParams({ step: 'voting' })}
           >
             Next: Voting →
           </Button>

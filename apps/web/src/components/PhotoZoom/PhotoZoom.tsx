@@ -1,6 +1,7 @@
 import type { PlatePhoto } from '@cookie-voting/shared'
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
+import { useBackToClose } from '../../lib/useBackToClose.ts'
 import { Button } from '../Button/Button.tsx'
 import { CookieImage } from '../CookieImage/CookieImage.tsx'
 import { previewPlacement } from './previewPlacement.ts'
@@ -28,6 +29,7 @@ export function PhotoZoom({ photo, label, className = '' }: PhotoZoomProps) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  useBackToClose(open, () => setOpen(false))
 
   function hidePreview() {
     clearTimeout(timer.current)

@@ -33,6 +33,7 @@ import { useBallot, useCategories, useEvent, useResults } from '../../lib/data.t
 import { monitoringEnabled } from '../../lib/monitoring.ts'
 import { useWakeLock } from '../../lib/wakeLock.ts'
 import { FESTIVE_BOTTOM, FESTIVE_SCREEN, FESTIVE_SCREEN_NO_APP_BAR } from './festiveScreen.ts'
+import { FROM_RESULTS } from './fromResults.ts'
 import { RevealSlide } from './RevealSlide.tsx'
 
 type Plate = {
@@ -370,6 +371,7 @@ export function ResultsPage() {
       {ballot.status === 'ready' && ballot.data === null && (
         <Link
           to={`/event/${eventId}`}
+          state={FROM_RESULTS}
           viewTransition
           className="my-1 inline-flex min-h-11 items-center gap-1 self-center rounded-full bg-accent px-4 font-display font-semibold text-on-accent shadow-card transition-colors hover:bg-accent-hover"
         >

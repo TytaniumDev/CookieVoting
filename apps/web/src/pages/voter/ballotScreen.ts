@@ -1,6 +1,16 @@
 import { maxPicksFor, type CategoryPlaces, type Cookie } from '@cookie-voting/shared'
 import { REVIEW } from '../../lib/ballotDraft.ts'
 
+/**
+ * History state on the ballot's own entries. `depth` counts them since the voter started
+ * (so sending can step back past them all); `fromReview` marks a category opened from the
+ * review, which goes back to it when done.
+ */
+export interface BallotHistoryState {
+  depth: number
+  fromReview?: boolean
+}
+
 /** The ballot's start page, before the first category. */
 export const LANDING = -1
 

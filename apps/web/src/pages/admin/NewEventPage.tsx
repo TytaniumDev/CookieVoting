@@ -23,7 +23,8 @@ export function NewEventPage() {
           setError(null)
           try {
             const eventId = await createEvent(name)
-            navigate(`/admin/events/${eventId}`)
+            // In place of this form, so Back goes to the events rather than an empty form.
+            void navigate(`/admin/events/${eventId}`, { replace: true })
           } catch (err) {
             setError(err instanceof Error ? err.message : String(err))
             setSaving(false)
