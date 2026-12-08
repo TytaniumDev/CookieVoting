@@ -1,6 +1,6 @@
 import { stableShuffle, type BallotRankings } from '@cookie-voting/shared'
-import { useState } from 'react'
-import { Navigate, useParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { Alert } from '../../components/Alert/Alert.tsx'
 import { Card } from '../../components/Card/Card.tsx'
 import { PageLoading } from '../../components/PageLoading/PageLoading.tsx'
@@ -8,6 +8,8 @@ import { useVoter } from '../../lib/auth.ts'
 import { loadBallotDraft } from '../../lib/ballotDraft.ts'
 import { useBallot, useCategories, useEvent } from '../../lib/data.ts'
 import { BallotFlow, type VotableCategory } from './BallotFlow.tsx'
+import { cameFromResults } from './fromResults.ts'
+import { useLeaveBallotScreens } from './useLeaveBallotScreens.ts'
 import { WaitingRoom } from './WaitingRoom.tsx'
 
 /**
@@ -19,6 +21,7 @@ import { WaitingRoom } from './WaitingRoom.tsx'
  */
 export function VoterEventPage() {
   const { eventId = '' } = useParams()
+  const location = useLocation()
   const event = useEvent(eventId)
   const voter = useVoter()
   const uid = voter.status === 'ready' ? voter.data.uid : null
@@ -30,6 +33,9 @@ export function VoterEventPage() {
   // The ballot this visit sent, once the server has it. The page moves on with it rather
   // than waiting for the ballot listener, which a stalled connection on a phone can hold up.
   const [sent, setSent] = useState<BallotRankings | null>(null)
+  const leavingBallot = useLeaveBallotScreens(
+    ballot.status === 'ready' && (ballot.data !== null || sent !== null),
+  )
 
   if (event.status === 'error' || voter.status === 'error' || categories.status === 'error') {
     return (
@@ -59,7 +65,12 @@ export function VoterEventPage() {
 
   const saved = ballot.data ?? (sent && { rankings: sent })
   if (saved) {
-    if (current.status === 'results' && !votedLate) return <Navigate to="results" replace />
+    if (current.status === 'results' && !votedLate) {
+      if (leavingBallot) return <PageLoading label="Loading the event" />
+      // Came from the results to vote: step back to them, so Back from there leaves them
+      // rather than coming here to be sent on again (`fromResults.ts`).
+      return cameFromResults(location.state) ? <StepBack /> : <Navigate to="results" replace />
+    }
     return <WaitingRoom event={current} categories={votable} ballot={saved} uid={uid!} />
   }
 
@@ -94,4 +105,16 @@ export function VoterEventPage() {
       onSent={setSent}
     />
   )
+}
+
+/** Goes back one history entry, once (strict mode runs effects twice). */
+function StepBack() {
+  const navigate = useNavigate()
+  const done = useRef(false)
+  useEffect(() => {
+    if (done.current) return
+    done.current = true
+    void navigate(-1)
+  }, [navigate])
+  return <PageLoading label="Loading the event" />
 }

@@ -23,6 +23,7 @@ import { reportSlow } from '../../lib/monitoring.ts'
 import { useTakingLong } from '../../lib/useTakingLong.ts'
 import type { VotableCategory } from './BallotFlow.tsx'
 import { CategoryStep } from './CategoryStep.tsx'
+import { cameFromResults } from './fromResults.ts'
 
 const COPY: Record<WaitingSceneName, { title: string; text: string }> = {
   snowman: {
@@ -196,6 +197,12 @@ export function WaitingRoom({
               <Link
                 to="results"
                 viewTransition
+                onClick={(e) => {
+                  // Came from the results to vote: go back to them (see `fromResults.ts`).
+                  if (!cameFromResults(location.state)) return
+                  e.preventDefault()
+                  void navigate(-1)
+                }}
                 className={`mt-3 ${buttonClasses({ size: 'lg', fullWidth: true })}`}
               >
                 View results

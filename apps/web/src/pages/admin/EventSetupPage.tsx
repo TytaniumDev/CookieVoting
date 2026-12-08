@@ -71,7 +71,9 @@ export function EventSetupPage() {
           done: progress.done[id],
         }))}
         selected={selected}
-        onSelect={(step) => setSearchParams({ step }, { replace: true })}
+        // Each step is a history entry, so Back returns to the step before (owner decision
+        // 2026-12-08), like the voter's ballot.
+        onSelect={(step) => setSearchParams({ step })}
       />
       {selected === 'bakers' ? (
         <BakersStep eventId={eventId} setup={setup.data} />

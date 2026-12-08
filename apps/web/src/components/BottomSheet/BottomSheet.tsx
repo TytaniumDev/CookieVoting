@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useBackToClose } from '../../lib/useBackToClose.ts'
 import { useSwipeToClose } from '../../lib/useSwipeToClose.ts'
 
 export interface BottomSheetProps {
@@ -16,12 +17,13 @@ export interface BottomSheetProps {
  * A pop-up that slides up from the bottom on phones and drags down to close (owner
  * decision 2026-10-16, Sentry feedback COOKIE-VOTING-5); a centred card on wider
  * screens. Built on the native `<dialog>`, so focus trapping, Escape and the backdrop
- * come from the browser, and the ✕, a tap on the backdrop and Back close it too.
+ * come from the browser, and the ✕, a tap on the backdrop and Back (`useBackToClose`) close it too.
  * Only `children` scroll; the header and the ✕ stay in view.
  */
 export function BottomSheet({ open, onClose, labelledBy, header, children }: BottomSheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
   useSwipeToClose(ref, onClose)
+  useBackToClose(open, onClose)
 
   useEffect(() => {
     const dialog = ref.current

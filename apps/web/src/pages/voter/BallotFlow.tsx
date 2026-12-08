@@ -23,22 +23,13 @@ import {
   paramsFor,
   placesIn,
   screenFor,
+  type BallotHistoryState,
   type Medals,
 } from './ballotScreen.ts'
 import { CategoryStep } from './CategoryStep.tsx'
 
 /** A category voters can vote in: it has a photo and cookies. */
 export type VotableCategory = Category & { photo: NonNullable<Category['photo']> }
-
-/**
- * History state on the ballot's own entries. `depth` counts them since the voter started
- * (so sending can step back past them all); `fromReview` marks a category opened from the
- * review, which goes back to it when done.
- */
-interface BallotHistoryState {
-  depth: number
-  fromReview?: boolean
-}
 
 /**
  * Landing → one category at a time → review → submit (PRD §7). Each screen is its own
@@ -136,10 +127,7 @@ export function BallotFlow({
       // without waiting for the ballot listener, which a stalled connection can hold up.
       const rankings = await submitBallot(event.id, uid, ballot)
       clearBallotDraft(event.id, uid)
-      // Step back past the ballot's screens to the event's own URL, so Back from the
-      // thank-you leaves the event instead of revisiting each category.
-      if (history?.depth) void navigate(-history.depth)
-      else setParams({}, { replace: true })
+      // The page then leaves the ballot's screens (`useLeaveBallotScreens`).
       onSent(rankings)
     } catch (e) {
       const code = (e as { code?: string }).code

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useBackToClose } from '../../lib/useBackToClose.ts'
 import { Button } from '../Button/Button.tsx'
 
 export interface ConfirmDialogProps {
@@ -33,6 +34,8 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  // Back cancels, rather than leaving the page with the question still open.
+  useBackToClose(open, onCancel)
 
   useEffect(() => {
     const dialog = ref.current

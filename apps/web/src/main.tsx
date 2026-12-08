@@ -4,11 +4,13 @@ import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { routes } from './app/routes.ts'
 import { initMonitoring, reactErrorHandler, wrapCreateBrowserRouter } from './lib/monitoring.ts'
+import { dropStaleBackEntries } from './lib/useBackToClose.ts'
 import { listenForStaleChunks, reloadToPendingNavigation } from './lib/staleChunk.ts'
 import './styles/index.css'
 
 initMonitoring()
 listenForStaleChunks()
+dropStaleBackEntries()
 
 const router = wrapCreateBrowserRouter(createBrowserRouter)(routes)
 reloadToPendingNavigation(() => {

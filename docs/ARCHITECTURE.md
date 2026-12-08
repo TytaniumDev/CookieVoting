@@ -322,6 +322,34 @@ count from `results/live`, the voter link (`lib/links.ts`) with Copy and the
 phone's Share sheet, and the event page adds a QR code (`qrcode-generator`, drawn
 as SVG in the theme's ink).
 
+### Back, Forward and reload
+
+The browser's Back (Android's button, the iPhone's edge swipe, a laptop's Back) must never
+leave the site mid-task or appear to do nothing (owner, 2026-12-08). Rules:
+
+- **Screens in a flow are history entries** in the address: the ballot
+  (`?category=`, `?step=review`, see Voting below), the waiting room's change
+  (`?edit=`), and admin setup steps and plates (`?step=`, `?category=`; owner decision
+  2026-12-08, pushed rather than replaced, so Back returns to the step or plate before).
+- **Pop-ups close on Back.** `BottomSheet`, `ConfirmDialog` and `PhotoZoom` call
+  `useBackToClose` (`lib/useBackToClose.ts`): opening pushes a same-address entry marked
+  in `history.state`, Back pops it and closes the pop-up, and closing it any other way
+  steps back off it. It uses the History API directly (not the router), so components
+  still work in stories. `dropStaleBackEntries` (called in `main.tsx`) steps off marked
+  entries after a reload or a Forward onto a closed pop-up's entry. Android Chrome also
+  closes a modal `<dialog>` on Back by itself (CloseWatcher); that path ends in the same
+  place.
+- **Done-with screens are replaced or stepped back over.** Creating an event replaces the
+  New event form. Once a ballot is in, `useLeaveBallotScreens` steps back past the ballot's
+  entries (after sending, or Forward onto one later). A late voter who came from the
+  results' Vote now link (`state: FROM_RESULTS`, `pages/voter/fromResults.ts`) goes back to
+  that results entry with View results, so Back from the results leaves them.
+- Reload keeps the screen (it's in the address) and the ballot's picks (`ballotDraft`).
+
+Known edge: a voter who opens the ballot's start page, then the results, votes from there
+and returns to the results, finds the start page again one Back later, which sends them on
+to the results (one extra Back).
+
 ### Working across devices and admins
 
 Owner requirement (2026-10-13): take the plate photos on a phone, upload them from
