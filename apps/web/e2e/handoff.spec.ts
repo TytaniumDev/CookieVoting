@@ -68,7 +68,7 @@ test('two admins on a phone and a laptop set up one event together', async ({
 
   // The laptop adds a baker; the phone's Cookies step asks for her cookie straight away.
   await laptop.getByRole('button', { name: /^bakers/i }).click()
-  await laptop.getByLabel('Name').fill('ann')
+  await laptop.getByLabel('Name', { exact: true }).fill('ann')
   await laptop.getByRole('button', { name: /^add ann$/i }).click()
   await expect(phone.getByText('Tap Ann’s cookie')).toBeVisible()
 

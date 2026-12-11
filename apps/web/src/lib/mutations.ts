@@ -79,6 +79,14 @@ export async function createEvent(name: string): Promise<string> {
   return eventRef.id
 }
 
+/** Renames an event; voters' screens and the results pick up the new name live. */
+export async function renameEvent(eventId: string, name: string): Promise<void> {
+  await updateDoc(doc(db, paths.event(eventId)), {
+    name: name.trim(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
 export async function addBakerToEvent(eventId: string, bakerId: string): Promise<void> {
   await updateDoc(doc(db, paths.setup(eventId)), { bakerIds: arrayUnion(bakerId) })
 }

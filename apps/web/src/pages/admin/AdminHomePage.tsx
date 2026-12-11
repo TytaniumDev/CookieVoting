@@ -16,12 +16,14 @@ import {
   type Event,
 } from '../../lib/data.ts'
 import { voterUrl } from '../../lib/links.ts'
+import { useRenameEvent } from './useRenameEvent.tsx'
 import { useStatusChange } from './useStatusChange.tsx'
 
 /** One dashboard row; listens to its own categories and setup to show the next step. */
 function EventRow({ event }: { event: Event }) {
   const categories = useCategories(event.id)
   const setup = useSetup(event.id)
+  const rename = useRenameEvent(event)
   const progress =
     categories.status === 'ready' && setup.status === 'ready'
       ? setupProgress({
@@ -32,15 +34,20 @@ function EventRow({ event }: { event: Event }) {
         })
       : null
   return (
-    <EventCard
-      name={event.name}
-      status={event.status}
-      createdAt={event.createdAt.toDate()}
-      to={`/admin/events/${event.id}`}
-      currentStep={progress?.current ? SETUP_STEP_LABELS[progress.current] : null}
-    >
-      {event.status !== 'setup' && <LiveControls event={event} />}
-    </EventCard>
+    <>
+      <EventCard
+        name={event.name}
+        status={event.status}
+        createdAt={event.createdAt.toDate()}
+        to={`/admin/events/${event.id}`}
+        currentStep={progress?.current ? SETUP_STEP_LABELS[progress.current] : null}
+        onRename={rename.open}
+      >
+        {event.status !== 'setup' && <LiveControls event={event} />}
+      </EventCard>
+      {/* Beside the card, not in it: a child would give a setup card an empty footer. */}
+      {rename.dialog}
+    </>
   )
 }
 

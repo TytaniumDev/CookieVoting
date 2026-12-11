@@ -6,8 +6,9 @@ import {
 } from '@cookie-voting/shared'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { AppBarTitle } from '../../app/AppBarSlot.tsx'
+import { AppBarContent, AppBarTitle } from '../../app/AppBarSlot.tsx'
 import { Alert } from '../../components/Alert/Alert.tsx'
+import { RenameButton } from '../../components/RenameDialog/RenameButton.tsx'
 import { Spinner } from '../../components/Spinner/Spinner.tsx'
 import { Stepper } from '../../components/Stepper/Stepper.tsx'
 import { useCategories, useEvent, useSetup } from '../../lib/data.ts'
@@ -16,6 +17,7 @@ import { CategoriesStep } from './steps/CategoriesStep.tsx'
 import { CookiesStep } from './steps/CookiesStep.tsx'
 import { ResultsStep } from './steps/ResultsStep.tsx'
 import { VotingStep } from './steps/VotingStep.tsx'
+import { useRenameEvent } from './useRenameEvent.tsx'
 
 function isStep(value: string | null): value is SetupStep {
   return SETUP_STEPS.includes(value as SetupStep)
@@ -30,6 +32,10 @@ export function EventSetupPage() {
   // Without ?step, open the first unfinished step and stay there: finishing a step
   // shouldn't yank the admin to the next one mid-task.
   const [pinnedStep, setPinnedStep] = useState<SetupStep | null>(null)
+  const rename = useRenameEvent({
+    id: eventId,
+    name: event.status === 'ready' ? (event.data?.name ?? '') : '',
+  })
 
   if (event.status === 'loading' || categories.status === 'loading' || setup.status === 'loading') {
     return <Spinner layout="screen" label="Loading the event" />
@@ -64,6 +70,16 @@ export function EventSetupPage() {
     <section className="space-y-4">
       {/* The event's name sits in the red bar, where the cookie leads back to all events. */}
       <AppBarTitle pageHeading>{event.data.name}</AppBarTitle>
+      <AppBarContent>
+        {/* No text, so it centres on the bar's line; the negative margin keeps the bar's height. */}
+        <RenameButton
+          tone="bar"
+          aria-label={`Rename ${event.data.name}`}
+          onClick={rename.open}
+          className="-my-2.5 self-center"
+        />
+      </AppBarContent>
+      {rename.dialog}
       <Stepper
         steps={SETUP_STEPS.map((id) => ({
           id,
