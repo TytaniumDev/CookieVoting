@@ -62,7 +62,7 @@ async function setUpEvent(admin: Page, eventName: string): Promise<string> {
   await expect(admin.getByRole('heading', { name: /bakers in this event/i })).toBeVisible()
 
   for (const name of BAKERS) {
-    await admin.getByLabel('Name').fill(name)
+    await admin.getByLabel('Name', { exact: true }).fill(name)
     await admin.getByRole('button', { name: `Add ${name}`, exact: true }).click()
     await expect(admin.getByRole('button', { name: `Remove ${name}` })).toBeVisible()
   }

@@ -918,3 +918,15 @@ Adding admins needs no owner step: see SETUP.md §9.
   Close voting (back to `setup`) is now **Pause voting**.
 - Tests: status unit tests, rules tests for `closed`, event-day E2E pauses, reopens and
   closes voting.
+
+### Session — 2026-12-11 (rename events)
+
+- Owner asked to rename an event from the admin pages and picked **both places**: a pencil
+  on each card on Your events, and a pencil beside the event's name in the app bar inside
+  the event. Both open `RenameDialog` (name field, Save, Cancel; Enter saves, Back/Escape
+  close), wired through `pages/admin/useRenameEvent.tsx` and `renameEvent` in
+  `lib/mutations.ts`. The rules already allowed an admin to change `name`.
+- Voters' screens and the results show the new name live (they read the event doc).
+- Tests: `RenameDialog`, `RenameButton` and `EventCard` stories; E2E renames from both
+  places. Existing E2E `getByLabel('Name')` now uses `exact: true` (the pencil's
+  "Rename …" label also matched).

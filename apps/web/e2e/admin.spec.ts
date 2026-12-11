@@ -31,12 +31,12 @@ test('an admin creates an event and manages its bakers', async ({ page }, testIn
   )
 
   // Add an existing baker from the global list.
-  await page.getByLabel('Name').fill('ann')
+  await page.getByLabel('Name', { exact: true }).fill('ann')
   await page.getByRole('button', { name: 'Add Ann' }).click()
   await expect(page.getByRole('button', { name: 'Remove Ann' })).toBeVisible()
 
   // Create a brand-new baker.
-  await page.getByLabel('Name').fill(newBaker)
+  await page.getByLabel('Name', { exact: true }).fill(newBaker)
   await page.getByRole('button', { name: `Create “${newBaker}”` }).click()
   await expect(page.getByRole('button', { name: `Remove ${newBaker}` })).toBeVisible()
 
@@ -49,6 +49,35 @@ test('an admin creates an event and manages its bakers', async ({ page }, testIn
   await expect(page.getByRole('link', { name: new RegExp(eventName) })).toContainText(
     'Next: Categories',
   )
+})
+
+test('an admin renames an event from the dashboard and from its page', async ({
+  page,
+}, testInfo) => {
+  const eventName = `E2E Rename ${testInfo.project.name} ${Date.now()}`
+  await signInAs(page, 'admin@example.com')
+  await page.getByRole('link', { name: 'New event' }).click()
+  await page.getByLabel('Event name').fill(eventName)
+  await page.getByRole('button', { name: 'Create event' }).click()
+  await expect(page.getByRole('heading', { name: eventName })).toBeVisible()
+
+  // Inside the event: the pencil beside the name in the app bar.
+  const insideName = `${eventName} inside`
+  await page.getByRole('button', { name: `Rename ${eventName}` }).click()
+  await page.getByRole('dialog', { name: 'Rename event' }).getByLabel('Event name').fill(insideName)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByRole('heading', { name: insideName })).toBeVisible()
+
+  // On the dashboard: the pencil on the event's card; Enter saves.
+  const dashboardName = `${eventName} dashboard`
+  await page.getByRole('link', { name: 'Cookie Voting' }).click()
+  await page.getByRole('button', { name: `Rename ${insideName}` }).click()
+  await page.getByLabel('Event name').fill(dashboardName)
+  await page.getByLabel('Event name').press('Enter')
+  await expect(page.getByRole('link', { name: new RegExp(dashboardName) })).toBeVisible()
+  await reloadWhenSaved(page)
+  await expect(page.getByRole('link', { name: new RegExp(dashboardName) })).toBeVisible()
 })
 
 test('removing a baker whose cookies are tagged asks first', async ({ page }) => {
@@ -246,7 +275,7 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
   await expect(page.getByRole('button', { name: 'Open voting' })).toBeDisabled()
   await page.getByRole('link', { name: 'Add the bakers' }).click()
   for (const name of ['ann', 'bob']) {
-    await page.getByLabel('Name').fill(name)
+    await page.getByLabel('Name', { exact: true }).fill(name)
     await page.getByRole('button', { name: new RegExp(`^add ${name}$`, 'i') }).click()
   }
   await page.getByRole('button', { name: /^categories/i }).click()
