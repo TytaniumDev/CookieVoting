@@ -241,14 +241,30 @@ test('a whole event day, from an empty dashboard to late voters', async ({
     timeout: 20_000,
   })
 
-  // And closes voting: someone new can't vote, and the ballots are all kept.
+  // The admin pauses voting: someone new can't vote yet, and the ballots are all kept.
   await admin.getByRole('button', { name: /^voting/i }).click()
-  await admin.getByRole('button', { name: 'Close voting' }).click()
-  await admin.getByRole('dialog').getByRole('button', { name: 'Close voting' }).click()
+  await admin.getByRole('button', { name: 'Pause voting' }).click()
+  await admin.getByRole('dialog').getByRole('button', { name: 'Pause voting' }).click()
   const tooLate = await newVoter(browser, testInfo)
   await tooLate.goto(link)
   await expect(tooLate.getByText(/voting isn't open yet/i)).toBeVisible()
   expect(Object.keys((await readEvent(eventId)).ballots)).toHaveLength(4)
+
+  // Then reopens it and closes it for good: results open by themselves, the voting link
+  // goes straight to them with no Vote now, and results can't be hidden any more.
+  await admin.getByRole('button', { name: 'Open voting' }).click()
+  await admin.getByRole('button', { name: 'Close voting' }).click()
+  await admin.getByRole('dialog').getByRole('button', { name: 'Close voting' }).click()
+  await expect(admin.getByRole('heading', { name: 'Voting is closed' })).toBeVisible()
+  await expect(tooLate).toHaveURL(new RegExp(`${link}/results$`), { timeout: 20_000 })
+  await expectResultsMatch(tooLate, eventId, 4)
+  await expect(tooLate.getByRole('link', { name: /Vote now/ })).toBeHidden()
+  await expect(first.getByRole('heading', { name: '4 votes' }).first()).toBeVisible({
+    timeout: 20_000,
+  })
+  await admin.getByRole('button', { name: /^results/i }).click()
+  await expect(admin.getByText(/reopen voting first/i)).toBeVisible()
+  await expect(admin.getByRole('button', { name: 'Hide results' })).toBeHidden()
 
   for (const page of [early, first, late, tooLate, crowd[1]!.page]) await page.context().close()
 })

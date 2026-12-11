@@ -53,4 +53,6 @@ export const WithLiveControls: Story = {
 
 export const ResultsOpen: Story = { args: { status: 'results' } }
 
+export const VotingClosed: Story = { args: { status: 'closed' } }
+
 export const AllStepsDone: Story = { args: { currentStep: null } }

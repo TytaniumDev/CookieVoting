@@ -1,13 +1,18 @@
 import type { SetupProgress } from '@cookie-voting/shared'
 import { Link } from 'react-router'
 import { Button } from '../../../components/Button/Button.tsx'
+import { buttonClasses } from '../../../components/Button/buttonClasses.ts'
 import { Card } from '../../../components/Card/Card.tsx'
 import { SharePanel } from '../../../components/SharePanel/SharePanel.tsx'
 import { useResults, type Event } from '../../../lib/data.ts'
 import { voterUrl } from '../../../lib/links.ts'
 import { useStatusChange } from '../useStatusChange.tsx'
 
-/** Before voting: what's left to do. While voting: the link, the count and controls. */
+/**
+ * Before voting: what's left to do. While voting: the link, the count and controls to
+ * open results, close voting for good (which opens results too) or pause it. Once
+ * closed: the final count and Reopen voting.
+ */
 export function VotingStep({ event, progress }: { event: Event; progress: SetupProgress }) {
   const results = useResults(event.id)
   const status = useStatusChange(event.id, event.status)
@@ -78,29 +83,52 @@ export function VotingStep({ event, progress }: { event: Event; progress: SetupP
     )
   }
 
+  const closed = event.status === 'closed'
   return (
     <div className="space-y-4">
       <Card tone="festive" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-2xl">Voting is open</h2>
+          <h2 className="text-2xl">{closed ? 'Voting is closed' : 'Voting is open'}</h2>
           <p className="text-ink-muted" aria-live="polite">
             <span className="font-display text-3xl font-semibold text-ink">
               {ballotCount ?? '…'}
             </span>{' '}
-            {ballotCount === 1 ? 'ballot' : 'ballots'} so far
+            {ballotCount === 1 ? 'ballot' : 'ballots'}
+            {closed ? ' in all' : ' so far'}
           </p>
         </div>
+        {closed && <p>Nobody can vote any more. The voting link goes straight to the results.</p>}
         <SharePanel url={voterUrl(event.id)} title={event.name} />
       </Card>
       <div className="flex flex-wrap gap-2">
-        {event.status === 'voting' && (
-          <Button onClick={() => status.change('results')} loading={status.busy}>
-            Open results
-          </Button>
+        {closed ? (
+          <>
+            <Link to={`/event/${event.id}/results`} className={buttonClasses()}>
+              See results
+            </Link>
+            <Button variant="ghost" onClick={() => status.change('results')}>
+              Reopen voting
+            </Button>
+          </>
+        ) : (
+          <>
+            {event.status === 'voting' && (
+              <Button onClick={() => status.change('results')} loading={status.busy}>
+                Open results
+              </Button>
+            )}
+            <Button
+              variant={event.status === 'results' ? 'primary' : 'secondary'}
+              onClick={() => status.change('closed')}
+              loading={event.status === 'results' && status.busy}
+            >
+              Close voting
+            </Button>
+            <Button variant="ghost" onClick={() => status.change('setup')}>
+              Pause voting
+            </Button>
+          </>
         )}
-        <Button variant="ghost" onClick={() => status.change('setup')}>
-          Close voting
-        </Button>
       </div>
       {status.dialog}
     </div>

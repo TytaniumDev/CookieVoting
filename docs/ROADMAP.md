@@ -906,3 +906,15 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Tests: `e2e/back-navigation.spec.ts`, `src/lib/useBackToClose.test.tsx`.
 - Not changed: the `BakerMenu` popover in the plate editor doesn't take a Back entry
   (it's a menu, not a page-covering pop-up).
+
+### Session — 2026-12-11 (close voting for good)
+
+- Owner asked for a final "close voting" separate from opening results: results can open
+  while late voters keep voting for a day or two, then closing voting makes it official and
+  the voting link goes straight to the results for everyone.
+- New event status `closed` (`packages/shared/src/status.ts`: `isVotingOpen`,
+  `areResultsOpen`, `canChangeStatus`). Close voting opens results too; while closed, results
+  can't be hidden (UI and rules), only **Reopen voting** (back to `results`). The old
+  Close voting (back to `setup`) is now **Pause voting**.
+- Tests: status unit tests, rules tests for `closed`, event-day E2E pauses, reopens and
+  closes voting.

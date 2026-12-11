@@ -100,7 +100,8 @@ Everything else reads or writes Firebase, so this comes first.
 | §6.6 | Live count of submissions                                                 | ✅ `results/live.ballotCount`                                                  |
 | §6.7 | "Open Results" sets status `results`; voting continues after              | ✅ asks first                                                                  |
 | §10  | The **dashboard** itself shows count, URL and "Open Results" while live   | ✅                                                                             |
-| —    | Moving an event backwards (reopen setup, hide results)                    | ✅ Close voting / Hide results (Q2)                                            |
+| —    | Moving an event backwards (reopen setup, hide results)                    | ✅ Pause voting / Hide results (Q2)                                            |
+| —    | Close voting for good: results open, voting link goes straight to results | ✅ status `closed` (owner, 2026-12-11)                                         |
 
 ### P6 — Voter flow (phase 8)
 

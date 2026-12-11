@@ -78,6 +78,17 @@ describe('setupProgress', () => {
     expect(progress.done.results).toBe(true)
     expect(progress.current).toBe('bakers')
   })
+
+  it('counts voting and results as done once voting has closed', () => {
+    const progress = setupProgress({
+      status: 'closed',
+      setup: null,
+      categories: [],
+      categoryIds: [],
+    })
+    expect(progress.done.voting).toBe(true)
+    expect(progress.done.results).toBe(true)
+  })
 })
 
 describe('removeBakerFromSetup', () => {

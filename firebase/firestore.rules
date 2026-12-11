@@ -56,9 +56,17 @@ service cloud.firestore {
 
     match /events/{eventId} {
       allow read: if true;
-      allow create, update: if isAdmin()
-        && request.resource.data.name is string
-        && request.resource.data.status in ['setup', 'voting', 'results'];
+      function validEvent() {
+        return isAdmin()
+          && request.resource.data.name is string
+          && request.resource.data.status in ['setup', 'voting', 'results', 'closed'];
+      }
+      allow create: if validEvent();
+      // Any status in any order, except that closed voting keeps the results open: from
+      // `closed` the only move is reopening voting (`results`). See canChangeStatus.
+      allow update: if validEvent()
+        && (resource.data.status != 'closed'
+            || request.resource.data.status in ['closed', 'results']);
       allow delete: if isAdmin();
 
       match /categories/{categoryId} {
@@ -71,6 +79,7 @@ service cloud.firestore {
       }
 
       // One ballot per (anonymous) user: create once, never update or delete.
+      // No new ballots once voting has closed for good (`closed`).
       // Contents are sanitised by the scorer (sanitizeRanking), not here.
       match /ballots/{uid} {
         allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
@@ -92,7 +101,7 @@ service cloud.firestore {
 
       // Written only by Cloud Functions (Admin SDK bypasses rules).
       match /results/{docId} {
-        allow read: if isAdmin() || eventStatus(eventId) == 'results';
+        allow read: if isAdmin() || eventStatus(eventId) in ['results', 'closed'];
       }
     }
 

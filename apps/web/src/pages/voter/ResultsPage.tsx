@@ -1,5 +1,7 @@
 import {
+  areResultsOpen,
   bakerCookies,
+  isVotingOpen,
   type Cookie,
   type CookieStanding,
   type PlatePhoto,
@@ -64,15 +66,15 @@ const BAKER_HINT = { label: 'See their cookies', caption: 'Tap a baker to see th
  * then every baker and every cookie in one scrolling list. Tapping a cookie shows its votes;
  * tapping a baker lists their cookies and points, and each of those shows its votes too.
  * Updates live as late votes come in. Before results open it says so, and switches over
- * by itself when they do. Someone who hasn't voted yet gets a Vote now button (voting
- * stays open while results show).
+ * by itself when they do. Someone who hasn’t voted yet gets a Vote now button while voting
+ * is still open (it stays open while results show, until an admin closes it).
  */
 export function ResultsPage() {
   const { eventId = '' } = useParams()
   // People leave this page open, on a phone or a TV, waiting for and watching the reveal.
   useWakeLock()
   const event = useEvent(eventId)
-  const open = event.status === 'ready' && event.data?.status === 'results'
+  const open = event.status === 'ready' && !!event.data && areResultsOpen(event.data.status)
   // Only listen once results are open: until then the rules deny the read.
   const results = useResults(open ? eventId : null)
   const categories = useCategories(eventId)
@@ -368,7 +370,7 @@ export function ResultsPage() {
           </div>
         )}
       </div>
-      {ballot.status === 'ready' && ballot.data === null && (
+      {isVotingOpen(current.status) && ballot.status === 'ready' && ballot.data === null && (
         <Link
           to={`/event/${eventId}`}
           state={FROM_RESULTS}

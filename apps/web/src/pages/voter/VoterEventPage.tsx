@@ -17,7 +17,7 @@ import { WaitingRoom } from './WaitingRoom.tsx'
  * the waiting room once they've voted (where they can change a category), which moves
  * on to the results by itself. Someone who votes after results open lands on the
  * waiting room's thank-you and picks first, with a button to the results; anyone else
- * who has voted goes straight to the results.
+ * who has voted goes straight to the results. Once voting is closed, everyone does.
  */
 export function VoterEventPage() {
   const { eventId = '' } = useParams()
@@ -64,13 +64,15 @@ export function VoterEventPage() {
     .map((c) => ({ ...c, cookies: stableShuffle(c.cookies, `${uid}:${c.id}`, (k) => k.id) }))
 
   const saved = ballot.data ?? (sent && { rankings: sent })
+  // Once voting has closed for good, the link is the results, voted or not (owner, 2026-12-11).
+  // Results open earlier: voters who have voted go there, unless they just voted late.
+  if (current.status === 'closed' || (saved && current.status === 'results' && !votedLate)) {
+    if (leavingBallot) return <PageLoading label="Loading the event" />
+    // Came from the results to vote: step back to them, so Back from there leaves them
+    // rather than coming here to be sent on again (`fromResults.ts`).
+    return cameFromResults(location.state) ? <StepBack /> : <Navigate to="results" replace />
+  }
   if (saved) {
-    if (current.status === 'results' && !votedLate) {
-      if (leavingBallot) return <PageLoading label="Loading the event" />
-      // Came from the results to vote: step back to them, so Back from there leaves them
-      // rather than coming here to be sent on again (`fromResults.ts`).
-      return cameFromResults(location.state) ? <StepBack /> : <Navigate to="results" replace />
-    }
     return <WaitingRoom event={current} categories={votable} ballot={saved} uid={uid!} />
   }
 

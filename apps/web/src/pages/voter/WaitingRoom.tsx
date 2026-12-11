@@ -1,4 +1,5 @@
 import {
+  areResultsOpen,
   maxPicksFor,
   type BallotRankings,
   type CategoryPlaces,
@@ -96,7 +97,7 @@ export function WaitingRoom({
     if (slow) reportSlow('save-category')
   }, [slow])
 
-  const resultsOpen = event.status === 'results'
+  const resultsOpen = areResultsOpen(event.status)
   // Picks can change only while voting is open (the rules deny it once results open, or
   // while an admin has closed voting to fix something).
   const canEdit = event.status === 'voting'
