@@ -19,6 +19,7 @@ const statusLabels: Record<EventStatus, { label: string; tone: BadgeTone }> = {
   setup: { label: 'Setting up', tone: 'accent' },
   voting: { label: 'Voting open', tone: 'secondary' },
   results: { label: 'Results open', tone: 'primary' },
+  closed: { label: 'Voting closed', tone: 'neutral' },
 }
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })

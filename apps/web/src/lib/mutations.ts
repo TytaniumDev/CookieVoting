@@ -192,7 +192,8 @@ export async function assignBaker(
 }
 
 /**
- * Moves the event to any status (owner decision Q2: no locks). Cloud Functions
+ * Moves the event to another status (owner decision Q2: any order; the rules only keep
+ * results open once voting is closed, see `canChangeStatus`). Cloud Functions
  * recompute the results, and voters' screens follow the status live.
  */
 export async function setEventStatus(eventId: string, status: EventStatus): Promise<void> {

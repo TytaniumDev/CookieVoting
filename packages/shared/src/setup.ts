@@ -1,4 +1,5 @@
 import type { CategoryDoc, SetupDoc } from './documents.ts'
+import { areResultsOpen } from './status.ts'
 import type { EventStatus } from './types.ts'
 
 /**
@@ -60,8 +61,9 @@ export function setupProgress(input: SetupProgressInput): SetupProgress {
     bakers: roster.size > 0,
     categories: hasCategories && input.categories.every((c) => c.photo !== null),
     cookies: boxed && unassignedCookies === 0,
-    voting: input.status === 'voting' || input.status === 'results',
-    results: input.status === 'results',
+    // Voting has been opened (it may since have closed for good).
+    voting: input.status !== 'setup',
+    results: areResultsOpen(input.status),
   }
   const readyToVote = done.bakers && done.categories && done.cookies
 

@@ -54,7 +54,10 @@ function LiveControls({ event }: { event: Event }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p aria-live="polite">
           <span className="font-display text-2xl font-semibold">{ballotCount ?? '…'}</span>{' '}
-          <span className="text-ink-muted">{ballotCount === 1 ? 'ballot' : 'ballots'} so far</span>
+          <span className="text-ink-muted">
+            {ballotCount === 1 ? 'ballot' : 'ballots'}
+            {event.status === 'closed' ? ' in all' : ' so far'}
+          </span>
         </p>
         {event.status === 'voting' && (
           <Button onClick={() => status.change('results')} loading={status.busy}>

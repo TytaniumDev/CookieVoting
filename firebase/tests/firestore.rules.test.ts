@@ -38,6 +38,7 @@ beforeEach(async () => {
     await seedEvent(db, 'setup-event', 'setup')
     await seedEvent(db, 'voting-event', 'voting')
     await seedEvent(db, 'results-event', 'results')
+    await seedEvent(db, 'closed-event', 'closed')
   })
 })
 
@@ -194,7 +195,15 @@ describe('events and categories', () => {
 
   it('accepts any status change from an admin, backwards included', async () => {
     await assertSucceeds(updateDoc(doc(admin(), 'events/results-event'), { status: 'setup' }))
-    await assertFails(updateDoc(doc(admin(), 'events/results-event'), { status: 'finished' }))
+    await assertSucceeds(updateDoc(doc(admin(), 'events/results-event'), { status: 'closed' }))
+    await assertSucceeds(updateDoc(doc(admin(), 'events/closed-event'), { status: 'results' }))
+    await assertFails(updateDoc(doc(admin(), 'events/voting-event'), { status: 'finished' }))
+  })
+
+  it('keeps results open while voting is closed', async () => {
+    await assertFails(updateDoc(doc(admin(), 'events/closed-event'), { status: 'voting' }))
+    await assertFails(updateDoc(doc(admin(), 'events/closed-event'), { status: 'setup' }))
+    await assertSucceeds(updateDoc(doc(admin(), 'events/closed-event'), { name: 'Renamed' }))
   })
 })
 
@@ -231,6 +240,10 @@ describe('ballots', () => {
     await assertSucceeds(setDoc(doc(voter(), 'events/results-event/ballots/voter-1'), ballot))
   })
 
+  it('are rejected once voting has closed', async () => {
+    await assertFails(setDoc(doc(voter(), 'events/closed-event/ballots/voter-1'), ballot))
+  })
+
   it('are rejected before voting opens', async () => {
     await assertFails(setDoc(doc(voter(), 'events/setup-event/ballots/voter-1'), ballot))
   })
@@ -262,6 +275,7 @@ describe('results', () => {
     await assertFails(getDoc(doc(voter(), 'events/setup-event/results/live')))
     await assertFails(getDoc(doc(voter(), 'events/voting-event/results/live')))
     await assertSucceeds(getDoc(doc(anonymous(), 'events/results-event/results/live')))
+    await assertSucceeds(getDoc(doc(anonymous(), 'events/closed-event/results/live')))
   })
 
   it('are always readable by admins', async () => {

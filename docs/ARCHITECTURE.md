@@ -125,7 +125,7 @@ bakers/{bakerId}                        global roster                  admin onl
   { name, createdAt }
 
 events/{eventId}                                                       public read
-  { name, status: 'setup' | 'voting' | 'results',
+  { name, status: 'setup' | 'voting' | 'results' | 'closed',
     createdAt, updatedAt }
 
 events/{eventId}/categories/{categoryId}                               public read
@@ -143,7 +143,7 @@ events/{eventId}/ballots/{uid}          one per voter   create, update while vot
 
 events/{eventId}/results/live           written by Cloud Functions only
   { ballotCount, updatedAt,                              read: admin always,
-    categories: CategoryResult[],                        public once status == 'results'
+    categories: CategoryResult[],                        public once status is 'results' or 'closed'
     bakers: BakerStanding[] }
 ```
 
@@ -185,7 +185,10 @@ Firestore rules (`firebase/firestore.rules`, tested in `firebase/tests/`):
 - `events/*` and `events/*/categories/*`: public read, admin write. Admins
   may set any status in any order (owner decision, 2026-10-13: "just have
   everything live update, it'll be the admin's responsibility"), so there are
-  no transition or edit locks once votes exist.
+  no transition or edit locks once votes exist. The one exception (owner,
+  2026-12-11): from `closed` the only status change allowed is back to `results`
+  (reopen voting), so results can't be hidden while voting is closed
+  (`canChangeStatus` in `packages/shared/src/status.ts` says the same).
 - `events/*/ballots/{uid}`: created only when `request.auth.uid == uid` and
   event status is `voting` or `results`. Fields are limited to `rankings` and
   `submittedAt == request.time`. The owner may **update** it only while the
@@ -194,7 +197,7 @@ Firestore rules (`firebase/firestore.rules`, tested in `firebase/tests/`):
   No delete, so there is one ballot per anonymous user. Readable by its owner
   (to detect "already voted") and by admins.
 - `events/*/results/*`: no client writes. Readable by admins, and by everyone
-  once the event status is `results`.
+  once the event status is `results` or `closed`.
 
 Storage rules: `events/{eventId}/plates/{file}` is publicly readable and
 writable only by admins (cross-service `firestore.exists` on `admins/`, which needs
@@ -316,8 +319,18 @@ every plate is.
 The Voting step lists what's left before **Open voting** is enabled; that's the
 only gate (owner decision Q1). Status changes go through `useStatusChange`
 (`pages/admin/useStatusChange.tsx`): any status in any order (Q2), with a
-confirm dialog for the moves voters notice (open results, hide results, close
-voting). While live, the event page and each dashboard row show the ballot
+confirm dialog for the moves voters notice (open results, hide results, pause,
+close or reopen voting).
+
+**Event statuses** (`packages/shared/src/status.ts`, owner decision 2026-12-11):
+`setup` (building, or voting paused) → `voting` (ballots open, results hidden) →
+`results` (results public, late voters can still vote, possibly for a day or two) →
+`closed` (voting over for good: results public, no new ballots, and the voting link
+goes straight to the results for everyone). **Close voting** is offered while voting
+or results are open and opens results too if they weren't; **Pause voting** (the old
+Close voting) goes back to `setup`. While closed, the Results step can't hide results;
+the Voting step shows the final count and **Reopen voting** (back to `results`).
+`isVotingOpen` / `areResultsOpen` are the helpers the voter pages use. While live, the event page and each dashboard row show the ballot
 count from `results/live`, the voter link (`lib/links.ts`) with Copy and the
 phone's Share sheet, and the event page adds a QR code (`qrcode-generator`, drawn
 as SVG in the theme's ink).
@@ -616,7 +629,9 @@ once results open) with a View results button (owner decision, 2026-10-15);
 only after that visit, or for anyone who voted earlier, does the voting link go
 straight to the results. The results page uses the same anonymous voter and,
 when they have no ballot, shows a "Haven't voted yet? Vote now" link back to
-the voting page.
+the voting page while voting is open. Once voting is `closed`, `/event/:id` sends
+everyone, voted or not, straight to the results (owner decision, 2026-12-11) and
+the Vote now link goes away.
 
 The waiting room (owner decision, 2026-10-14) shows one of three festive scenes
 (`WaitingScene`: dancing snowman, snow globe, oven), picked at random on each
@@ -634,7 +649,7 @@ voting is paused.
 ### Results page
 
 `/event/:id/results` listens to the event and, only once its status is
-`results`, to `results/live` (`useResults(null)` until then: a read the rules
+`results` or `closed`, to `results/live` (`useResults(null)` until then: a read the rules
 deny would end the listener). Cookie crops come from the category docs, which
 the page already reads for the voter flow. Voters who have voted are sent here
 from `/event/:id` when results open; others keep voting with a banner linking

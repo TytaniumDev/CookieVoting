@@ -4,7 +4,13 @@
  * the web app and Cloud Functions so this package remains dependency-free.
  */
 
-export type EventStatus = 'setup' | 'voting' | 'results'
+/**
+ * - `setup`: admins are building the event (or have paused voting); voters wait.
+ * - `voting`: ballots are open; results are hidden.
+ * - `results`: results are public and late voters can still vote.
+ * - `closed`: voting is over for good; results are public and no new ballots are taken.
+ */
+export type EventStatus = 'setup' | 'voting' | 'results' | 'closed'
 
 /** A rectangle normalised to the plate photo: every value is in the range 0..1. */
 export interface Box {
