@@ -12,6 +12,7 @@ import {
   useCategories,
   useEvents,
   useResults,
+  useEventPlates,
   useSetup,
   type Event,
 } from '../../lib/data.ts'
@@ -19,18 +20,19 @@ import { voterUrl } from '../../lib/links.ts'
 import { useRenameEvent } from './useRenameEvent.tsx'
 import { useStatusChange } from './useStatusChange.tsx'
 
-/** One dashboard row; listens to its own categories and setup to show the next step. */
+/** One dashboard row; listens to its own categories, plates and setup to show the next step. */
 function EventRow({ event }: { event: Event }) {
   const categories = useCategories(event.id)
+  const plates = useEventPlates(event.id, categories)
   const setup = useSetup(event.id)
   const rename = useRenameEvent(event)
   const progress =
-    categories.status === 'ready' && setup.status === 'ready'
+    categories.status === 'ready' && plates.status === 'ready' && setup.status === 'ready'
       ? setupProgress({
           status: event.status,
           setup: setup.data,
-          categories: categories.data,
           categoryIds: categories.data.map((c) => c.id),
+          plates: plates.data,
         })
       : null
   return (

@@ -1,13 +1,12 @@
-import { rankOf, type CategoryPlaces, type Cookie, type PlatePhoto } from '@cookie-voting/shared'
+import { rankOf, type CategoryPlaces } from '@cookie-voting/shared'
 import { useEffect, useRef } from 'react'
-import { CookieImage } from '../CookieImage/CookieImage.tsx'
+import { CookieImage, type PhotoCookie } from '../CookieImage/CookieImage.tsx'
 import { ORDINALS } from '../RankBadge/ordinals.ts'
 import { RankBadge, type Rank } from '../RankBadge/RankBadge.tsx'
 
 export interface CookieStripProps {
-  photo: Pick<PlatePhoto, 'url' | 'width' | 'height'>
   /** In display order. Screen readers number them 1…n; no number is shown. */
-  cookies: readonly Cookie[]
+  cookies: readonly PhotoCookie[]
   places: CategoryPlaces
   /** Index of the cookie on screen. */
   current: number
@@ -22,7 +21,6 @@ export interface CookieStripProps {
  * the medals from being clipped.
  */
 export function CookieStrip({
-  photo,
   cookies,
   places,
   current,
@@ -53,7 +51,8 @@ export function CookieStrip({
           const number = index + 1
           const rank = rankOf(places, cookie.id) as Rank | null
           const isShown = index === current
-          const aspect = (cookie.box.width * photo.width) / (cookie.box.height * photo.height)
+          const aspect =
+            (cookie.box.width * cookie.photo.width) / (cookie.box.height * cookie.photo.height)
           return (
             <li key={cookie.id}>
               <button
@@ -67,7 +66,7 @@ export function CookieStrip({
               >
                 <span className="grid size-full place-items-center overflow-hidden rounded-control">
                   <CookieImage
-                    photo={photo}
+                    photo={cookie.photo}
                     box={cookie.box}
                     alt=""
                     style={{ width: `${Math.min(1, aspect) * 100}%` }}

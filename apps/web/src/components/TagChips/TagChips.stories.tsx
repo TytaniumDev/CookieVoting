@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { expect, fn, userEvent } from 'storybook/test'
-import { BakerChips, type BakerChipsProps } from './BakerChips.tsx'
+import { TagChips, type TagChipsProps } from './TagChips.tsx'
 
 const names = ['Alice', 'Ben', 'Carmen', 'Dev', 'Ellie']
 const bakers = (counts: number[]) =>
   names.map((name, i) => ({ id: name.toLowerCase(), name, count: counts[i] ?? 0 }))
 
-function Stateful(props: BakerChipsProps) {
+function Stateful(props: TagChipsProps) {
   const [active, setActive] = useState(props.active)
   return (
-    <BakerChips
+    <TagChips
       {...props}
       active={active}
       onSelect={(id) => {
@@ -22,9 +22,9 @@ function Stateful(props: BakerChipsProps) {
 }
 
 const meta = {
-  component: BakerChips,
+  component: TagChips,
   parameters: { layout: 'padded' },
-  args: { bakers: bakers([]), active: 'alice', onSelect: fn() },
+  args: { label: 'Bakers', tone: 'baker', chips: bakers([]), active: 'alice', onSelect: fn() },
   render: (args) => <Stateful {...args} />,
   decorators: [
     (Story) => (
@@ -33,7 +33,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof BakerChips>
+} satisfies Meta<typeof TagChips>
 
 export default meta
 type Story = StoryObj<typeof meta>
@@ -49,7 +49,7 @@ export const NobodyYet: Story = {
 }
 
 export const SomeTagged: Story = {
-  args: { bakers: bakers([1, 1]), active: 'carmen' },
+  args: { chips: bakers([1, 1]), active: 'carmen' },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button', { name: 'Alice (1 cookie)' })).toBeVisible()
     await expect(canvas.getByRole('button', { name: /carmen/i })).toHaveAttribute(
@@ -61,7 +61,7 @@ export const SomeTagged: Story = {
 
 /** Everyone has a cookie: nobody is highlighted, and a second entry shows a count. */
 export const EveryoneTagged: Story = {
-  args: { bakers: bakers([1, 1, 1, 2, 1]), active: null },
+  args: { chips: bakers([1, 1, 1, 2, 1]), active: null },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button', { name: 'Dev (2 cookies)' })).toBeVisible()
     for (const chip of canvas.getAllByRole('button')) {
@@ -85,7 +85,7 @@ export const PickWhoIsNext: Story = {
 /** A long roster scrolls sideways instead of wrapping. */
 export const LongRoster: Story = {
   args: {
-    bakers: [...names, 'Frankie', 'Gwen', 'Hiroshi', 'Imani', 'Jordan'].map((name, i) => ({
+    chips: [...names, 'Frankie', 'Gwen', 'Hiroshi', 'Imani', 'Jordan'].map((name, i) => ({
       id: name.toLowerCase(),
       name,
       count: i < 7 ? 1 : 0,
@@ -95,5 +95,27 @@ export const LongRoster: Story = {
   play: async ({ canvas }) => {
     const group = canvas.getByRole('group', { name: 'Bakers' })
     await expect(group.scrollWidth).toBeGreaterThan(group.clientWidth)
+  },
+}
+
+/** Categories look different from bakers: rounded squares, pine when highlighted. */
+export const Categories: Story = {
+  args: {
+    label: 'Categories',
+    tone: 'category',
+    chips: ['Trees', 'Stockings', 'Snowmen', 'Stars'].map((name, i) => ({
+      id: name.toLowerCase(),
+      name,
+      count: i < 2 ? 1 : 0,
+    })),
+    active: 'snowmen',
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('group', { name: 'Categories' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: /snowmen/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(canvas.getByRole('button', { name: 'Trees (1 cookie)' })).toBeVisible()
   },
 }

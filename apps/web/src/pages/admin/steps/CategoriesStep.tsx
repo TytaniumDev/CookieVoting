@@ -1,11 +1,7 @@
-import { plateNames, suggestCategoryNames } from '@cookie-voting/shared'
+import { cookiesByCategory, suggestCategoryNames, type EventPlate } from '@cookie-voting/shared'
 import { useState } from 'react'
 import { CategoryList } from '../../../components/CategoryList/CategoryList.tsx'
 import { ConfirmDialog } from '../../../components/ConfirmDialog/ConfirmDialog.tsx'
-import {
-  PlatePhotoUpload,
-  type PlatePhotoUploadProps,
-} from '../../../components/PlatePhotoUpload/PlatePhotoUpload.tsx'
 import { usePastCategoryNames, useResults, type Category } from '../../../lib/data.ts'
 import { useShowError } from '../../../lib/errors.ts'
 import {
@@ -14,18 +10,22 @@ import {
   renameCategory,
   reorderCategories,
 } from '../../../lib/mutations.ts'
-import { storePlatePhoto } from '../../../lib/storage.ts'
 
+/**
+ * What voters vote on: names only, added, renamed, reordered and deleted here. Photos
+ * are added in the Cookies step, where each cookie is put in its category.
+ */
 export function CategoriesStep({
   eventId,
   categories,
+  plates,
 }: {
   eventId: string
   categories: readonly Category[]
+  plates: readonly EventPlate[]
 }) {
   const pastNames = usePastCategoryNames()
   const results = useResults(eventId)
-  const [bulk, setBulk] = useState<PlatePhotoUploadProps['progress']>(null)
   const [deleting, setDeleting] = useState<Category | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const showError = useShowError()
@@ -35,6 +35,10 @@ export function CategoriesStep({
   const ordered = pendingOrder
     ? pendingOrder.flatMap((id) => categories.find((c) => c.id === id) ?? [])
     : categories
+  const byCategory = cookiesByCategory(
+    plates,
+    categories.map((c) => c.id),
+  )
   const suggestions = suggestCategoryNames(
     pastNames.status === 'ready' ? pastNames.data : [],
     categories.map((c) => c.name),
@@ -42,6 +46,7 @@ export function CategoriesStep({
     20,
   )
   const ballotCount = results.status === 'ready' ? (results.data?.ballotCount ?? 0) : 0
+  const deletingCount = deleting ? (byCategory.get(deleting.id)?.length ?? 0) : 0
 
   async function run(action: () => Promise<unknown>) {
     try {
@@ -51,59 +56,31 @@ export function CategoriesStep({
     }
   }
 
-  // One at a time, so a phone on slow Wi-Fi finishes each photo before starting the
-  // next. A category is only created once its photo is stored, so an upload cut short
-  // leaves no empty categories behind.
-  async function uploadPlates(files: File[]) {
-    const names = plateNames(
-      categories.map((c) => c.name),
-      files.length,
-    )
-    for (const [i, file] of files.entries()) {
-      setBulk({ current: i + 1, total: files.length, fraction: 0 })
-      const photo = await storePlatePhoto(eventId, file, (fraction) =>
-        setBulk({ current: i + 1, total: files.length, fraction }),
-      )
-      await addCategory(eventId, names[i]!, categories.length + i, photo)
-    }
-  }
-
   return (
-    <div className="space-y-6">
-      <PlatePhotoUpload
-        progress={bulk}
-        onFiles={(files) => void run(() => uploadPlates(files)).finally(() => setBulk(null))}
+    <section className="space-y-3" aria-labelledby="categories-heading">
+      <h2 id="categories-heading" className="text-2xl">
+        Categories{' '}
+        {ordered.length > 0 && <span className="text-ink-muted">({ordered.length})</span>}
+      </h2>
+      <p className="text-ink-muted">
+        What voters vote on. Names save as you type; drag ⠿ to change the order voters see. Photos
+        come next, in Cookies.
+      </p>
+      <CategoryList
+        categories={ordered.map((c) => ({
+          id: c.id,
+          name: c.name,
+          cookieCount: byCategory.get(c.id)?.length ?? 0,
+        }))}
+        suggestions={suggestions}
+        onAdd={(name) => void run(() => addCategory(eventId, name, categories.length))}
+        onReorder={(ids) => {
+          setPendingOrder(ids)
+          void run(() => reorderCategories(eventId, ids)).finally(() => setPendingOrder(null))
+        }}
+        onRename={(id, name) => void run(() => renameCategory(eventId, id, name))}
+        onDelete={(id) => setDeleting(categories.find((c) => c.id === id) ?? null)}
       />
-
-      {ordered.length === 0 ? (
-        <p className="text-ink-muted">
-          No categories yet. Each plate photo you upload becomes one; name it once it's in.
-        </p>
-      ) : (
-        <section className="space-y-3" aria-labelledby="categories-heading">
-          <h2 id="categories-heading" className="text-2xl">
-            Categories <span className="text-ink-muted">({ordered.length})</span>
-          </h2>
-          <p className="text-ink-muted">
-            Name each plate; names save as you type. Drag ⠿ to change the order voters see.
-          </p>
-          <CategoryList
-            categories={ordered.map((c) => ({
-              id: c.id,
-              name: c.name,
-              photo: c.photo,
-              cookieCount: c.cookies.length,
-            }))}
-            suggestions={suggestions}
-            onReorder={(ids) => {
-              setPendingOrder(ids)
-              void run(() => reorderCategories(eventId, ids)).finally(() => setPendingOrder(null))
-            }}
-            onRename={(id, name) => void run(() => renameCategory(eventId, id, name))}
-            onDelete={(id) => setDeleting(categories.find((c) => c.id === id) ?? null)}
-          />
-        </section>
-      )}
 
       <ConfirmDialog
         open={deleting !== null}
@@ -115,16 +92,18 @@ export function CategoriesStep({
         onConfirm={() => {
           if (!deleting) return
           setDeleteBusy(true)
-          void run(() => deleteCategory(eventId, deleting.id, deleting.photo)).finally(() => {
+          void run(() => deleteCategory(eventId, deleting.id, plates)).finally(() => {
             setDeleteBusy(false)
             setDeleting(null)
           })
         }}
       >
-        Its plate photo, cookies and baker assignments are deleted too.
+        {deletingCount === 0
+          ? 'It has no cookies yet.'
+          : `Its ${deletingCount === 1 ? 'cookie stays' : `${deletingCount} cookies stay`} on the photos without a category.`}
         {ballotCount > 0 &&
           ` ${ballotCount} ${ballotCount === 1 ? 'person has' : 'people have'} already voted; their picks in this category will stop counting.`}
       </ConfirmDialog>
-    </div>
+    </section>
   )
 }

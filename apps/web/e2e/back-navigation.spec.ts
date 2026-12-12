@@ -112,28 +112,21 @@ test('admin Back: past a new event to the events, and through setup steps, plate
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Your events' })).toBeVisible()
 
-  // Each step and plate is a history entry (owner decision 2026-12-08).
+  // Each step and photo is a history entry (owner decision 2026-12-08).
   await page.goto('/admin/events/bake-off-2025')
   const step = (name: string) => page.getByRole('button', { name: new RegExp(`^.?${name}`) })
   await step('Categories').click()
   await step('Cookies').click()
   await expect(step('Cookies')).toHaveAttribute('aria-current', 'step')
-  await page.getByRole('button', { name: /^Next plate: Stars/ }).click()
-  await expect(page).toHaveURL(/category=/)
+  await page.getByRole('button', { name: 'Next photo →' }).click()
+  await expect(page).toHaveURL(/plate=/)
   await page.goBack()
-  await expect(page).not.toHaveURL(/category=/)
+  await expect(page).not.toHaveURL(/plate=/)
   await expect(step('Cookies')).toHaveAttribute('aria-current', 'step')
   await page.goBack()
   await expect(step('Categories')).toHaveAttribute('aria-current', 'step')
 
-  // Back closes a photo or a question rather than leaving the step.
-  await page
-    .getByRole('button', { name: /^Enlarge photo of/ })
-    .first()
-    .click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.goBack()
-  await expect(page.getByRole('dialog')).toBeHidden()
+  // Back closes a question rather than leaving the step.
   await page
     .getByRole('button', { name: /^Delete / })
     .first()

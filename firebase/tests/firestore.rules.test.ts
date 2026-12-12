@@ -52,13 +52,14 @@ async function seedEvent(db: TestFirestore, eventId: string, status: string) {
     createdAt: now,
     updatedAt: now,
   })
-  await setDoc(doc(db, `events/${eventId}/categories/choc`), {
-    name: 'Chocolate',
+  await setDoc(doc(db, `events/${eventId}/categories/choc`), { name: 'Chocolate', order: 0 })
+  await setDoc(doc(db, `events/${eventId}/plates/p1`), {
     order: 0,
-    photo: null,
+    photo: { path: 'p', url: 'u', width: 10, height: 10 },
     cookies: [],
+    cookieCategories: {},
   })
-  await setDoc(doc(db, `events/${eventId}/private/setup`), { bakerIds: ['ann'], assignments: {} })
+  await setDoc(doc(db, `events/${eventId}/private/setup`), { bakerIds: ['ann'], cookieBakers: {} })
   await setDoc(doc(db, `events/${eventId}/results/live`), { ballotCount: 0 })
 }
 
@@ -173,10 +174,11 @@ describe('bakers and private setup', () => {
   })
 })
 
-describe('events and categories', () => {
+describe('events, categories and plates', () => {
   it('are publicly readable', async () => {
     await assertSucceeds(getDoc(doc(anonymous(), 'events/setup-event')))
     await assertSucceeds(getDoc(doc(anonymous(), 'events/setup-event/categories/choc')))
+    await assertSucceeds(getDoc(doc(anonymous(), 'events/setup-event/plates/p1')))
   })
 
   it('are writable only by admins', async () => {
@@ -191,6 +193,8 @@ describe('events and categories', () => {
     await assertFails(updateDoc(doc(googleUser(), 'events/voting-event'), { status: 'results' }))
     await assertFails(setDoc(doc(voter(), 'events/voting-event/categories/x'), { name: 'X' }))
     await assertSucceeds(setDoc(doc(admin(), 'events/voting-event/categories/x'), { name: 'X' }))
+    await assertFails(setDoc(doc(voter(), 'events/voting-event/plates/x'), { order: 0 }))
+    await assertSucceeds(setDoc(doc(admin(), 'events/voting-event/plates/x'), { order: 0 }))
   })
 
   it('accepts any status change from an admin, backwards included', async () => {

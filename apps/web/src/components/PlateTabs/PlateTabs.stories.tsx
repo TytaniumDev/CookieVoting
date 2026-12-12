@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { expect, fn, userEvent } from 'storybook/test'
+import { PlatePhotoUpload } from '../PlatePhotoUpload/PlatePhotoUpload.tsx'
 import { PlateTabs, type PlateTab, type PlateTabsProps } from './PlateTabs.tsx'
 
 const plates: PlateTab[] = [
@@ -56,11 +57,13 @@ export const SomeDone: Story = {
   },
 }
 
-/** A plate without a photo yet keeps an empty frame. */
-export const NoPhoto: Story = {
+/** The Cookies step ends the row with the button that adds more photos. */
+export const WithAddPhotos: Story = {
   args: {
-    plates: [...plates, { id: 'new', name: 'Plate 5', photo: null, done: false }],
-    selected: 'new',
+    trailing: <PlatePhotoUpload variant="tab" onFiles={fn()} />,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText('Add photos')).toBeInTheDocument()
   },
 }
 

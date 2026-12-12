@@ -5,6 +5,7 @@ import { Alert } from '../../components/Alert/Alert.tsx'
 import { BallotReview } from '../../components/BallotReview/BallotReview.tsx'
 import { Button } from '../../components/Button/Button.tsx'
 import { Card } from '../../components/Card/Card.tsx'
+import type { PhotoCookie } from '../../components/CookieImage/CookieImage.tsx'
 import { SlowNotice } from '../../components/SlowNotice/SlowNotice.tsx'
 import {
   clearBallotDraft,
@@ -13,7 +14,7 @@ import {
   saveBallotDraft,
 } from '../../lib/ballotDraft.ts'
 import { submitBallot } from '../../lib/ballots.ts'
-import type { Category, Event } from '../../lib/data.ts'
+import type { Event } from '../../lib/data.ts'
 import { reconnectFirestore } from '../../lib/firebase.ts'
 import { reportSlow } from '../../lib/monitoring.ts'
 import { useTakingLong } from '../../lib/useTakingLong.ts'
@@ -28,8 +29,12 @@ import {
 } from './ballotScreen.ts'
 import { CategoryStep } from './CategoryStep.tsx'
 
-/** A category voters can vote in: it has a photo and cookies. */
-export type VotableCategory = Category & { photo: NonNullable<Category['photo']> }
+/** A category voters can vote in: it has cookies, each with the photo it's on. */
+export interface VotableCategory {
+  id: string
+  name: string
+  cookies: readonly PhotoCookie[]
+}
 
 /**
  * Landing → one category at a time → review → submit (PRD §7). Each screen is its own

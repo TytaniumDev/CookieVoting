@@ -23,10 +23,15 @@ export const onSetupWritten = onDocumentWritten('events/{eventId}/private/setup'
   recompute(event.params.eventId, 'setup'),
 )
 
-/** A category was added, renamed, reordered, deleted, or its cookies changed. */
+/** A category was added, renamed, reordered or deleted. */
 export const onCategoryWritten = onDocumentWritten(
   'events/{eventId}/categories/{categoryId}',
   (event) => recompute(event.params.eventId, 'category'),
+)
+
+/** A plate photo was added or deleted, or its cookies or their categories changed. */
+export const onPlateWritten = onDocumentWritten('events/{eventId}/plates/{plateId}', (event) =>
+  recompute(event.params.eventId, 'plate'),
 )
 
 /** The event moved between setup, voting and results. */

@@ -31,15 +31,16 @@ beforeEach(async () => {
     createdAt: now,
     updatedAt: now,
   })
-  batch.set(db.doc(paths.category(eventId, 'choc')), {
-    name: 'Chocolate',
+  batch.set(db.doc(paths.category(eventId, 'choc')), { name: 'Chocolate', order: 0 })
+  batch.set(db.doc(paths.plate(eventId, 'p1')), {
     order: 0,
-    photo: null,
+    photo: { path: 'p', url: 'u', width: 10, height: 10 },
     cookies: ['c1', 'c2', 'c3'].map((id) => ({ id, box: { x: 0, y: 0, width: 0.1, height: 0.1 } })),
+    cookieCategories: { c1: 'choc', c2: 'choc', c3: 'choc' },
   })
   batch.set(db.doc(paths.setup(eventId)), {
     bakerIds: ['ann', 'bob'],
-    assignments: { choc: { c1: 'ann', c2: 'bob', c3: 'bob' } },
+    cookieBakers: { c1: 'ann', c2: 'bob', c3: 'bob' },
   })
   await batch.commit()
 })
@@ -99,7 +100,7 @@ describe('results triggers', () => {
   it('recompute when baker assignments change', async () => {
     await castBallot('v1', ['c1', 'c2', 'c3'])
     await waitForResults((r) => r.ballotCount === 1)
-    await db.doc(paths.setup(eventId)).update({ 'assignments.choc.c1': 'bob' })
+    await db.doc(paths.setup(eventId)).update({ 'cookieBakers.c1': 'bob' })
     const results = await waitForResults((r) => r.bakers[0]?.name === 'Bob')
     expect(results.bakers.map((b) => [b.name, b.points])).toEqual([
       ['Bob', 6],
@@ -110,12 +111,24 @@ describe('results triggers', () => {
   it('recompute when cookies change', async () => {
     await castBallot('v1', ['c1', 'c2', 'c3'])
     await waitForResults((r) => r.ballotCount === 1)
-    await db.doc(paths.category(eventId, 'choc')).update({
+    await db.doc(paths.plate(eventId, 'p1')).update({
       cookies: [{ id: 'c2', box: { x: 0, y: 0, width: 0.1, height: 0.1 } }],
     })
     const results = await waitForResults((r) => r.categories[0]?.standings.length === 1)
     // sanitizeRanking drops the removed cookie, so c2 moves up to first place.
     expect(results.categories[0]?.standings[0]).toMatchObject({ cookieId: 'c2', points: 3 })
+  })
+
+  it('recompute when a cookie moves to another category', async () => {
+    await db.doc(paths.category(eventId, 'bars')).set({ name: 'Bars', order: 1 })
+    await castBallot('v1', ['c1', 'c2', 'c3'])
+    await waitForResults((r) => r.ballotCount === 1)
+    await db.doc(paths.plate(eventId, 'p1')).update({ 'cookieCategories.c3': 'bars' })
+    const results = await waitForResults((r) => r.categories[1]?.standings.length === 1)
+    expect(results.categories.map((c) => c.standings.map((s) => s.cookieId))).toEqual([
+      ['c1', 'c2'],
+      ['c3'],
+    ])
   })
 })
 

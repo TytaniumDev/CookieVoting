@@ -7,7 +7,13 @@
  *
  * Only ever talks to the emulators: it refuses to run against anything but a demo- project.
  */
-import { paths, type CategoryDoc, type EventStatus } from '@cookie-voting/shared'
+import {
+  paths,
+  type CategoryDoc,
+  type EventStatus,
+  type PlateDoc,
+  type SetupDoc,
+} from '@cookie-voting/shared'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { getStorage, type Storage } from 'firebase-admin/storage'
@@ -105,7 +111,7 @@ async function uploadPhoto(storage: Storage, eventId: string, fileName: string) 
 async function seedEvent(db: Firestore, storage: Storage, event: SeedEvent, bakerIds: string[]) {
   const now = Timestamp.now()
   const next = random(event.id.length * 7919)
-  const assignments: Record<string, Record<string, string>> = {}
+  const cookieBakers: Record<string, string> = {}
   const categoryCookies: Record<string, string[]> = {}
 
   await db.doc(paths.event(event.id)).set({
@@ -119,20 +125,27 @@ async function seedEvent(db: Firestore, storage: Storage, event: SeedEvent, bake
     const categoryId = `cat-${order + 1}`
     const boxes = category.photo ? await plateBoxes(category.photo) : []
     const cookies = boxes.map((box, i) => ({ id: `${categoryId}-cookie-${i + 1}`, box }))
-    const doc: CategoryDoc = {
-      name: category.name,
-      order,
-      photo: category.photo ? await uploadPhoto(storage, event.id, category.photo) : null,
-      cookies,
-    }
+    const doc: CategoryDoc = { name: category.name, order }
     await db.doc(paths.category(event.id, categoryId)).set(doc)
+    // Each seeded photo is one category's plate.
+    if (category.photo) {
+      const plate: PlateDoc = {
+        order,
+        photo: await uploadPhoto(storage, event.id, category.photo),
+        cookies,
+        cookieCategories: Object.fromEntries(cookies.map((c) => [c.id, categoryId])),
+        categoryId,
+      }
+      await db.doc(paths.plate(event.id, `plate-${order + 1}`)).set(plate)
+    }
     categoryCookies[categoryId] = cookies.map((c) => c.id)
-    assignments[categoryId] = Object.fromEntries(
-      cookies.map((c) => [c.id, bakerIds[Math.floor(next() * bakerIds.length)]!]),
-    )
+    for (const cookie of cookies) {
+      cookieBakers[cookie.id] = bakerIds[Math.floor(next() * bakerIds.length)]!
+    }
   }
 
-  await db.doc(paths.setup(event.id)).set({ bakerIds, assignments })
+  const setup: SetupDoc = { bakerIds, cookieBakers }
+  await db.doc(paths.setup(event.id)).set(setup)
 
   for (let v = 0; v < event.ballotCount; v++) {
     const rankings = Object.fromEntries(

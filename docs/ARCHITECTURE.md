@@ -129,13 +129,34 @@ events/{eventId}                                                       public re
     createdAt, updatedAt }
 
 events/{eventId}/categories/{categoryId}                               public read
-  { name, order,
-    photo: { path, url, width, height } | null,
-    cookies: [{ id, box: { x, y, width, height } }] }   // box normalised 0..1
+  { name, order }                                       // legacy events: also photo, cookies
+
+events/{eventId}/plates/{plateId}       one per photo                  public read
+  { order,
+    photo: { path, url, width, height },
+    cookies: [{ id, box: { x, y, width, height } }],    // box normalised 0..1
+    cookieCategories: { [cookieId]: categoryId },
+    categoryId?: string | null }                        // "whole photo is" category, or mixed
 
 events/{eventId}/private/setup                                         admin only
   { bakerIds: string[],                                 // event roster
-    assignments: { [categoryId]: { [cookieId]: bakerId } } }
+    cookieBakers: { [cookieId]: bakerId },
+    plateBakers?: { [plateId]: bakerId },               // "whole photo is" baker
+    assignments?: legacy { [categoryId]: { [cookieId]: bakerId } } }
+```
+
+**Photos are separate from categories (owner decision, 2026-12-12).** A photo may be
+one category's plate or one baker's plate, so photos live in `plates` and each cookie
+is tagged with one category (`cookieCategories`, on the public plate) and one baker
+(`cookieBakers`, private). The "whole photo is" settings are shortcuts: setting one
+writes that tag to every cookie already on the photo, and new cookies on it get it too.
+Readers only use the per-cookie maps (`eventPlates`, `cookiesByCategory`,
+`cookieBakers` in `packages/shared/src/plates.ts`). Events made before this had photos
+on categories and `assignments` by category: the readers treat a legacy category photo
+as a plate, and `migrateLegacyEvent` moves them to the new shape in one transaction the
+first time an admin opens the event's setup.
+
+```
 
 events/{eventId}/ballots/{uid}          one per voter   create, update while voting: owner; read: owner/admin
   { rankings: { [categoryId]: cookieId[] },             // [1st, 2nd, 3rd]
@@ -299,23 +320,31 @@ and the site differ under third-party storage blocking). Emulator builds add
 
 The setup stepper stores nothing: `setupProgress` (`packages/shared/src/setup.ts`)
 derives each step's done state from the event status, the roster, the
-categories and the assignments. A cookie only counts as assigned while its
+categories, the photos and the cookies' tags. A cookie only counts as assigned while its
 baker is on the roster, so removing a baker unassigns their cookies.
 
-**Cookies step (owner decision, 2026-10-14):** boxing cookies and assigning bakers
-are one step. `BakerChips` shows the roster (sorted by name) as one scrolling row
+**Cookies step (owner decision, 2026-10-14; categories added 2026-12-12):** photos are
+uploaded here ("+ Add photos" after the photo tabs; each becomes "Photo N"), and boxing
+cookies, tagging their category and assigning bakers are one step. Under the tabs,
+`WholePhoto` sets the whole photo's category and baker (or Mixed). Only the tags not set
+for the whole photo get a chip row (`TagChips`, categories as pine squares, bakers as red
+pills), and `plateTagging` (`pages/admin/steps/plateTagging.ts`) works out what the next
+tap tags: on a category photo the baker advances, on a baker photo the category advances,
+and on a mixed photo a picked category sticks while the baker advances. `CookieMenu`
+replaces the old baker menu and asks for whichever tags a cookie needs. The original
+baker-only behaviour, still true for the baker row: `TagChips` shows the roster (sorted by name) as one scrolling row
 above the plate with one baker highlighted; tapping a cookie boxes it
-(`PlateEditor`'s `onCreate`) and writes `assignments.{category}.{cookie}` for that
+(`PlateEditor`'s `onCreate`) and writes `cookieBakers.{cookie}` for that
 baker. The highlight is derived, not stored: the baker the admin tapped in the row if
-any, otherwise `nextBaker` (`packages/shared/src/setup.ts`), the first roster baker
+any, otherwise `nextTag` (`packages/shared/src/setup.ts`), the first roster baker
 without a cookie on this plate. So a reassignment that leaves someone without a cookie
 brings them back, and every admin's screen agrees. With nobody left, a new cookie opens
-`BakerMenu` so the admin picks its baker (a second entry). Tapping a box opens the same
+`CookieMenu` so the admin picks its baker (a second entry). Tapping a box opens the same
 menu with its baker marked, placed below the box or above it in the lower half. The
-plate never changes by itself: without `?category` the step opens the first unfinished
-plate and stays there, and **Next plate** / **Next: Voting** move on. A plate is done
-when it has cookies and every one has a roster baker; the Cookies step is done when
-every plate is.
+photo never changes by itself: without `?plate` the step opens the first unfinished
+photo and stays there, and **Next photo** / **Next: Voting** move on. A photo is done
+when it has cookies and every one has a category and a roster baker; the Cookies step is
+done when every photo is and every category has at least one cookie.
 The Voting step lists what's left before **Open voting** is enabled; that's the
 only gate (owner decision Q1). Status changes go through `useStatusChange`
 (`pages/admin/useStatusChange.tsx`): any status in any order (Q2), with a
@@ -380,7 +409,7 @@ another admin's account, with everything kept in sync.
   **Admins** page, where they approve or decline it. The asker's screen lets them
   in the moment they're approved. Admins can also add someone by email there.
 - **Edits merge rather than overwrite.** Most writes touch single fields
-  (`assignments.{category}.{cookie}`, a category's name, the event status) and
+  (`cookieBakers.{cookie}`, `cookieCategories.{cookie}`, a category's name, the event status) and
   can't clash. A plate's cookies are one array, so `saveCookies` runs a
   transaction that replays this editor's change (`base` → `next`) onto the array
   as stored now (`mergeCookieEdits` in `packages/shared`): two admins boxing the
@@ -438,14 +467,13 @@ and fonts, which stay immutable, so a reload always gets the current `index.html
 
 ### Photo upload (admin, phone)
 
-**Bulk (owner decision, 2026-10-13):** the Categories step opens with **Upload
-plate photos**, a multi-select picker. Each photo uploads in turn (progress shows
-"Uploading photo 2 of 5") and only then becomes a category named "Plate N",
-numbered on from the highest existing one (`plateNames`), so an interrupted
-upload leaves no empty categories. Uploading is the only way to add a category
-(owner, 2026-10-14): a wrong photo is fixed by deleting the category (trash icon,
-with a confirm) and uploading again. Admins name plates on any device. "Plate N"
-names are never offered as suggestions for later events.
+**Bulk (owner decision, 2026-10-13; moved 2026-12-12):** the Cookies step opens with
+**Upload plate photos**, a multi-select picker, and keeps a **+ Add photos** tab after the
+photo tabs. Each photo uploads in turn (progress shows "Uploading photo 2 of 5") and only
+then becomes a plate doc, shown as "Photo N" by its order. A wrong photo is deleted from
+the Whole photo row (trash icon, with a confirm), which also drops its cookies' tags.
+Categories are added by name on the Categories step, separately from photos (owner,
+2026-12-12). Old "Plate N" names are never offered as suggestions for later events.
 
 Each photo:
 
@@ -470,7 +498,7 @@ Categories reorder by drag handle with dnd-kit (pointer, touch and keyboard
 sensors; custom screen-reader announcements). Dragging is handle-only so the
 rest of the row scrolls normally on phones. Deleting a category always works
 (owner decision Q2: no locks); the confirm dialog warns how many ballots exist,
-and deleting removes its photo and its cookies' baker assignments.
+and its cookies stay on their photos without a category until they get a new one.
 
 The bucket needs a CORS config allowing `GET` so the in-browser model can read
 pixels from already-uploaded photos. `firebase/storage-cors.json` allows any
@@ -504,8 +532,7 @@ The plate editor shows the photo with cookie boxes overlaid:
   Keyboard users Tab to a box: arrows move it, Shift + arrows resize it, Delete
   removes it, and an **Add cookie** button that only shows when focused places a
   box in the middle of the view. Each finished gesture is one save; deleting a
-  cookie also clears its baker assignment. Replacing a category's photo keeps
-  its boxes, for the admin to adjust.
+  cookie also clears its baker and category.
 - **Pre-outline (optional, phase 11): not shipped.** A "find all cookies"
   button was measured against the same fixtures (2026-10-13). It tapped an
   8 × 6 grid with tap-to-select, re-tapped each box's centre, and dropped
@@ -678,14 +705,15 @@ on top, and closing that returns to the baker.
 ### Scoring (Cloud Functions)
 
 `recomputeResults(eventId)` (`functions/src/recomputeResults.ts`) reads the
-categories, `private/setup`, the roster's baker names and all ballots in one
+categories, the plates, `private/setup`, the roster's baker names and all ballots in one
 read-only transaction, which gives a consistent snapshot without locking
 voters' ballots. It runs `tallyResults` from `packages/shared` and writes
 `results/live`. It is triggered by:
 
 - ballot written (sent, or a category changed from the waiting room)
 - `private/setup` written (roster or baker assignments changed)
-- a category written (added, renamed, reordered, deleted, cookies changed)
+- a category written (added, renamed, reordered, deleted)
+- a plate written (cookies boxed or removed, a cookie's category changed)
 - event `status` changed
 
 Recomputing from scratch is idempotent and self-healing. It costs about N reads

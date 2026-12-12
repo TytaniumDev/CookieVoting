@@ -2,9 +2,8 @@ import {
   areResultsOpen,
   bakerCookies,
   isVotingOpen,
-  type Cookie,
+  placedCookies,
   type CookieStanding,
-  type PlatePhoto,
 } from '@cookie-voting/shared'
 import { useCallback, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
@@ -18,6 +17,7 @@ import { BakerLeaderboard } from '../../components/BakerLeaderboard/BakerLeaderb
 import { buttonClasses } from '../../components/Button/buttonClasses.ts'
 import { Card } from '../../components/Card/Card.tsx'
 import { CategoryResults } from '../../components/CategoryResults/CategoryResults.tsx'
+import type { PhotoCookie } from '../../components/CookieImage/CookieImage.tsx'
 import { CookieThumb } from '../../components/CookieThumb/CookieThumb.tsx'
 import { FeedbackButton } from '../../components/FeedbackButton/FeedbackButton.tsx'
 import type { OrnamentItem } from '../../components/Ornaments/Ornaments.tsx'
@@ -31,31 +31,25 @@ import {
   type VoteBreakdownProps,
 } from '../../components/VoteBreakdown/VoteBreakdown.tsx'
 import { useVoter } from '../../lib/auth.ts'
-import { useBallot, useCategories, useEvent, useResults } from '../../lib/data.ts'
+import { useBallot, useCategories, useEvent, useEventPlates, useResults } from '../../lib/data.ts'
 import { monitoringEnabled } from '../../lib/monitoring.ts'
 import { useWakeLock } from '../../lib/wakeLock.ts'
 import { FESTIVE_BOTTOM, FESTIVE_SCREEN, FESTIVE_SCREEN_NO_APP_BAR } from './festiveScreen.ts'
 import { FROM_RESULTS } from './fromResults.ts'
 import { RevealSlide } from './RevealSlide.tsx'
 
-type Plate = {
-  photo: Pick<PlatePhoto, 'url' | 'width' | 'height'> | null
-  cookies: readonly Cookie[]
-}
-
 const pts = (n: number) => `${n} ${n === 1 ? 'pt' : 'pts'}`
 
 /** A cookie as a round photo, or a plain cookie when its plate hasn't loaded. */
-function picture(plate: Plate | undefined, cookieId: string): ReactNode {
-  const cookie = plate?.cookies.find((c) => c.id === cookieId)
-  if (!plate?.photo || !cookie) {
+function picture(cookie: PhotoCookie | undefined): ReactNode {
+  if (!cookie) {
     return (
       <span className="grid aspect-square w-full place-items-center rounded-full bg-surface-muted text-4xl">
         🍪
       </span>
     )
   }
-  return <CookieThumb photo={plate.photo} cookie={cookie} alt="" round className="w-full" />
+  return <CookieThumb photo={cookie.photo} cookie={cookie} alt="" round className="w-full" />
 }
 
 const BAKER_HINT = { label: 'See their cookies', caption: 'Tap a baker to see their cookies' }
@@ -77,7 +71,7 @@ export function ResultsPage() {
   const open = event.status === 'ready' && !!event.data && areResultsOpen(event.data.status)
   // Only listen once results are open: until then the rules deny the read.
   const results = useResults(open ? eventId : null)
-  const categories = useCategories(eventId)
+  const plates = useEventPlates(eventId, useCategories(eventId))
   // Same anonymous voter as the voting page, so this knows whether they've voted.
   const voter = useVoter()
   const ballot = useBallot(eventId, open && voter.status === 'ready' ? voter.data.uid : null)
@@ -91,7 +85,7 @@ export function ResultsPage() {
     [],
   )
 
-  if (event.status === 'error' || categories.status === 'error') {
+  if (event.status === 'error' || plates.status === 'error') {
     return (
       <Alert tone="danger" title="Something went wrong">
         We couldn't load this event. Check your connection and try again.
@@ -154,22 +148,16 @@ export function ResultsPage() {
   }
 
   const { ballotCount, bakers } = results.data
-  const plates = new Map<string, Plate>(
-    categories.status === 'ready' ? categories.data.map((c) => [c.id, c] as const) : [],
-  )
+  const cookies = placedCookies(plates.status === 'ready' ? plates.data : [])
   const resultCategories = results.data.categories
 
-  const cookieItem = (
-    categoryId: string,
-    standing: CookieStanding,
-    tied: boolean,
-  ): OrnamentItem => ({
+  const cookieItem = (standing: CookieStanding, tied: boolean): OrnamentItem => ({
     id: standing.cookieId,
     rank: standing.rank,
     tied,
     name: standing.bakerName ?? 'No baker',
     detail: pts(standing.points),
-    picture: picture(plates.get(categoryId), standing.cookieId),
+    picture: picture(cookies.get(standing.cookieId)),
   })
 
   // Each baker's best cookie is their picture on the Top bakers slide.
@@ -193,7 +181,7 @@ export function ResultsPage() {
   const cookiesOf = (bakerId: string) => cookiesByBaker.get(bakerId) ?? []
   const bakerPicture = (bakerId: string) => {
     const best = bestCookie.get(bakerId)
-    return best ? picture(plates.get(best.categoryId), best.cookieId) : picture(undefined, '')
+    return best ? picture(cookies.get(best.cookieId)) : picture(undefined)
   }
   const leaderboardImages = new Map(
     bakers.map((b) => [
@@ -211,7 +199,7 @@ export function ResultsPage() {
       tied: bakerTies.has(baker.rank),
       name: baker.name,
       detail: `${pts(baker.points)} in all`,
-      picture: best ? picture(plates.get(best.categoryId), best.cookieId) : picture(undefined, ''),
+      picture: best ? picture(cookies.get(best.cookieId)) : picture(undefined),
     }
   })
 
@@ -234,9 +222,7 @@ export function ResultsPage() {
         content: (
           <RevealSlide
             title={category.name}
-            items={category.standings
-              .slice(0, 3)
-              .map((s) => cookieItem(category.categoryId, s, ties.has(s.rank)))}
+            items={category.standings.slice(0, 3).map((s) => cookieItem(s, ties.has(s.rank)))}
             mode={modeOf(category.categoryId)}
             onDone={() => finish(category.categoryId)}
             onSelect={(cookieId) => setSelected({ categoryId: category.categoryId, cookieId })}
@@ -283,7 +269,7 @@ export function ResultsPage() {
               <CategoryResults
                 key={result.categoryId}
                 result={result}
-                plate={plates.get(result.categoryId)}
+                cookies={[...cookies.values()]}
                 onSelect={(s) =>
                   setSelected({ categoryId: result.categoryId, cookieId: s.cookieId })
                 }
@@ -302,7 +288,7 @@ export function ResultsPage() {
     // Results computed before vote counts were kept have no breakdown until the next vote.
     if (!category || !standing?.votes) return null
     return {
-      picture: picture(plates.get(category.categoryId), standing.cookieId),
+      picture: picture(cookies.get(standing.cookieId)),
       name: standing.bakerName ?? 'No baker',
       category: category.name,
       rank: standing.rank,
@@ -333,7 +319,7 @@ export function ResultsPage() {
             tied: category ? tiedRanks(category.standings).has(standing.rank) : false,
             categorySize,
             points: standing.points,
-            picture: picture(plates.get(categoryId), standing.cookieId),
+            picture: picture(cookies.get(standing.cookieId)),
             // Results computed before vote counts were kept have no breakdown to show.
             onSelect: standing.votes
               ? () => setSelected({ categoryId, cookieId: standing.cookieId })

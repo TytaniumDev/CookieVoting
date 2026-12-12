@@ -46,10 +46,11 @@ export interface PlateEditorProps {
    */
   tapToSelect?: TapToSelect
   /**
-   * A name tag for each cookie by id (its baker); null marks a cookie that still needs
-   * one. Without it, boxes show only their numbers.
+   * A name tag for each cookie by id, e.g. its baker and category. A cookie without
+   * one, or whose tag has `needs`, is marked as still to do. Without `tags`, boxes show
+   * only their numbers.
    */
-  tags?: Readonly<Record<string, string | null>>
+  tags?: Readonly<Record<string, CookieTag>>
   /**
    * Called when a cookie is added (by a tap or Add cookie), after
    * `onChange`. Return true to open its menu straight away.
@@ -67,6 +68,15 @@ export interface PlateEditorProps {
   /** Makes ids for new cookies; tests pass a predictable one. */
   newId?: () => string
   className?: string
+}
+
+export interface CookieTag {
+  /** What it's tagged with so far, e.g. "Ann · Stars"; '' when nothing yet. */
+  name: string
+  /** What's still missing, e.g. "needs a baker". Marks the box as still to do. */
+  needs?: string
+  /** Shown on the box while `name` is '', e.g. "Who baked this?". */
+  prompt?: string
 }
 
 export interface MenuActions {
@@ -543,13 +553,14 @@ export function PlateEditor({
             {shown.map((cookie, index) => {
               const isSelected = cookie.id === selectedId
               const tag = tags?.[cookie.id]
-              const needsTag = tags !== undefined && (tag === null || tag === undefined)
+              const needsTag = tags !== undefined && (tag === undefined || tag.needs !== undefined)
+              const spoken = [tag?.name, needsTag ? (tag?.needs ?? 'needs a tag') : undefined]
               return (
                 <button
                   key={cookie.id}
                   type="button"
                   data-cookie-id={cookie.id}
-                  aria-label={`Cookie ${index + 1}${tag ? `, ${tag}` : needsTag ? ', needs a baker' : ''}`}
+                  aria-label={[`Cookie ${index + 1}`, ...spoken].filter(Boolean).join(', ')}
                   aria-pressed={isSelected}
                   aria-haspopup={renderMenu ? 'dialog' : undefined}
                   aria-expanded={renderMenu ? cookie.id === menuId : undefined}
@@ -594,7 +605,7 @@ export function PlateEditor({
                             : 'bg-accent text-on-accent'
                       }`}
                     >
-                      {tag ?? 'Who baked this?'}
+                      {tag?.name || tag?.prompt || '?'}
                     </span>
                   )}
                 </button>

@@ -1,5 +1,10 @@
-import type { Box, PlatePhoto } from '@cookie-voting/shared'
+import type { Box, Cookie, PlatePhoto } from '@cookie-voting/shared'
 import type { CSSProperties } from 'react'
+
+/** A cookie with the plate photo it's on, so it can be shown wherever it's listed. */
+export interface PhotoCookie extends Cookie {
+  photo: Pick<PlatePhoto, 'url' | 'width' | 'height'>
+}
 
 export interface CookieImageProps {
   photo: Pick<PlatePhoto, 'url' | 'width' | 'height'>

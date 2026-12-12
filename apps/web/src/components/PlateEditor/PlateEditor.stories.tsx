@@ -2,7 +2,7 @@ import type { Cookie } from '@cookie-voting/shared'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
-import { BakerMenu } from '../BakerMenu/BakerMenu.tsx'
+import { CookieMenu } from '../CookieMenu/CookieMenu.tsx'
 import { PlateEditor, type PlateEditorProps } from './PlateEditor.tsx'
 
 const photo = { url: '/plates/4-cookies_stars.jpg', width: 2048, height: 1536 }
@@ -284,7 +284,17 @@ function Tagging(props: PlateEditorProps & { initialTags: Record<string, string>
     <PlateEditor
       {...props}
       cookies={cookies}
-      tags={Object.fromEntries(cookies.map((c) => [c.id, name(tags[c.id])]))}
+      tags={Object.fromEntries(
+        cookies.map((c) => {
+          const baker = name(tags[c.id])
+          return [
+            c.id,
+            baker
+              ? { name: baker }
+              : { name: '', needs: 'needs a baker', prompt: 'Who baked this?' },
+          ]
+        }),
+      )}
       onChange={(nextCookies, base) => {
         props.onChange(nextCookies, base)
         setCookies(nextCookies)
@@ -294,14 +304,22 @@ function Tagging(props: PlateEditorProps & { initialTags: Record<string, string>
         setTags((t) => ({ ...t, [cookie.id]: next.id }))
       }}
       renderMenu={(cookie, { number, close, remove }) => (
-        <BakerMenu
+        <CookieMenu
           title={`Cookie ${number}`}
-          bakers={roster}
-          value={tags[cookie.id] ?? null}
-          onChange={(id) => {
-            setTags((t) => ({ ...t, [cookie.id]: id }))
-            close()
-          }}
+          heading={`Who baked cookie ${number}?`}
+          choices={[
+            {
+              question: 'Who baked it?',
+              options: roster,
+              value: tags[cookie.id] ?? null,
+              onChange: (id) => {
+                setTags((t) => ({ ...t, [cookie.id]: id }))
+                close()
+              },
+              empty: 'Add bakers to the event first.',
+              tone: 'baker',
+            },
+          ]}
           onDelete={remove}
           onClose={close}
         />

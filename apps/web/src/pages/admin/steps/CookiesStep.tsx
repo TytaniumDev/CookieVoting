@@ -1,31 +1,57 @@
-import { nextBaker, type Cookie } from '@cookie-voting/shared'
+import { cookieBakers, plateName, type Cookie, type EventPlate } from '@cookie-voting/shared'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Alert } from '../../../components/Alert/Alert.tsx'
-import { BakerChips } from '../../../components/BakerChips/BakerChips.tsx'
-import { BakerMenu } from '../../../components/BakerMenu/BakerMenu.tsx'
 import { Button } from '../../../components/Button/Button.tsx'
-import { Card } from '../../../components/Card/Card.tsx'
-import { PlateEditor, type TapToSelect } from '../../../components/PlateEditor/PlateEditor.tsx'
+import { ConfirmDialog } from '../../../components/ConfirmDialog/ConfirmDialog.tsx'
+import { CookieMenu, type CookieMenuChoice } from '../../../components/CookieMenu/CookieMenu.tsx'
+import {
+  PlateEditor,
+  type CookieTag,
+  type TapToSelect,
+} from '../../../components/PlateEditor/PlateEditor.tsx'
+import {
+  PlatePhotoUpload,
+  type PlatePhotoUploadProps,
+} from '../../../components/PlatePhotoUpload/PlatePhotoUpload.tsx'
 import { PlateTabs } from '../../../components/PlateTabs/PlateTabs.tsx'
 import { Spinner } from '../../../components/Spinner/Spinner.tsx'
+import { TagChips } from '../../../components/TagChips/TagChips.tsx'
+import { WholePhoto } from '../../../components/WholePhoto/WholePhoto.tsx'
 import { useCookieFinder } from '../../../lib/cookieFinder/useCookieFinder.ts'
 import { useBakers, type Category, type Setup } from '../../../lib/data.ts'
 import { useShowError } from '../../../lib/errors.ts'
-import { assignBaker, saveCookies } from '../../../lib/mutations.ts'
+import {
+  addPlate,
+  assignBaker,
+  assignCategory,
+  deletePlate,
+  saveCookies,
+  setPlateBaker,
+  setPlateCategory,
+} from '../../../lib/mutations.ts'
+import { storePlatePhoto } from '../../../lib/storage.ts'
+import { plateTagging } from './plateTagging.ts'
+
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
 
 /**
- * Box every cookie on each plate and tag it with its baker in one go: tapping a cookie
- * boxes it and tags it with the highlighted baker, then the highlight moves to the next
- * baker without a cookie on this plate. The plate only changes when the admin says so.
+ * Upload the plate photos, then box every cookie on each and tag it with its baker and
+ * category in one go. A photo can be one category's plate, one baker's plate or mixed
+ * (`WholePhoto`, owner decision 2026-12-12): whatever the whole photo is, every cookie
+ * gets, and the chips ask only for the rest. Tapping a cookie boxes it and tags it with
+ * the highlighted chips, then the highlight moves on (`plateTagging`). The photo only
+ * changes when the admin says so.
  */
 export function CookiesStep({
   eventId,
   categories,
+  plates,
   setup,
 }: {
   eventId: string
   categories: readonly Category[]
+  plates: readonly EventPlate[]
   setup: Setup | null
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -36,18 +62,56 @@ export function CookiesStep({
     finder.status === 'ready'
       ? { status: 'ready', find: (photo, point) => finder.finder.find(photo, point) }
       : finder
-  // Without ?category, open the first plate still to do and stay there: boxing its first
-  // cookie mustn't send the admin to the next plate.
+  // Without ?plate, open the first photo still to do and stay there: boxing its first
+  // cookie mustn't send the admin to the next photo.
   const [pinnedId, setPinnedId] = useState<string | null>(null)
-  // A baker the admin tapped to go next, until they tag a cookie or change plate.
-  const [picked, setPicked] = useState<{ categoryId: string; bakerId: string } | null>(null)
+  // Chips the admin tapped to go next, on this photo. A baker holds until they tag a
+  // cookie; a category holds on a mixed photo until another is tapped.
+  const [picked, setPicked] = useState<{
+    plateId: string
+    baker: string | null
+    category: string | null
+  } | null>(null)
+  const [upload, setUpload] = useState<PlatePhotoUploadProps['progress']>(null)
+  const [deleting, setDeleting] = useState<EventPlate | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
 
-  if (categories.length === 0) {
+  function run(action: () => Promise<unknown>) {
+    return action().catch((e: unknown) => showError("That didn't save", e))
+  }
+
+  // One at a time, so a phone on slow Wi-Fi finishes each photo before starting the
+  // next. A photo is only added once it's stored, so an upload cut short leaves nothing.
+  async function uploadPhotos(files: File[]) {
+    const first = Math.max(-1, ...plates.map((p) => p.order)) + 1
+    for (const [i, file] of files.entries()) {
+      setUpload({ current: i + 1, total: files.length, fraction: 0 })
+      const photo = await storePlatePhoto(eventId, file, (fraction) =>
+        setUpload({ current: i + 1, total: files.length, fraction }),
+      )
+      const id = await addPlate(eventId, first + i, photo)
+      // The first new photo opens, ready to box.
+      if (i === 0) goTo(id)
+    }
+  }
+  const onFiles = (files: File[]) =>
+    void run(() => uploadPhotos(files)).finally(() => setUpload(null))
+
+  const noCategories =
+    categories.length === 0 ? (
+      <Alert tone="warning" title="No categories yet">
+        <Link to="?step=categories">Add the categories</Link> so each cookie can go in one. You can
+        box cookies meanwhile.
+      </Alert>
+    ) : null
+
+  if (plates.length === 0) {
     return (
-      <Card>
-        <h2 className="text-2xl">Cookies</h2>
-        <p className="text-ink-muted">Add categories with plate photos first.</p>
-      </Card>
+      <div className="space-y-4">
+        <h2 className="sr-only">Cookies</h2>
+        <PlatePhotoUpload progress={upload} onFiles={onFiles} />
+        {noCategories}
+      </div>
     )
   }
   if (bakers.status === 'loading') return <Spinner layout="section" label="Loading bakers" />
@@ -64,174 +128,331 @@ export function CookiesStep({
     .filter((b) => rosterIds.has(b.id))
     .map((b) => ({ id: b.id, name: b.name }))
     .sort((a, b) => a.name.localeCompare(b.name))
-  const nameOf = new Map(roster.map((b) => [b.id, b.name]))
-  const allAssignments = setup?.assignments ?? {}
-  const isTagged = (category: Category, cookie: Cookie) =>
-    nameOf.has(allAssignments[category.id]?.[cookie.id] ?? '')
-  const plateDone = (c: Category) => c.cookies.length > 0 && c.cookies.every((k) => isTagged(c, k))
+  const bakerName = new Map(roster.map((b) => [b.id, b.name]))
+  const categoryName = new Map(categories.map((c) => [c.id, c.name]))
+  const allBakers = cookieBakers(setup)
+  const photoBakerOf = (plate: EventPlate) => {
+    const id = setup?.plateBakers?.[plate.id]
+    return id !== undefined && bakerName.has(id) ? id : null
+  }
+  const photoCategoryOf = (plate: EventPlate) =>
+    plate.categoryId && categoryName.has(plate.categoryId) ? plate.categoryId : null
+  const hasBaker = (cookie: Cookie) => bakerName.has(allBakers[cookie.id] ?? '')
+  const hasCategory = (plate: EventPlate, cookie: Cookie) =>
+    categoryName.has(plate.cookieCategories[cookie.id] ?? '')
+  const plateDone = (p: EventPlate) =>
+    p.cookies.length > 0 && p.cookies.every((c) => hasBaker(c) && hasCategory(p, c))
 
   const opening =
-    categories.find((c) => c.id === pinnedId) ??
-    categories.find((c) => c.photo && !plateDone(c)) ??
-    categories[0]!
+    plates.find((p) => p.id === pinnedId) ?? plates.find((p) => !plateDone(p)) ?? plates[0]!
   if (pinnedId === null) setPinnedId(opening.id)
-  const category = categories.find((c) => c.id === searchParams.get('category')) ?? opening
-  const index = categories.indexOf(category)
-  const nextCategory = categories[index + 1]
+  const plate = plates.find((p) => p.id === searchParams.get('plate')) ?? opening
+  const index = plates.indexOf(plate)
+  const nextPlate = plates[index + 1]
+  const name = plateName(index)
 
-  const assignments = allAssignments[category.id] ?? {}
-  const cookieIds = category.cookies.map((c) => c.id)
-  const tags = Object.fromEntries(
-    category.cookies.map((c) => [c.id, nameOf.get(assignments[c.id] ?? '') ?? null]),
-  )
-  const counts = new Map<string, number>()
-  for (const id of cookieIds) {
-    const bakerId = assignments[id]
-    if (bakerId !== undefined) counts.set(bakerId, (counts.get(bakerId) ?? 0) + 1)
+  const photoBaker = photoBakerOf(plate)
+  const photoCategory = photoCategoryOf(plate)
+  const pickedHere = picked?.plateId === plate.id ? picked : null
+  const cookieIds = plate.cookies.map((c) => c.id)
+  const tagging = plateTagging({
+    rosterIds: roster.map((b) => b.id),
+    categoryIds: categories.map((c) => c.id),
+    cookieIds,
+    bakers: allBakers,
+    categories: plate.cookieCategories,
+    photoBaker,
+    photoCategory,
+    pickedBaker: pickedHere?.baker ?? null,
+    pickedCategory: pickedHere?.category ?? null,
+  })
+  const askBaker = tagging.asksBaker && roster.length > 0
+  const askCategory = tagging.asksCategory && categories.length > 0
+
+  const count = (key: (cookie: Cookie) => string | undefined) => {
+    const counts = new Map<string, number>()
+    for (const cookie of plate.cookies) {
+      const id = key(cookie)
+      if (id !== undefined) counts.set(id, (counts.get(id) ?? 0) + 1)
+    }
+    return counts
   }
-  const pickedHere = picked?.categoryId === category.id ? picked.bakerId : null
-  const active =
-    pickedHere !== null && nameOf.has(pickedHere)
-      ? pickedHere
-      : nextBaker(
-          roster.map((b) => b.id),
-          cookieIds,
-          assignments,
-        )
-  const untagged = category.cookies.filter((c) => !isTagged(category, c)).length
+  // On a mixed photo, baker ticks count the highlighted category's cookies: the ones
+  // that decide who's next.
+  const bakerCounts = count((c) =>
+    !tagging.asksCategory || plate.cookieCategories[c.id] === tagging.category
+      ? allBakers[c.id]
+      : undefined,
+  )
+  const categoryCounts = count((c) => plate.cookieCategories[c.id])
+
+  const tags: Record<string, CookieTag> = Object.fromEntries(
+    plate.cookies.map((cookie) => {
+      const baker = bakerName.get(allBakers[cookie.id] ?? '')
+      const category = categoryName.get(plate.cookieCategories[cookie.id] ?? '')
+      // Only what varies on this photo; what the whole photo is goes without saying.
+      const shown = [tagging.asksBaker && baker, tagging.asksCategory && category].filter(
+        (part): part is string => !!part,
+      )
+      const needs = [
+        askBaker && !baker && 'a baker',
+        askCategory && !category && 'a category',
+      ].filter((part): part is string => !!part)
+      const tag: CookieTag = {
+        name: shown.join(' · '),
+        ...(needs.length > 0 && {
+          needs: `needs ${needs.join(' and ')}`,
+          prompt:
+            needs.length === 2 ? 'Tap to tag' : !baker ? 'Who baked this?' : 'Which category?',
+        }),
+      }
+      return [cookie.id, tag]
+    }),
+  )
+  const untagged = (has: (c: Cookie) => boolean) => plate.cookies.filter((c) => !has(c)).length
+  const noBaker = askBaker ? untagged(hasBaker) : 0
+  const noCategory = askCategory ? untagged((c) => hasCategory(plate, c)) : 0
 
   function save(next: Cookie[], base: readonly Cookie[]) {
-    saveCookies(eventId, category.id, base, next).catch((e: unknown) =>
-      showError("That didn't save", e),
-    )
+    void run(() => saveCookies(eventId, plate.id, base, next))
   }
+  const tagBaker = (cookieId: string, bakerId: string) =>
+    void run(() => assignBaker(eventId, cookieId, bakerId))
+  const tagCategory = (cookieId: string, categoryId: string) =>
+    void run(() => assignCategory(eventId, plate.id, cookieId, categoryId))
 
-  function tag(cookieId: string, bakerId: string) {
-    assignBaker(eventId, category.id, cookieId, bakerId).catch((e: unknown) =>
-      showError("That didn't save", e),
-    )
-  }
-
-  function goTo(categoryId: string) {
+  function goTo(plateId: string) {
     setPicked(null)
-    // A history entry, so Back returns to the plate before (like the steps).
+    // A history entry, so Back returns to the photo before (like the steps).
     setSearchParams((params) => {
-      params.set('category', categoryId)
+      params.set('plate', plateId)
       return params
     })
   }
 
-  // A warning needs reading, so it gets a row; the usual prompt floats on the photo.
-  const warning =
-    roster.length > 0 && untagged > 0 && active === null ? (
+  // Warnings need reading, so they get a row; the usual prompt floats on the photo.
+  const warnings = [
+    askBaker && tagging.baker === null && noBaker > 0 && (
       <Alert
+        key="baker"
         tone="warning"
-        title={`${untagged === 1 ? '1 cookie needs' : `${untagged} cookies need`} a baker`}
+        title={`${noBaker} ${plural(noBaker, 'cookie needs', 'cookies need')} a baker`}
       >
-        Tap {untagged === 1 ? 'it' : 'each one'} to choose who baked it.
+        Tap {plural(noBaker, 'it', 'each one')} to choose who baked it.
       </Alert>
-    ) : null
+    ),
+    askCategory && tagging.category === null && noCategory > 0 && (
+      <Alert
+        key="category"
+        tone="warning"
+        title={`${noCategory} ${plural(noCategory, 'cookie needs', 'cookies need')} a category`}
+      >
+        Tap {plural(noCategory, 'it', 'each one')} to choose its category.
+      </Alert>
+    ),
+  ].filter(Boolean)
+  const whose = tagging.baker ? `${bakerName.get(tagging.baker)}’s ` : ''
+  const which = askCategory && tagging.category ? `${categoryName.get(tagging.category)} ` : ''
+  const nextUp = (askBaker && tagging.baker) || (askCategory && tagging.category)
   const banner =
-    roster.length === 0 || warning ? null : active !== null ? (
-      <p className="rounded-full bg-primary px-4 py-1.5 font-bold text-on-primary shadow-raised">
-        <span aria-hidden="true">👆 </span>Tap {nameOf.get(active)}’s cookie
+    roster.length === 0 || categories.length === 0 || warnings.length > 0 ? null : nextUp ? (
+      <p
+        className={`rounded-full px-4 py-1.5 font-bold shadow-raised ${
+          askBaker ? 'bg-primary text-on-primary' : 'bg-secondary text-on-secondary'
+        }`}
+      >
+        <span aria-hidden="true">👆 </span>Tap {whose}
+        {which}cookie
       </p>
-    ) : (
+    ) : (askBaker || askCategory) && plate.cookies.length > 0 ? (
       <p className="rounded-full bg-success px-4 py-1.5 font-bold text-on-success shadow-raised">
-        <span aria-hidden="true">✓ </span>Everyone has a cookie on this plate
+        <span aria-hidden="true">✓ </span>
+        {askBaker ? 'Everyone has a cookie on this photo' : 'Every category has a cookie here'}
       </p>
+    ) : null
+
+  function menuFor(cookie: Cookie, number: number, close: () => void, remove: () => void) {
+    const bakerOf = allBakers[cookie.id]
+    const categoryOf = plate.cookieCategories[cookie.id]
+    const choices: CookieMenuChoice[] = []
+    // On a mixed photo the menu stays open until the cookie has both.
+    const closeIfDone = (hasBoth: boolean) => (hasBoth || choices.length === 1) && close()
+    if (tagging.asksBaker) {
+      choices.push({
+        question: 'Who baked it?',
+        options: roster,
+        value: bakerName.has(bakerOf ?? '') ? bakerOf! : null,
+        onChange: (id) => {
+          tagBaker(cookie.id, id)
+          closeIfDone(categoryName.has(categoryOf ?? ''))
+        },
+        empty: 'Add bakers to the event first.',
+        tone: 'baker',
+      })
+    }
+    if (tagging.asksCategory) {
+      choices.push({
+        question: 'Which category?',
+        options: categories.map((c) => ({ id: c.id, name: c.name })),
+        value: categoryName.has(categoryOf ?? '') ? categoryOf! : null,
+        onChange: (id) => {
+          tagCategory(cookie.id, id)
+          closeIfDone(bakerName.has(bakerOf ?? ''))
+        },
+        empty: 'Add categories first.',
+        tone: 'category',
+      })
+    }
+    const title = `Cookie ${number}`
+    const heading =
+      choices.length !== 1
+        ? title
+        : tagging.asksBaker
+          ? `Who baked cookie ${number}?`
+          : `Which category is cookie ${number}?`
+    return (
+      <CookieMenu
+        title={title}
+        heading={heading}
+        choices={choices}
+        onDelete={remove}
+        onClose={close}
+      />
     )
-  const plateIsDone = plateDone(category)
+  }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <h2 className="sr-only">Cookies</h2>
       <PlateTabs
-        plates={categories.map((c) => ({
-          id: c.id,
-          name: c.name,
-          photo: c.photo,
-          done: plateDone(c),
+        plates={plates.map((p, i) => ({
+          id: p.id,
+          name: plateName(i),
+          photo: p.photo,
+          done: plateDone(p),
         }))}
-        selected={category.id}
+        selected={plate.id}
         onSelect={goTo}
+        trailing={<PlatePhotoUpload variant="tab" progress={upload} onFiles={onFiles} />}
       />
-      {roster.length === 0 ? (
+      <WholePhoto
+        categories={categories.map((c) => ({ id: c.id, name: c.name }))}
+        bakers={roster}
+        category={photoCategory}
+        baker={photoBaker}
+        onCategoryChange={(id) => {
+          setPicked(null)
+          void run(() => setPlateCategory(eventId, plate, id))
+        }}
+        onBakerChange={(id) => {
+          setPicked(null)
+          void run(() => setPlateBaker(eventId, plate, id))
+        }}
+        onDelete={() => setDeleting(plate)}
+      />
+      {noCategories}
+      {roster.length === 0 && (
         <Alert tone="warning" title="No bakers yet">
           <Link to="?step=bakers">Add the event's bakers</Link> to tag each cookie. You can box
           cookies meanwhile.
         </Alert>
-      ) : (
-        <BakerChips
-          bakers={roster.map((b) => ({ ...b, count: counts.get(b.id) ?? 0 }))}
-          active={active}
-          onSelect={(bakerId) => setPicked({ categoryId: category.id, bakerId })}
-        />
       )}
-      <div aria-live="polite" className="empty:hidden">
-        {warning}
-      </div>
-      {category.photo ? (
-        <PlateEditor
-          key={category.id}
-          photo={category.photo}
-          cookies={category.cookies}
-          onChange={save}
-          tapToSelect={tapToSelect}
-          label={`${category.name} plate`}
-          // Leaves room for the Next button under the photo.
-          spaceBelow={84}
-          banner={<div aria-live="polite">{banner}</div>}
-          tags={roster.length > 0 ? tags : undefined}
-          onCreate={(cookie) => {
-            if (roster.length === 0) return false
-            if (active === null) return true
-            tag(cookie.id, active)
-            setPicked(null)
-            return false
-          }}
-          renderMenu={
-            roster.length > 0
-              ? (cookie, { number, close, remove }) => (
-                  <BakerMenu
-                    title={`Cookie ${number}`}
-                    bakers={roster}
-                    value={
-                      nameOf.has(assignments[cookie.id] ?? '') ? assignments[cookie.id]! : null
-                    }
-                    onChange={(bakerId) => {
-                      tag(cookie.id, bakerId)
-                      close()
-                    }}
-                    onDelete={remove}
-                    onClose={close}
-                  />
-                )
-              : undefined
+      {askCategory && (
+        <TagChips
+          label="Categories"
+          tone="category"
+          chips={categories.map((c) => ({
+            id: c.id,
+            name: c.name,
+            count: categoryCounts.get(c.id) ?? 0,
+          }))}
+          active={tagging.category}
+          onSelect={(category) =>
+            setPicked({ plateId: plate.id, baker: pickedHere?.baker ?? null, category })
           }
         />
-      ) : (
-        <Alert tone="warning" title={`${category.name} needs a photo`}>
-          Add one in the Categories step, then come back to box its cookies.
-        </Alert>
       )}
+      {askBaker && (
+        <TagChips
+          label="Bakers"
+          tone="baker"
+          chips={roster.map((b) => ({ ...b, count: bakerCounts.get(b.id) ?? 0 }))}
+          active={tagging.baker}
+          onSelect={(baker) =>
+            setPicked({ plateId: plate.id, baker, category: pickedHere?.category ?? null })
+          }
+        />
+      )}
+      <div aria-live="polite" className="space-y-2 empty:hidden">
+        {warnings}
+      </div>
+      <PlateEditor
+        key={plate.id}
+        photo={plate.photo}
+        cookies={plate.cookies}
+        onChange={save}
+        tapToSelect={tapToSelect}
+        label={`${name} plate`}
+        // Leaves room for the Next button under the photo.
+        spaceBelow={84}
+        banner={<div aria-live="polite">{banner}</div>}
+        tags={askBaker || askCategory ? tags : undefined}
+        onCreate={(cookie) => {
+          const category = askCategory ? tagging.category : photoCategory
+          const baker = askBaker ? tagging.baker : photoBaker
+          if (category !== null) tagCategory(cookie.id, category)
+          if (baker !== null) tagBaker(cookie.id, baker)
+          // A tapped baker chip is used up; on one baker's plate a tapped category is too,
+          // but on a mixed photo it holds for the next cookie.
+          setPicked(
+            pickedHere && {
+              ...pickedHere,
+              baker: null,
+              category: tagging.asksBaker ? pickedHere.category : null,
+            },
+          )
+          // Nothing left to suggest: open its menu so the admin picks.
+          return (askBaker && baker === null) || (askCategory && category === null)
+        }}
+        renderMenu={(cookie, { number, close, remove }) => menuFor(cookie, number, close, remove)}
+      />
       <div className="flex justify-end">
-        {nextCategory ? (
+        {nextPlate ? (
           <Button
-            variant={plateIsDone ? 'primary' : 'secondary'}
-            onClick={() => goTo(nextCategory.id)}
+            variant={plateDone(plate) ? 'primary' : 'secondary'}
+            onClick={() => goTo(nextPlate.id)}
           >
-            Next plate: {nextCategory.name} →
+            Next photo →
           </Button>
         ) : (
           <Button
-            variant={plateIsDone ? 'primary' : 'secondary'}
+            variant={plateDone(plate) ? 'primary' : 'secondary'}
             onClick={() => setSearchParams({ step: 'voting' })}
           >
             Next: Voting →
           </Button>
         )}
       </div>
+
+      <ConfirmDialog
+        open={deleting !== null}
+        title={`Delete ${deleting ? plateName(plates.indexOf(deleting)) : 'photo'}?`}
+        confirmLabel="Delete"
+        tone="danger"
+        busy={deleteBusy}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          if (!deleting) return
+          setDeleteBusy(true)
+          void run(() => deletePlate(eventId, deleting)).finally(() => {
+            setDeleteBusy(false)
+            setDeleting(null)
+            setPinnedId(null)
+          })
+        }}
+      >
+        Its cookies are deleted too, with their bakers and categories.
+      </ConfirmDialog>
     </div>
   )
 }

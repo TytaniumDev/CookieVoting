@@ -8,12 +8,28 @@ import { useResults, type Event } from '../../../lib/data.ts'
 import { voterUrl } from '../../../lib/links.ts'
 import { useStatusChange } from '../useStatusChange.tsx'
 
+/** "Stars has none", "Stars and Trees have none" or "4 have none". */
+function emptyCategories(ids: readonly string[], name: (id: string) => string): string {
+  if (ids.length === 1) return `${name(ids[0]!)} has none`
+  if (ids.length === 2) return `${ids.map(name).join(' and ')} have none`
+  return `${ids.length} have none`
+}
+
 /**
  * Before voting: what's left to do. While voting: the link, the count and controls to
  * open results, close voting for good (which opens results too) or pause it. Once
  * closed: the final count and Reopen voting.
  */
-export function VotingStep({ event, progress }: { event: Event; progress: SetupProgress }) {
+export function VotingStep({
+  event,
+  progress,
+  categoryName,
+}: {
+  event: Event
+  progress: SetupProgress
+  /** A category's name by id, for naming the ones with no cookies yet. */
+  categoryName: (categoryId: string) => string
+}) {
   const results = useResults(event.id)
   const status = useStatusChange(event.id, event.status)
   const ballotCount = results.status === 'ready' ? (results.data?.ballotCount ?? 0) : null
@@ -24,22 +40,40 @@ export function VotingStep({ event, progress }: { event: Event; progress: SetupP
       {
         id: 'categories',
         done: progress.done.categories,
-        label: 'Photograph every plate',
+        label: 'Add the categories',
         step: 'categories',
       },
       {
         id: 'boxed',
         done: progress.boxed,
-        label: 'Box the cookies on every plate',
+        label: 'Photograph the plates and box their cookies',
         step: 'cookies',
       },
       {
         id: 'tagged',
-        done: progress.done.cookies,
+        done: progress.boxed && progress.unassignedCookies === 0,
         label:
           progress.unassignedCookies > 0 && progress.boxed
             ? `Tag every cookie with its baker (${progress.unassignedCookies} left)`
             : 'Tag every cookie with its baker',
+        step: 'cookies',
+      },
+      {
+        id: 'categorised',
+        done: progress.boxed && progress.uncategorisedCookies === 0,
+        label:
+          progress.uncategorisedCookies > 0 && progress.boxed
+            ? `Put every cookie in a category (${progress.uncategorisedCookies} left)`
+            : 'Put every cookie in a category',
+        step: 'cookies',
+      },
+      {
+        id: 'filled',
+        done: progress.done.categories && progress.emptyCategoryIds.length === 0,
+        label:
+          progress.emptyCategoryIds.length > 0 && progress.done.categories
+            ? `Give every category a cookie (${emptyCategories(progress.emptyCategoryIds, categoryName)})`
+            : 'Give every category a cookie',
         step: 'cookies',
       },
     ]

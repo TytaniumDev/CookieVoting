@@ -17,6 +17,8 @@ export const paths = {
   event: (eventId: string) => `events/${eventId}`,
   categories: (eventId: string) => `events/${eventId}/categories`,
   category: (eventId: string, categoryId: string) => `events/${eventId}/categories/${categoryId}`,
+  plates: (eventId: string) => `events/${eventId}/plates`,
+  plate: (eventId: string, plateId: string) => `events/${eventId}/plates/${plateId}`,
   setup: (eventId: string) => `events/${eventId}/private/setup`,
   ballots: (eventId: string) => `events/${eventId}/ballots`,
   ballot: (eventId: string, uid: string) => `events/${eventId}/ballots/${uid}`,
@@ -63,21 +65,56 @@ export interface PlatePhoto {
   height: number
 }
 
-/** `events/{eventId}/categories/{categoryId}` */
+/**
+ * `events/{eventId}/categories/{categoryId}`: what voters vote on. Its cookies are the
+ * plates' cookies tagged with it.
+ */
 export interface CategoryDoc {
   name: string
   order: number
-  photo: PlatePhoto | null
+  /**
+   * Events made before plates were separate from categories (2026-12) kept each
+   * category's one plate photo and its cookies here. Opening such an event's setup
+   * moves them to `plates` (`migrateLegacyEvent`); until then readers treat them as a
+   * plate whose cookies are all in this category (`eventPlates`).
+   */
+  photo?: PlatePhoto | null
+  /** Legacy, as `photo`. Display (reading) order. */
+  cookies?: Cookie[]
+}
+
+/** `events/{eventId}/plates/{plateId}`: one photo of cookies, from any categories. */
+export interface PlateDoc {
+  /** Upload order: the plate's place in the Cookies step and its number ("Photo 3"). */
+  order: number
+  photo: PlatePhoto
   /** Display (reading) order. */
   cookies: Cookie[]
+  /** cookieId -> categoryId. A cookie without one isn't in any category yet. */
+  cookieCategories: Record<string, string>
+  /**
+   * Set when the whole photo is one category's plate: new cookies on it get this
+   * category, and the Cookies step only asks for bakers. Null or absent: mixed.
+   */
+  categoryId?: string | null
 }
 
 /** `events/{eventId}/private/setup`: hidden from voters until results open. */
 export interface SetupDoc {
   /** The event roster. */
   bakerIds: string[]
-  /** categoryId -> cookieId -> bakerId */
-  assignments: Record<string, Record<string, string>>
+  /** cookieId -> bakerId */
+  cookieBakers?: Record<string, string>
+  /**
+   * plateId -> bakerId for photos of one baker's plate: new cookies on it get this
+   * baker, and the Cookies step only asks for categories. Absent: mixed.
+   */
+  plateBakers?: Record<string, string>
+  /**
+   * Legacy (see `CategoryDoc.photo`): categoryId -> cookieId -> bakerId. Read through
+   * `cookieBakers()`, which merges it in.
+   */
+  assignments?: Record<string, Record<string, string>>
 }
 
 /** `events/{eventId}/ballots/{uid}` */

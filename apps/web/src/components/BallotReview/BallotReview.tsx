@@ -1,13 +1,13 @@
-import type { CategoryRanking, Cookie, PlatePhoto } from '@cookie-voting/shared'
+import type { CategoryRanking } from '@cookie-voting/shared'
 import { Button } from '../Button/Button.tsx'
+import type { PhotoCookie } from '../CookieImage/CookieImage.tsx'
 import { CookieThumb } from '../CookieThumb/CookieThumb.tsx'
 import type { Rank } from '../RankBadge/RankBadge.tsx'
 
 export interface BallotReviewCategory {
   id: string
   name: string
-  photo: Pick<PlatePhoto, 'url' | 'width' | 'height'>
-  cookies: readonly Cookie[]
+  cookies: readonly PhotoCookie[]
 }
 
 export interface BallotReviewProps {
@@ -50,7 +50,7 @@ export function BallotReview({
                   return (
                     <li key={cookieId}>
                       <CookieThumb
-                        photo={category.photo}
+                        photo={cookie.photo}
                         cookie={cookie}
                         alt={`Cookie ${number}`}
                         rank={(pick + 1) as Rank}

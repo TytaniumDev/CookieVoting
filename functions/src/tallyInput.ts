@@ -1,8 +1,19 @@
-import type { BallotRankings, CategoryDoc, SetupDoc, TallyInput } from '@cookie-voting/shared'
+import {
+  cookieBakers,
+  cookiesByCategory,
+  eventPlates,
+  type BallotRankings,
+  type CategoryDoc,
+  type PlateDoc,
+  type SetupDoc,
+  type TallyInput,
+} from '@cookie-voting/shared'
 
 export interface EventSnapshot {
   /** Categories with their ids, in any order. */
   categories: ReadonlyArray<{ id: string; data: CategoryDoc }>
+  /** Plate photos with their ids, in any order. */
+  plates: ReadonlyArray<{ id: string; data: PlateDoc }>
   setup: SetupDoc | undefined
   /** bakerId -> name, for the bakers on the roster that still exist. */
   bakerNames: ReadonlyMap<string, string>
@@ -11,13 +22,17 @@ export interface EventSnapshot {
 
 /** Turns raw Firestore data into the input `tallyResults` expects. */
 export function buildTallyInput(snapshot: EventSnapshot): TallyInput {
-  const categories = [...snapshot.categories]
-    .sort((a, b) => a.data.order - b.data.order)
-    .map(({ id, data }) => ({
-      id,
-      name: data.name,
-      cookieIds: (data.cookies ?? []).map((cookie) => cookie.id),
-    }))
+  const categories = snapshot.categories
+    .map(({ id, data }) => ({ ...data, id }))
+    .sort((a, b) => a.order - b.order)
+  const plates = eventPlates(
+    snapshot.plates.map(({ id, data }) => ({ ...data, id })),
+    categories,
+  )
+  const byCategory = cookiesByCategory(
+    plates,
+    categories.map((c) => c.id),
+  )
 
   const bakers: Record<string, string> = {}
   for (const bakerId of snapshot.setup?.bakerIds ?? []) {
@@ -26,8 +41,12 @@ export function buildTallyInput(snapshot: EventSnapshot): TallyInput {
   }
 
   return {
-    categories,
-    assignments: snapshot.setup?.assignments ?? {},
+    categories: categories.map(({ id, name }) => ({
+      id,
+      name,
+      cookieIds: (byCategory.get(id) ?? []).map((cookie) => cookie.id),
+    })),
+    cookieBakers: cookieBakers(snapshot.setup),
     bakers,
     ballots: snapshot.ballots,
   }

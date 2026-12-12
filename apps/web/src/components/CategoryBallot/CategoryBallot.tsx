@@ -1,21 +1,15 @@
-import {
-  allPlacesGiven,
-  awardPlace,
-  type CategoryPlaces,
-  type Cookie,
-  type PlatePhoto,
-} from '@cookie-voting/shared'
+import { allPlacesGiven, awardPlace, type CategoryPlaces } from '@cookie-voting/shared'
 import { useState, type ReactNode } from 'react'
 import { buzz } from '../../lib/haptics.ts'
 import { Confetti } from '../Confetti/Confetti.tsx'
+import type { PhotoCookie } from '../CookieImage/CookieImage.tsx'
 import { CookieCarousel } from '../CookieCarousel/CookieCarousel.tsx'
 import { CookieStrip } from '../CookieStrip/CookieStrip.tsx'
 import { MedalButtons } from '../MedalButtons/MedalButtons.tsx'
 
 export interface CategoryBallotProps {
-  photo: Pick<PlatePhoto, 'url' | 'width' | 'height'>
   /** In display order. Screen readers number them 1…n; no number is shown. */
-  cookies: readonly Cookie[]
+  cookies: readonly PhotoCookie[]
   /** The voter's medals so far (`emptyPlaces` to start). */
   places: CategoryPlaces
   onChange: (places: CategoryPlaces) => void
@@ -31,7 +25,6 @@ export interface CategoryBallotProps {
  * Confetti falls when the last medal is given.
  */
 export function CategoryBallot({
-  photo,
   cookies,
   places,
   onChange,
@@ -49,15 +42,8 @@ export function CategoryBallot({
 
   return (
     <div className={`flex flex-col gap-3 ${className}`}>
-      <CookieStrip
-        photo={photo}
-        cookies={cookies}
-        places={places}
-        current={shown}
-        onSelect={setCurrent}
-      />
+      <CookieStrip cookies={cookies} places={places} current={shown} onSelect={setCurrent} />
       <CookieCarousel
-        photo={photo}
         cookies={cookies}
         places={places}
         current={shown}

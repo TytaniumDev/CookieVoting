@@ -36,3 +36,20 @@ export const Uploading: Story = {
     await expect(canvas.queryByLabelText('Upload plate photos')).toBeNull()
   },
 }
+
+/** At the end of the photo tabs, once an event has photos. */
+export const Tab: Story = {
+  args: { variant: 'tab' },
+  play: async ({ args, canvas }) => {
+    const files = [photo('trees.jpg')]
+    await userEvent.upload(canvas.getByLabelText('Add photos'), files)
+    await expect(args.onFiles).toHaveBeenCalledWith(files)
+  },
+}
+
+export const TabUploading: Story = {
+  args: { variant: 'tab', progress: { current: 1, total: 3, fraction: 0.5 } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('status')).toHaveTextContent('Uploading photo 1 of 3… 17%')
+  },
+}

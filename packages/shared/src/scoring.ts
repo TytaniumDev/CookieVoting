@@ -77,10 +77,9 @@ export function tallyResults(input: TallyInput): EventResults {
 
   const categories: CategoryResult[] = input.categories.map((category) => {
     const { byCookie, ballotCount } = tallyCategory(category, input.ballots)
-    const assignments = input.assignments[category.id] ?? {}
 
     const unranked = category.cookieIds.map((cookieId) => {
-      const bakerId = assignments[cookieId] ?? null
+      const bakerId = input.cookieBakers[cookieId] ?? null
       const bakerName = bakerId === null ? null : (input.bakers[bakerId] ?? null)
       const { points: cookiePoints, votes } = byCookie.get(cookieId)!
       if (bakerId !== null && bakerPoints.has(bakerId)) {

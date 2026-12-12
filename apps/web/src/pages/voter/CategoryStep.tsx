@@ -73,7 +73,6 @@ export function CategoryStep({
       <CategoryBallot
         // A fresh ballot (first cookie on screen) for each category.
         key={category.id}
-        photo={category.photo}
         cookies={category.cookies}
         places={places}
         onChange={onChange}

@@ -40,7 +40,7 @@ export function PicksSummary({ categories, rankings, onEdit, className = '' }: P
                 {picks.map(({ cookie, number }, pick) => (
                   <CookieThumb
                     key={cookie.id}
-                    photo={category.photo}
+                    photo={cookie.photo}
                     cookie={cookie}
                     alt={`Cookie ${number}`}
                     rank={(pick + 1) as Rank}

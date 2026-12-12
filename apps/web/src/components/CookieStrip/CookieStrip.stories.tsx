@@ -1,14 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent } from 'storybook/test'
-import { trees, treesPhoto } from '../CategoryBallot/fixtures.ts'
+import { treesOnPhoto } from '../CategoryBallot/fixtures.ts'
 import { CookieStrip } from './CookieStrip.tsx'
 
 const meta = {
   component: CookieStrip,
   parameters: { layout: 'fullscreen' },
   args: {
-    photo: treesPhoto,
-    cookies: trees,
+    cookies: treesOnPhoto,
     places: [null, null, null],
     current: 0,
     onSelect: fn(),
@@ -51,7 +50,7 @@ export const WithMedals: Story = {
 /** A big plate on a phone: the row scrolls sideways instead of wrapping. */
 export const Crowded: Story = {
   args: {
-    cookies: [...trees, ...trees.map((c) => ({ ...c, id: `${c.id}-again` }))],
+    cookies: [...treesOnPhoto, ...treesOnPhoto.map((c) => ({ ...c, id: `${c.id}-again` }))],
     current: 10,
   },
   decorators: [

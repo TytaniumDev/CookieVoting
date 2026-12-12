@@ -1,11 +1,14 @@
 import {
+  eventPlates,
   paths,
+  type EventPlate,
   type AdminDoc,
   type AdminRequestDoc,
   type BakerDoc,
   type BallotDoc,
   type CategoryDoc,
   type EventDoc,
+  type PlateDoc,
   type ResultsDoc,
   type SetupDoc,
 } from '@cookie-voting/shared'
@@ -35,6 +38,7 @@ export type Admin = WithId<AdminDoc<Timestamp>>
 export type AdminRequest = WithId<AdminRequestDoc<Timestamp>>
 export type Event = WithId<EventDoc<Timestamp>>
 export type Category = WithId<CategoryDoc>
+export type Plate = WithId<PlateDoc>
 export type Baker = WithId<BakerDoc<Timestamp>>
 export type Setup = SetupDoc
 export type Ballot = BallotDoc<Timestamp>
@@ -70,6 +74,8 @@ export const refs = {
     doc(db, paths.event(eventId)).withConverter(converter<EventDoc<Timestamp>>()),
   categories: (eventId: string) =>
     collection(db, paths.categories(eventId)).withConverter(converter<CategoryDoc>()),
+  plates: (eventId: string) =>
+    collection(db, paths.plates(eventId)).withConverter(converter<PlateDoc>()),
   bakers: () => collection(db, paths.bakers).withConverter(converter<BakerDoc<Timestamp>>()),
   setup: (eventId: string) => doc(db, paths.setup(eventId)),
   ballot: (eventId: string, uid: string) => doc(db, paths.ballot(eventId, uid)),
@@ -125,6 +131,28 @@ export function useCategories(eventId: string): Subscription<Category[]> {
     watchQuery(query(refs.categories(eventId), orderBy('order'))),
     `categories/${eventId}`,
   )
+}
+
+/** An event's plate photos in upload order. */
+export function usePlates(eventId: string): Subscription<Plate[]> {
+  return useSubscription(
+    watchQuery(query(refs.plates(eventId), orderBy('order'))),
+    `plates/${eventId}`,
+  )
+}
+
+/**
+ * Every plate of an event, live: the plate photos plus, for an event not yet moved to
+ * separate plates, its categories' photos (`eventPlates`). Pass the event's categories.
+ */
+export function useEventPlates(
+  eventId: string,
+  categories: Subscription<Category[]>,
+): Subscription<EventPlate[]> {
+  const plates = usePlates(eventId)
+  if (plates.status !== 'ready') return plates
+  if (categories.status !== 'ready') return categories
+  return { status: 'ready', data: eventPlates(plates.data, categories.data) }
 }
 
 /** Everyone on the admin list, by email (admin only). */

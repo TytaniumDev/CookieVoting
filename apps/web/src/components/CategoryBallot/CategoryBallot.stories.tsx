@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { expect, fn, userEvent, waitFor } from 'storybook/test'
 import { CategoryBallot, type CategoryBallotProps } from './CategoryBallot.tsx'
-import { trees, treesPhoto } from './fixtures.ts'
+import { trees, treesOnPhoto } from './fixtures.ts'
 
 function Stateful(props: CategoryBallotProps) {
   const [places, setPlaces] = useState<CategoryPlaces>(props.places)
@@ -23,8 +23,7 @@ const meta = {
   component: CategoryBallot,
   parameters: { layout: 'fullscreen' },
   args: {
-    photo: treesPhoto,
-    cookies: trees,
+    cookies: treesOnPhoto,
     places: emptyPlaces(trees.length),
     onChange: fn(),
     className: 'h-[34rem]',
@@ -89,7 +88,7 @@ export const AllMedalsGiven: Story = {
 
 /** Two cookies means two medals (`maxPicksFor`). */
 export const SmallPlate: Story = {
-  args: { cookies: trees.slice(0, 2), places: emptyPlaces(2) },
+  args: { cookies: treesOnPhoto.slice(0, 2), places: emptyPlaces(2) },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('button', { name: /3rd place/i })).toBeNull()
   },

@@ -1,5 +1,5 @@
 import type { PlatePhoto } from '@cookie-voting/shared'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 export interface PlateTab {
   id: string
@@ -13,6 +13,8 @@ export interface PlateTabsProps {
   plates: readonly PlateTab[]
   selected: string
   onSelect: (id: string) => void
+  /** Last in the row, e.g. the button that adds photos. */
+  trailing?: ReactNode
   className?: string
 }
 
@@ -22,7 +24,13 @@ export interface PlateTabsProps {
  * plate. Like `Stepper`, one row that scrolls sideways, edge to edge, only when it
  * doesn't fit, keeping the selected plate in view.
  */
-export function PlateTabs({ plates, selected, onSelect, className = '' }: PlateTabsProps) {
+export function PlateTabs({
+  plates,
+  selected,
+  onSelect,
+  trailing,
+  className = '',
+}: PlateTabsProps) {
   const nav = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -40,7 +48,7 @@ export function PlateTabs({ plates, selected, onSelect, className = '' }: PlateT
   return (
     <nav
       ref={nav}
-      aria-label="Plates"
+      aria-label="Photos"
       className={`relative -mx-(--gutter) overflow-x-auto overflow-y-hidden px-(--gutter) py-1 ${className}`}
     >
       <ul className="flex w-max gap-2">
@@ -83,6 +91,7 @@ export function PlateTabs({ plates, selected, onSelect, className = '' }: PlateT
             </li>
           )
         })}
+        {trailing && <li>{trailing}</li>}
       </ul>
     </nav>
   )

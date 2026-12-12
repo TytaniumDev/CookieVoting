@@ -1,3 +1,4 @@
+import { cookieBakers } from '@cookie-voting/shared'
 import { useState } from 'react'
 import { Alert } from '../../../components/Alert/Alert.tsx'
 import { BakerRoster } from '../../../components/BakerRoster/BakerRoster.tsx'
@@ -48,11 +49,8 @@ export function BakersStep({ eventId, setup }: { eventId: string; setup: Setup |
   const rosterIds = setup?.bakerIds ?? []
   const byId = new Map(bakers.data.map((b) => [b.id, b]))
   const roster = rosterIds.flatMap((id) => byId.get(id) ?? [])
-  const taggedCookies = (bakerId: string) =>
-    Object.values(setup?.assignments ?? {}).reduce(
-      (count, cookies) => count + Object.values(cookies).filter((id) => id === bakerId).length,
-      0,
-    )
+  const assigned = Object.values(cookieBakers(setup))
+  const taggedCookies = (bakerId: string) => assigned.filter((id) => id === bakerId).length
 
   // Removing a baker untags their cookies (owner decision Q4); one stray tap on a phone
   // shouldn't do that, so ask first when they have any.

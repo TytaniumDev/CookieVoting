@@ -1,5 +1,18 @@
-import type { BallotRankings, EventResults, TallyInput } from '@cookie-voting/shared'
-import { paths, tallyResults } from '@cookie-voting/shared'
+import type {
+  BallotRankings,
+  CategoryDoc,
+  EventResults,
+  PlateDoc,
+  SetupDoc,
+  TallyInput,
+} from '@cookie-voting/shared'
+import {
+  cookieBakers,
+  cookiesByCategory,
+  eventPlates,
+  paths,
+  tallyResults,
+} from '@cookie-voting/shared'
 
 // Reads what the app stored, straight from the Firestore emulator, so a test can check
 // the screens against data it didn't get from them. "Bearer owner" skips the rules;
@@ -58,8 +71,8 @@ async function listDocs<T>(path: string): Promise<(T & { id: string })[]> {
 export interface StoredEvent {
   /** Categories in display order, each with its cookie ids in reading order. */
   categories: { id: string; name: string; cookieIds: string[] }[]
-  /** categoryId -> cookieId -> bakerId */
-  assignments: Record<string, Record<string, string>>
+  /** cookieId -> bakerId */
+  cookieBakers: Record<string, string>
   /** The event roster: bakerId -> name. */
   bakers: Record<string, string>
   /** Ballots by voter uid. */
@@ -68,13 +81,13 @@ export interface StoredEvent {
 
 /** Everything an event's results are computed from, as stored. */
 export async function readEvent(eventId: string): Promise<StoredEvent> {
-  const categories = await listDocs<{ name: string; order: number; cookies: { id: string }[] }>(
-    paths.categories(eventId),
+  const categories = await listDocs<CategoryDoc>(paths.categories(eventId))
+  const plates = eventPlates(await listDocs<PlateDoc>(paths.plates(eventId)), categories)
+  const byCategory = cookiesByCategory(
+    plates,
+    categories.map((c) => c.id),
   )
-  const setup = await getDoc<{
-    bakerIds: string[]
-    assignments: Record<string, Record<string, string>>
-  }>(paths.setup(eventId))
+  const setup = await getDoc<SetupDoc>(paths.setup(eventId))
   const bakers = Object.fromEntries(
     await Promise.all(
       setup.bakerIds.map(
@@ -86,8 +99,12 @@ export async function readEvent(eventId: string): Promise<StoredEvent> {
   return {
     categories: categories
       .sort((a, b) => a.order - b.order)
-      .map((c) => ({ id: c.id, name: c.name, cookieIds: c.cookies.map((k) => k.id) })),
-    assignments: setup.assignments,
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        cookieIds: (byCategory.get(c.id) ?? []).map((k) => k.id),
+      })),
+    cookieBakers: cookieBakers(setup),
     bakers,
     ballots: Object.fromEntries(ballots.map((b) => [b.id, b.rankings])),
   }
@@ -97,7 +114,7 @@ export async function readEvent(eventId: string): Promise<StoredEvent> {
 export function expectedResults(event: StoredEvent): EventResults {
   const input: TallyInput = {
     categories: event.categories,
-    assignments: event.assignments,
+    cookieBakers: event.cookieBakers,
     bakers: event.bakers,
     ballots: Object.values(event.ballots),
   }

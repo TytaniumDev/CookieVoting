@@ -1,7 +1,13 @@
 import { iou, type Box } from '@cookie-voting/shared'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { addCategory, expectCategoryNames, nameCategory } from './categories.ts'
+import {
+  addCategory,
+  expectCategoryNames,
+  nameCategory,
+  setWholePhotoCategory,
+  uploadPhotos,
+} from './categories.ts'
 import { reloadWhenSaved } from './reload.ts'
 import { signInAs } from './signIn.ts'
 
@@ -96,7 +102,7 @@ test('removing a baker whose cookies are tagged asks first', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Remove Ann' })).toBeVisible()
 })
 
-test('an admin adds categories with plate photos', async ({ page }, testInfo) => {
+test('an admin adds, renames, reorders and deletes categories', async ({ page }, testInfo) => {
   const eventName = `E2E Categories ${testInfo.project.name} ${Date.now()}`
   await signInAs(page, 'admin@example.com')
   await page.getByRole('link', { name: 'New event' }).click()
@@ -115,17 +121,10 @@ test('an admin adds categories with plate photos', async ({ page }, testInfo) =>
     page.viewportSize()?.width ?? 0,
   )
 
-  // Upload two real 12 MP phone photos; each is shrunk, stored and becomes a plate.
-  await page
-    .getByLabel('Upload plate photos')
-    .setInputFiles([
-      '../../fixtures/plates/5-cookies_PXL_20251215_000827596.jpg',
-      '../../fixtures/plates/5-cookies_candy-canes.jpg',
-    ])
-  await expectCategoryNames(page, ['Plate 1', 'Plate 2'])
-
-  // Name them; each name saves itself and survives a reload.
-  await nameCategory(page, 0, 'Thumbprints')
+  // Categories are just names now (owner decision 2026-12-12): photos come in Cookies.
+  await addCategory(page, 'Thumbprints')
+  await addCategory(page, 'Candy')
+  // Renaming saves itself, and survives a reload.
   await nameCategory(page, 1, 'Candy Canes')
   await reloadWhenSaved(page)
   await expectCategoryNames(page, ['Thumbprints', 'Candy Canes'])
@@ -136,7 +135,7 @@ test('an admin adds categories with plate photos', async ({ page }, testInfo) =>
   await page.getByRole('button', { name: 'Reorder Candy Canes' }).focus()
   await page.keyboard.press('Space')
   await expect(announcer).toContainText('Candy Canes moved to position 2')
-  // Phones show one column of cards; wider screens put them side by side.
+  // Phones show one column of rows; wider screens put them side by side.
   await page.keyboard.press(testInfo.project.name === 'mobile' ? 'ArrowUp' : 'ArrowLeft')
   await expect(announcer).toContainText('Candy Canes moved to position 1')
   await page.keyboard.press('Space')
@@ -177,11 +176,14 @@ test('an admin boxes the cookies on a plate', async ({ page }, testInfo) => {
   await page.getByRole('link', { name: 'New event' }).click()
   await page.getByLabel('Event name').fill(eventName)
   await page.getByRole('button', { name: 'Create event' }).click()
-  await page.getByRole('button', { name: /^categories/i }).click()
-  await addCategory(page, 'Stars', '4-cookies_stars.jpg')
-
+  // Upload two real 12 MP phone photos; each is shrunk, stored and becomes a photo tab.
   await page.getByRole('button', { name: /^cookies/i }).click()
-  const plate = page.getByRole('group', { name: 'Stars plate' })
+  await uploadPhotos(page, ['5-cookies_PXL_20251215_000827596.jpg', '4-cookies_stars.jpg'])
+  await page
+    .getByRole('navigation', { name: 'Photos' })
+    .getByRole('button', { name: /^photo 2/i })
+    .click()
+  const plate = page.getByRole('group', { name: 'Photo 2 plate' })
   await expect(plate.locator('img')).toHaveJSProperty('complete', true)
   await plate.scrollIntoViewIfNeeded()
   const boxes = plate.getByRole('button', { name: /^cookie \d$/i })
@@ -222,11 +224,9 @@ test('tapping each cookie boxes it', async ({ page }, testInfo) => {
   await page.getByRole('link', { name: 'New event' }).click()
   await page.getByLabel('Event name').fill(`E2E Tap ${testInfo.project.name} ${Date.now()}`)
   await page.getByRole('button', { name: 'Create event' }).click()
-  await page.getByRole('button', { name: /^categories/i }).click()
-  await addCategory(page, 'Candy Canes', `${photo}.jpg`)
-
   await page.getByRole('button', { name: /^cookies/i }).click()
-  const plate = page.getByRole('group', { name: 'Candy Canes plate' })
+  await uploadPhotos(page, [`${photo}.jpg`])
+  const plate = page.getByRole('group', { name: 'Photo 1 plate' })
   await expect(plate).toHaveAttribute('data-tap-to-select', 'ready', { timeout: 60_000 })
   await expect(plate.locator('img')).toHaveJSProperty('complete', true)
   await plate.scrollIntoViewIfNeeded()
@@ -279,11 +279,14 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
     await page.getByRole('button', { name: new RegExp(`^add ${name}$`, 'i') }).click()
   }
   await page.getByRole('button', { name: /^categories/i }).click()
-  await addCategory(page, 'Stars', '4-cookies_stars.jpg')
-  // Cookies: each new box is tagged with the highlighted baker, who then moves on.
+  await addCategory(page, 'Stars')
+  // Cookies: the whole photo is Stars, so each new box only needs a baker: it gets the
+  // highlighted one, who then moves on.
   await page.getByRole('button', { name: /^cookies/i }).click()
+  await uploadPhotos(page, ['4-cookies_stars.jpg'])
+  await setWholePhotoCategory(page, 'Stars')
   await expect(page.getByText('Tap Ann’s cookie')).toBeVisible()
-  const plate = page.getByRole('group', { name: 'Stars plate' })
+  const plate = page.getByRole('group', { name: 'Photo 1 plate' })
   await expect(plate.locator('img')).toHaveJSProperty('complete', true)
   await plate.scrollIntoViewIfNeeded()
   await tapOn(page, plate, [0.23, 0.28])
@@ -291,7 +294,7 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
   await expect(page.getByText('Tap Bob’s cookie')).toBeVisible()
   await tapOn(page, plate, [0.71, 0.73])
   await expect(plate.getByRole('button', { name: 'Cookie 2, Bob' })).toBeVisible()
-  await expect(page.getByText(/everyone has a cookie on this plate/i)).toBeVisible()
+  await expect(page.getByText(/everyone has a cookie on this photo/i)).toBeVisible()
   await expect(page.getByRole('button', { name: /^cookies.*\(done\)/i })).toBeVisible()
 
   // Reassigning: tap a box, pick another baker; Ann is next again until she's tagged.
@@ -305,7 +308,7 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
   await page.getByRole('dialog').getByRole('button', { name: 'Ann' }).click()
   await expect(plate.getByRole('button', { name: 'Cookie 2, Ann' })).toBeVisible()
 
-  // The last plate moves on to Voting.
+  // The last photo moves on to Voting.
   await page.getByRole('button', { name: 'Next: Voting →' }).click()
 
   // Open voting: the voter link and a live count.
@@ -333,4 +336,48 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
   await expect(row.getByText('Voting closed')).toBeVisible()
   await expect(row.getByText(/ballots in all/)).toBeVisible()
   await expect(row.getByRole('button', { name: 'Close voting' })).toBeHidden()
+})
+
+test("one baker's photo asks for each cookie's category", async ({ page }, testInfo) => {
+  await signInAs(page, 'admin@example.com')
+  await page.getByRole('link', { name: 'New event' }).click()
+  await page.getByLabel('Event name').fill(`E2E Baker photo ${testInfo.project.name} ${Date.now()}`)
+  await page.getByRole('button', { name: 'Create event' }).click()
+  await page.getByLabel('Name', { exact: true }).fill('ann')
+  await page.getByRole('button', { name: /^add ann$/i }).click()
+  await page.getByRole('button', { name: /^categories/i }).click()
+  await addCategory(page, 'Trees')
+  await addCategory(page, 'Stars')
+
+  // A mixed photo asks for both; saying it's all Ann's leaves only the categories.
+  await page.getByRole('button', { name: /^cookies/i }).click()
+  await uploadPhotos(page, ['4-cookies_stars.jpg'])
+  await expect(page.getByRole('group', { name: 'Bakers' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Categories' })).toBeVisible()
+  await page.getByLabel('Whole photo’s baker').selectOption({ label: 'Ann' })
+  await expect(page.getByRole('group', { name: 'Bakers' })).toBeHidden()
+  await expect(page.getByText('Tap Ann’s Trees cookie')).toBeVisible()
+
+  const plate = page.getByRole('group', { name: 'Photo 1 plate' })
+  await expect(plate.locator('img')).toHaveJSProperty('complete', true)
+  await plate.scrollIntoViewIfNeeded()
+  await tapOn(page, plate, [0.23, 0.28])
+  await expect(plate.getByRole('button', { name: 'Cookie 1, Trees' })).toBeVisible()
+  await expect(page.getByText('Tap Ann’s Stars cookie')).toBeVisible()
+  await tapOn(page, plate, [0.71, 0.73])
+  await expect(plate.getByRole('button', { name: /^Cookie \d, Stars$/ })).toBeVisible()
+  await expect(page.getByText(/every category has a cookie here/i)).toBeVisible()
+
+  // Moving a cookie to another category is its menu.
+  await plate.getByRole('button', { name: 'Cookie 1, Trees' }).click()
+  await page
+    .getByRole('dialog', { name: 'Which category is cookie 1?' })
+    .getByRole('button', { name: 'Stars' })
+    .click()
+  await expect(plate.getByRole('button', { name: 'Cookie 1, Stars' })).toBeVisible()
+  await expect(page.getByText('Tap Ann’s Trees cookie')).toBeVisible()
+  await page.getByRole('button', { name: /^voting/i }).click()
+  await expect(
+    page.getByRole('link', { name: /Give every category a cookie \(Trees has none\)/ }),
+  ).toBeVisible()
 })
