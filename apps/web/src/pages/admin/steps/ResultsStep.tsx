@@ -5,7 +5,10 @@ import { Card } from '../../../components/Card/Card.tsx'
 import type { Event } from '../../../lib/data.ts'
 import { useStatusChange } from '../useStatusChange.tsx'
 
-/** Opening (or hiding) the results; voting carries on either way until it's closed. */
+/**
+ * Opening (or hiding) the results; voting carries on either way until it's closed, which
+ * admins can also do from here (same as the Voting step).
+ */
 export function ResultsStep({ event }: { event: Event }) {
   const status = useStatusChange(event.id, event.status)
 
@@ -29,6 +32,13 @@ export function ResultsStep({ event }: { event: Event }) {
             <Link to={`/event/${event.id}/results`} className={buttonClasses()}>
               See results
             </Link>
+            <Button
+              variant="secondary"
+              onClick={() => status.change('closed')}
+              loading={status.busy}
+            >
+              Close voting
+            </Button>
             <Button variant="ghost" onClick={() => status.change('voting')}>
               Hide results
             </Button>
@@ -41,9 +51,16 @@ export function ResultsStep({ event }: { event: Event }) {
               ? 'When everyone has voted, open the results. Late voters can still vote until you close voting.'
               : "Voting isn't open yet. Results show the winners from the ballots already in."}
           </p>
-          <Button onClick={() => status.change('results')} loading={status.busy}>
-            Open results
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => status.change('results')} loading={status.busy}>
+              Open results
+            </Button>
+            {event.status === 'voting' && (
+              <Button variant="secondary" onClick={() => status.change('closed')}>
+                Close voting
+              </Button>
+            )}
+          </div>
         </>
       )}
       {status.dialog}

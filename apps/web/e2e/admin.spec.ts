@@ -316,13 +316,21 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
   await expect(page.getByRole('img', { name: /qr code/i })).toBeVisible()
   await expect(page.getByText(/0\s*ballots so far/)).toBeVisible()
 
-  // The dashboard shows the live event with Open results.
+  // The dashboard shows the live event with Open results and Close voting.
   await page.getByRole('link', { name: 'Cookie Voting' }).click()
   const row = page.getByRole('listitem').filter({ hasText: eventName })
   await expect(row.getByText('Voting open')).toBeVisible()
   await expect(row.getByText(`/event/${eventId}`)).toBeVisible()
+  await expect(row.getByRole('button', { name: 'Close voting' })).toBeVisible()
   await row.getByRole('button', { name: 'Open results' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Open results' }).click()
   await expect(row.getByText('Results open')).toBeVisible()
   await expect(row.getByRole('button', { name: 'Open results' })).toBeHidden()
+
+  // Close voting from the dashboard too; nothing is left to press afterwards.
+  await row.getByRole('button', { name: 'Close voting' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close voting' }).click()
+  await expect(row.getByText('Voting closed')).toBeVisible()
+  await expect(row.getByText(/ballots in all/)).toBeVisible()
+  await expect(row.getByRole('button', { name: 'Close voting' })).toBeHidden()
 })
