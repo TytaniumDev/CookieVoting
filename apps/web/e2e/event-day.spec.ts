@@ -187,6 +187,8 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   await admin.getByRole('button', { name: 'Open results' }).click()
   await admin.getByRole('dialog').getByRole('button', { name: 'Open results' }).click()
   await expect(admin.getByText('Results are open')).toBeVisible()
+  // Close voting sits beside them on the Results step too (pressed later, from Voting).
+  await expect(admin.getByRole('button', { name: 'Close voting' })).toBeVisible()
   await expect(first).toHaveURL(new RegExp(`${link}/results$`), { timeout: 20_000 })
   await expectResultsMatch(first, eventId, 3)
 
