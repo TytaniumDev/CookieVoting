@@ -14,9 +14,11 @@ vi.mock('../../lib/monitoring.ts', () => ({ reportSlow: vi.fn<() => void>() }))
 const stars: VotableCategory = {
   id: 'stars',
   name: 'Stars',
-  order: 0,
-  photo: { path: 'p.jpg', url: 'https://example.com/p.jpg', width: 400, height: 300 },
-  cookies: ['a', 'b', 'c'].map((id) => ({ id, box: { x: 0, y: 0, width: 0.3, height: 0.3 } })),
+  cookies: ['a', 'b', 'c'].map((id) => ({
+    id,
+    box: { x: 0, y: 0, width: 0.3, height: 0.3 },
+    photo: { url: 'https://example.com/p.jpg', width: 400, height: 300 },
+  })),
 }
 
 function renderWaitingRoom(status: EventStatus) {

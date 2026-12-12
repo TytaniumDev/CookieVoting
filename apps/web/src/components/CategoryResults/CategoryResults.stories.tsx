@@ -3,15 +3,13 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 import { CategoryResults } from './CategoryResults.tsx'
 
-const plate = {
-  photo: { url: '/plates/4-cookies_stars.jpg', width: 2048, height: 1536 },
-  cookies: [
-    { id: 'a', box: { x: 0.08, y: 0.1, width: 0.3, height: 0.36 } },
-    { id: 'b', box: { x: 0.55, y: 0.08, width: 0.3, height: 0.38 } },
-    { id: 'c', box: { x: 0.1, y: 0.55, width: 0.3, height: 0.36 } },
-    { id: 'd', box: { x: 0.56, y: 0.54, width: 0.3, height: 0.38 } },
-  ],
-}
+const photo = { url: '/plates/4-cookies_stars.jpg', width: 2048, height: 1536 }
+const cookies = [
+  { id: 'a', box: { x: 0.08, y: 0.1, width: 0.3, height: 0.36 }, photo },
+  { id: 'b', box: { x: 0.55, y: 0.08, width: 0.3, height: 0.38 }, photo },
+  { id: 'c', box: { x: 0.1, y: 0.55, width: 0.3, height: 0.36 }, photo },
+  { id: 'd', box: { x: 0.56, y: 0.54, width: 0.3, height: 0.38 }, photo },
+]
 
 const result: CategoryResult = {
   categoryId: 'stars',
@@ -26,7 +24,7 @@ const result: CategoryResult = {
 
 const meta = {
   component: CategoryResults,
-  args: { result, plate },
+  args: { result, cookies },
   decorators: [
     (Story) => (
       <div className="max-w-[375px]">
@@ -52,9 +50,9 @@ export const WithTies: Story = {
   },
 }
 
-/** Before the plate has loaded (or after it was deleted), rows just skip the picture. */
+/** Before the photos have loaded (or after one was deleted), rows just skip the picture. */
 export const WithoutPictures: Story = {
-  args: { plate: undefined },
+  args: { cookies: undefined },
 }
 
 export const NoCookies: Story = {

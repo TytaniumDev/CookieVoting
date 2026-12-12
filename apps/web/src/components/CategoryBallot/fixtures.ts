@@ -1,4 +1,5 @@
 import type { Cookie } from '@cookie-voting/shared'
+import type { PhotoCookie } from '../CookieImage/CookieImage.tsx'
 
 /** Story data: the trees plate from `fixtures/plates`, served by Storybook at /plates. */
 export const treesPhoto = { url: '/plates/6-cookies_trees.jpg', width: 2048, height: 1536 }
@@ -11,3 +12,6 @@ export const trees: Cookie[] = [
   { id: 't5', box: { x: 0.4, y: 0.55, width: 0.239, height: 0.35 } },
   { id: 't6', box: { x: 0.668, y: 0.545, width: 0.237, height: 0.34 } },
 ]
+
+/** The trees plate's cookies, each with its photo, as ballots and results take them. */
+export const treesOnPhoto: PhotoCookie[] = trees.map((cookie) => ({ ...cookie, photo: treesPhoto }))

@@ -14,13 +14,17 @@ vi.mock('../lib/data.ts', () => ({
   useResults: () => ({ status: 'loading' }),
   useCategories: () => ({
     status: 'ready',
+    data: [{ id: 'cat-1', name: 'Stars', order: 0 }],
+  }),
+  useEventPlates: () => ({
+    status: 'ready',
     data: [
       {
-        id: 'cat-1',
-        name: 'Stars',
+        id: 'plate-1',
         order: 0,
         photo: { path: 'p', url: '/plates/4-cookies_stars.jpg', width: 4, height: 3 },
         cookies: [{ id: 'c1', box: { x: 0, y: 0, width: 0.5, height: 0.5 } }],
+        cookieCategories: { c1: 'cat-1' },
       },
     ],
   }),

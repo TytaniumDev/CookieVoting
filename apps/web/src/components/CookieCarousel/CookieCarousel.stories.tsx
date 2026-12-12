@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { expect, fn, userEvent, waitFor } from 'storybook/test'
-import { trees, treesPhoto } from '../CategoryBallot/fixtures.ts'
+import { treesOnPhoto } from '../CategoryBallot/fixtures.ts'
 import { CookieCarousel, type CookieCarouselProps } from './CookieCarousel.tsx'
 
 function Stateful(props: CookieCarouselProps) {
@@ -22,8 +22,7 @@ const meta = {
   component: CookieCarousel,
   parameters: { layout: 'fullscreen' },
   args: {
-    photo: treesPhoto,
-    cookies: trees,
+    cookies: treesOnPhoto,
     places: [null, null, null],
     current: 0,
     onCurrentChange: fn(),

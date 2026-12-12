@@ -1,20 +1,21 @@
-import type { CategoryResult, Cookie, CookieStanding, PlatePhoto } from '@cookie-voting/shared'
+import type { CategoryResult, CookieStanding } from '@cookie-voting/shared'
 import { useId } from 'react'
 import { Card } from '../Card/Card.tsx'
+import type { PhotoCookie } from '../CookieImage/CookieImage.tsx'
 import { CookieThumb } from '../CookieThumb/CookieThumb.tsx'
 import { StandingRow } from '../StandingRow/StandingRow.tsx'
 import { tiedRanks } from '../StandingRow/tiedRanks.ts'
 
 export interface CategoryResultsProps {
   result: CategoryResult
-  /** The category's plate, for the cookie pictures. Missing while it loads or once deleted. */
-  plate?: { photo: Pick<PlatePhoto, 'url' | 'width' | 'height'> | null; cookies: readonly Cookie[] }
+  /** The event's cookies, for their pictures. A cookie missing (loading, deleted) shows none. */
+  cookies?: readonly PhotoCookie[]
   /** Makes each cookie a button, e.g. to show its votes. */
   onSelect?: (standing: CookieStanding) => void
 }
 
 /** Every cookie in one category, best first, with its baker and Borda points (PRD §9). */
-export function CategoryResults({ result, plate, onSelect }: CategoryResultsProps) {
+export function CategoryResults({ result, cookies, onSelect }: CategoryResultsProps) {
   const headingId = useId()
   const tied = tiedRanks(result.standings)
   return (
@@ -28,8 +29,7 @@ export function CategoryResults({ result, plate, onSelect }: CategoryResultsProp
         ) : (
           <ol className="divide-y divide-border">
             {result.standings.map((standing) => {
-              const cookie = plate?.cookies.find((c) => c.id === standing.cookieId)
-              const photo = plate?.photo
+              const cookie = cookies?.find((c) => c.id === standing.cookieId)
               return (
                 <StandingRow
                   key={standing.cookieId}
@@ -38,10 +38,9 @@ export function CategoryResults({ result, plate, onSelect }: CategoryResultsProp
                   title={standing.bakerName ?? 'No baker'}
                   points={standing.points}
                   image={
-                    cookie &&
-                    photo && (
+                    cookie && (
                       <CookieThumb
-                        photo={photo}
+                        photo={cookie.photo}
                         cookie={cookie}
                         alt=""
                         round

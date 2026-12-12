@@ -1,17 +1,19 @@
 import {
+  isLegacyEvent,
   SETUP_STEP_LABELS,
   SETUP_STEPS,
   setupProgress,
   type SetupStep,
 } from '@cookie-voting/shared'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { AppBarContent, AppBarTitle } from '../../app/AppBarSlot.tsx'
 import { Alert } from '../../components/Alert/Alert.tsx'
 import { RenameButton } from '../../components/RenameDialog/RenameButton.tsx'
 import { Spinner } from '../../components/Spinner/Spinner.tsx'
 import { Stepper } from '../../components/Stepper/Stepper.tsx'
-import { useCategories, useEvent, useSetup } from '../../lib/data.ts'
+import { useCategories, useEvent, useEventPlates, useSetup } from '../../lib/data.ts'
+import { migrateLegacyEvent } from '../../lib/mutations.ts'
 import { BakersStep } from './steps/BakersStep.tsx'
 import { CategoriesStep } from './steps/CategoriesStep.tsx'
 import { CookiesStep } from './steps/CookiesStep.tsx'
@@ -28,7 +30,17 @@ export function EventSetupPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const event = useEvent(eventId)
   const categories = useCategories(eventId)
+  const plates = useEventPlates(eventId, categories)
   const setup = useSetup(eventId)
+  const legacy =
+    categories.status === 'ready' &&
+    setup.status === 'ready' &&
+    isLegacyEvent(categories.data, setup.data)
+  const [migration, setMigration] = useState<Error | null>(null)
+  // An event made before photos were separate from categories moves over once, here.
+  useEffect(() => {
+    if (legacy) migrateLegacyEvent(eventId).catch((e: unknown) => setMigration(e as Error))
+  }, [eventId, legacy])
   // Without ?step, open the first unfinished step and stay there: finishing a step
   // shouldn't yank the admin to the next one mid-task.
   const [pinnedStep, setPinnedStep] = useState<SetupStep | null>(null)
@@ -37,10 +49,22 @@ export function EventSetupPage() {
     name: event.status === 'ready' ? (event.data?.name ?? '') : '',
   })
 
-  if (event.status === 'loading' || categories.status === 'loading' || setup.status === 'loading') {
+  if (
+    event.status === 'loading' ||
+    categories.status === 'loading' ||
+    plates.status === 'loading' ||
+    setup.status === 'loading' ||
+    (legacy && !migration)
+  ) {
     return <Spinner layout="screen" label="Loading the event" />
   }
-  if (event.status === 'error' || categories.status === 'error' || setup.status === 'error') {
+  if (
+    event.status === 'error' ||
+    categories.status === 'error' ||
+    plates.status === 'error' ||
+    setup.status === 'error' ||
+    migration
+  ) {
     return (
       <Alert tone="danger" title="Couldn't load this event">
         Check your connection and reload the page.
@@ -58,8 +82,8 @@ export function EventSetupPage() {
   const progress = setupProgress({
     status: event.data.status,
     setup: setup.data,
-    categories: categories.data,
     categoryIds: categories.data.map((c) => c.id),
+    plates: plates.data,
   })
   const openingStep = pinnedStep ?? progress.current ?? 'results'
   if (pinnedStep === null) setPinnedStep(openingStep)
@@ -94,11 +118,20 @@ export function EventSetupPage() {
       {selected === 'bakers' ? (
         <BakersStep eventId={eventId} setup={setup.data} />
       ) : selected === 'categories' ? (
-        <CategoriesStep eventId={eventId} categories={categories.data} />
+        <CategoriesStep eventId={eventId} categories={categories.data} plates={plates.data} />
       ) : selected === 'cookies' ? (
-        <CookiesStep eventId={eventId} categories={categories.data} setup={setup.data} />
+        <CookiesStep
+          eventId={eventId}
+          categories={categories.data}
+          plates={plates.data}
+          setup={setup.data}
+        />
       ) : selected === 'voting' ? (
-        <VotingStep event={event.data} progress={progress} />
+        <VotingStep
+          event={event.data}
+          progress={progress}
+          categoryName={(id) => categories.data.find((c) => c.id === id)?.name ?? 'A category'}
+        />
       ) : (
         <ResultsStep event={event.data} />
       )}

@@ -36,10 +36,7 @@ describe('tallyResults', () => {
       { id: 'sugar', name: 'Sugar', cookieIds: ['s1', 's2', 's3', 's4'] },
       { id: 'choc', name: 'Chocolate', cookieIds: ['c1', 'c2'] },
     ],
-    assignments: {
-      sugar: { s1: 'ann', s2: 'bob', s3: 'cat', s4: 'ann' },
-      choc: { c1: 'bob', c2: 'cat' },
-    },
+    cookieBakers: { s1: 'ann', s2: 'bob', s3: 'cat', s4: 'ann', c1: 'bob', c2: 'cat' },
     bakers: { ann: 'Ann', bob: 'Bob', cat: 'Cat', dan: 'Dan' },
     ballots: [],
   }
@@ -121,7 +118,7 @@ describe('tallyResults', () => {
   it('keeps unassigned cookies in category results without a baker', () => {
     const results = tallyResults({
       ...baseInput,
-      assignments: { sugar: {}, choc: {} },
+      cookieBakers: {},
       ballots: [{ sugar: ['s1'] }],
     })
     expect(results.categories[0]!.standings[0]).toMatchObject({
@@ -200,7 +197,7 @@ describe('bakerCookies', () => {
         { id: 'a', name: 'A', cookieIds: ['a1', 'a2'] },
         { id: 'b', name: 'B', cookieIds: ['b1', 'b2'] },
       ],
-      assignments: { a: { a1: 'ann', a2: 'bob' }, b: { b1: 'bob', b2: 'ann' } },
+      cookieBakers: { a1: 'ann', a2: 'bob', b1: 'bob', b2: 'ann' },
       bakers: { ann: 'Ann', bob: 'Bob' },
       ballots: [
         { a: ['a1', 'a2'], b: ['b2', 'b1'] },

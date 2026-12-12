@@ -1,5 +1,5 @@
 import { devices, expect, test } from '@playwright/test'
-import { expectCategoryNames, nameCategory } from './categories.ts'
+import { addCategory, expectCategoryNames, nameCategory, uploadPhotos } from './categories.ts'
 import { signInAs } from './signIn.ts'
 
 // Owner requirement (2026-10-13): start an event on a phone, carry on from a laptop
@@ -17,38 +17,38 @@ test('two admins on a phone and a laptop set up one event together', async ({
   })
   const laptop = await laptopContext.newPage()
 
-  // Phone: create the event and upload every plate photo at once.
+  // Phone: create the event, add a category and upload every plate photo at once.
   await signInAs(phone, 'admin@example.com')
   await phone.getByRole('link', { name: 'New event' }).click()
   await phone.getByLabel('Event name').fill(`E2E Handoff ${Date.now()}`)
   await phone.getByRole('button', { name: 'Create event' }).click()
   await phone.getByRole('button', { name: /^categories/i }).click()
-  await phone
-    .getByLabel('Upload plate photos')
-    .setInputFiles([
-      '../../fixtures/plates/4-cookies_stars.jpg',
-      '../../fixtures/plates/5-cookies_candy-canes.jpg',
-    ])
-  await expectCategoryNames(phone, ['Plate 1', 'Plate 2'])
+  await addCategory(phone, 'Plates')
 
-  // Laptop: a co-admin opens the same link and names the plates.
+  // Laptop: a co-admin opens the same link and renames the category.
   await signInAs(laptop, 'elf@example.com')
   await laptop.goto(phone.url())
-  await expectCategoryNames(laptop, ['Plate 1', 'Plate 2'])
+  await expectCategoryNames(laptop, ['Plates'])
   await nameCategory(laptop, 0, 'Stars')
-  await expectCategoryNames(phone, ['Stars', 'Plate 2'])
+  await expectCategoryNames(phone, ['Stars'])
 
-  // Both box cookies on the same plate: both are kept, and both screens agree. (Merging
+  await phone.getByRole('button', { name: /^cookies/i }).click()
+  await uploadPhotos(phone, ['4-cookies_stars.jpg', '5-cookies_candy-canes.jpg'])
+
+  // Both box cookies on the same photo: both are kept, and both screens agree. (Merging
   // edits that truly race is unit tested in packages/shared/src/cookies.test.ts.)
   for (const page of [phone, laptop]) {
     await page.getByRole('button', { name: /^cookies/i }).click()
     await page
-      .getByRole('navigation', { name: 'Plates' })
-      .getByRole('button', { name: /^stars/i })
+      .getByRole('navigation', { name: 'Photos' })
+      .getByRole('button', { name: /^photo 1/i })
       .click()
   }
-  const phonePlate = phone.getByRole('group', { name: 'Stars plate' })
-  const laptopPlate = laptop.getByRole('group', { name: 'Stars plate' })
+  // The laptop says the whole photo is Stars; the phone stops asking for categories.
+  await laptop.getByLabel('Whole photo’s category').selectOption({ label: 'Stars' })
+  await expect(phone.getByLabel('Whole photo’s category')).toHaveValue(/.+/)
+  const phonePlate = phone.getByRole('group', { name: 'Photo 1 plate' })
+  const laptopPlate = laptop.getByRole('group', { name: 'Photo 1 plate' })
   await expect(laptopPlate.locator('img')).toHaveJSProperty('complete', true)
   const cookies = /^cookie \d/i
   // Add cookie is the keyboard way in: it shows when focused.
@@ -80,17 +80,18 @@ test('two admins on a phone and a laptop set up one event together', async ({
     .click()
   await laptop.getByRole('button', { name: /^cookies/i }).click()
   await laptop
-    .getByRole('navigation', { name: 'Plates' })
-    .getByRole('button', { name: /^stars/i })
+    .getByRole('navigation', { name: 'Photos' })
+    .getByRole('button', { name: /^photo 1/i })
     .click()
   await expect(laptopPlate.getByRole('button', { name: /^cookie \d, ann$/i })).toBeVisible()
 
-  // The laptop finishes the second plate; the phone opens voting and the laptop follows.
+  // The laptop finishes the second photo; the phone opens voting and the laptop follows.
   await laptop
-    .getByRole('navigation', { name: 'Plates' })
-    .getByRole('button', { name: /^plate 2/i })
+    .getByRole('navigation', { name: 'Photos' })
+    .getByRole('button', { name: /^photo 2/i })
     .click()
-  const laptopPlate2 = laptop.getByRole('group', { name: 'Plate 2 plate' })
+  await laptop.getByLabel('Whole photo’s category').selectOption({ label: 'Stars' })
+  const laptopPlate2 = laptop.getByRole('group', { name: 'Photo 2 plate' })
   await expect(laptopPlate2.locator('img')).toHaveJSProperty('complete', true)
   await laptop.getByRole('button', { name: 'Add cookie' }).focus()
   await laptop.keyboard.press('Enter')

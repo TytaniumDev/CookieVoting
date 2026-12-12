@@ -1,4 +1,3 @@
-import type { PlatePhoto } from '@cookie-voting/shared'
 import {
   closestCenter,
   DndContext,
@@ -19,12 +18,12 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Badge } from '../Badge/Badge.tsx'
-import { PhotoZoom } from '../PhotoZoom/PhotoZoom.tsx'
+import { Button } from '../Button/Button.tsx'
 
 export interface CategoryListItem {
   id: string
   name: string
-  photo: PlatePhoto | null
+  /** Cookies tagged with it, across every photo. */
   cookieCount: number
 }
 
@@ -32,6 +31,8 @@ export interface CategoryListProps {
   categories: readonly CategoryListItem[]
   /** Names from past events, offered while typing a name (PRD §6.3). */
   suggestions?: readonly string[]
+  /** Adds a category with this (trimmed, unused) name at the end. */
+  onAdd: (name: string) => void
   onReorder: (categoryIds: string[]) => void
   onRename: (categoryId: string, name: string) => void
   onDelete: (categoryId: string) => void
@@ -41,6 +42,57 @@ export interface CategoryListProps {
 const SAVE_DELAY_MS = 800
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/** A name field and Add button above the list; Enter adds too, and it clears for the next. */
+function AddCategory({
+  names,
+  suggestionsId,
+  onAdd,
+}: {
+  names: readonly string[]
+  suggestionsId: string | undefined
+  onAdd: (name: string) => void
+}) {
+  const [draft, setDraft] = useState('')
+  const errorId = useId()
+  const trimmed = draft.trim()
+  const duplicate = names.some((name) => sameName(name, trimmed))
+  return (
+    <form
+      className="space-y-1"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (trimmed === '' || duplicate) return
+        onAdd(trimmed)
+        setDraft('')
+      }}
+    >
+      <div className="flex gap-2">
+        <input
+          aria-label="New category"
+          aria-invalid={duplicate || undefined}
+          aria-describedby={duplicate ? errorId : undefined}
+          placeholder="New category, e.g. Sugar cookies"
+          list={suggestionsId}
+          value={draft}
+          maxLength={60}
+          autoComplete="off"
+          enterKeyHint="done"
+          onChange={(e) => setDraft(e.target.value)}
+          className={`min-h-11 min-w-0 flex-1 rounded-control border-2 bg-surface px-3 text-base text-ink placeholder:text-ink-muted ${duplicate ? 'border-danger' : 'border-border-strong'}`}
+        />
+        <Button type="submit" disabled={trimmed === '' || duplicate}>
+          Add
+        </Button>
+      </div>
+      {duplicate && (
+        <p id={errorId} className="text-sm font-bold text-danger">
+          There's already a category with that name.
+        </p>
+      )}
+    </form>
+  )
+}
 
 /**
  * The category's name as a text field that saves itself: after a pause in typing, on
@@ -168,18 +220,8 @@ function CategoryRow({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex flex-col gap-2 rounded-card border border-border bg-surface p-2 shadow-card ${isDragging ? 'relative z-10 shadow-raised' : ''}`}
+      className={`rounded-card border border-border bg-surface p-2 shadow-card ${isDragging ? 'relative z-10 shadow-raised' : ''}`}
     >
-      {category.photo ? (
-        <PhotoZoom photo={category.photo} label={category.name} className="w-full" />
-      ) : (
-        <div
-          className="grid aspect-4/3 w-full place-items-center rounded-control bg-surface-muted text-5xl"
-          aria-hidden="true"
-        >
-          📷
-        </div>
-      )}
       <div className="flex items-center gap-2">
         <button
           ref={setActivatorNodeRef}
@@ -198,12 +240,12 @@ function CategoryRow({
             suggestionsId={suggestionsId}
             onSave={(name) => onRename(category.id, name)}
           />
-          {category.photo ? (
+          {category.cookieCount > 0 ? (
             <p className="px-2 text-sm text-ink-muted">
               {category.cookieCount === 1 ? '1 cookie' : `${category.cookieCount} cookies`}
             </p>
           ) : (
-            <Badge tone="warning">Needs a photo</Badge>
+            <Badge tone="warning">No cookies yet</Badge>
           )}
         </div>
         <button
@@ -220,13 +262,14 @@ function CategoryRow({
 }
 
 /**
- * The event's categories in display order, as photo cards: one column on phones, more
- * where the list has room. Drag the handle (or focus it and use the arrow keys) to reorder;
+ * The event's categories in display order, under a field to add one: one column of rows
+ * on phones, more where the list has room. Drag the handle (or focus it and use the arrow keys) to reorder;
  * only the handle starts a drag, so the list still scrolls on phones.
  */
 export function CategoryList({
   categories,
   suggestions = [],
+  onAdd,
   onReorder,
   onRename,
   onDelete,
@@ -267,7 +310,12 @@ export function CategoryList({
       accessibility={{ announcements }}
     >
       <SortableContext items={ids} strategy={rectSortingStrategy}>
-        <div className="@container">
+        <AddCategory
+          names={categories.map((c) => c.name)}
+          suggestionsId={suggestions.length > 0 ? suggestionsId : undefined}
+          onAdd={onAdd}
+        />
+        <div className="mt-3 @container">
           <ol
             aria-label="Categories"
             className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @3xl:grid-cols-3"

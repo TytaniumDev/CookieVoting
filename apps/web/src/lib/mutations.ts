@@ -1,4 +1,6 @@
 import {
+  isLegacyEvent,
+  legacyMigration,
   mergeCookieEdits,
   paths,
   removeBakerFromSetup,
@@ -10,6 +12,7 @@ import {
   type Cookie,
   type EventDoc,
   type EventStatus,
+  type PlateDoc,
   type PlatePhoto,
   type SetupDoc,
 } from '@cookie-voting/shared'
@@ -19,6 +22,7 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  getDocs,
   runTransaction,
   serverTimestamp,
   setDoc,
@@ -26,6 +30,7 @@ import {
   writeBatch,
   type FieldValue,
 } from 'firebase/firestore'
+import type { Plate } from './data.ts'
 import { db } from './firebase.ts'
 import { deletePlatePhoto } from './storage.ts'
 
@@ -71,7 +76,7 @@ export async function createEvent(name: string): Promise<string> {
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   }
-  const setup: SetupDoc = { bakerIds: [], assignments: {} }
+  const setup: SetupDoc = { bakerIds: [], cookieBakers: {} }
   const batch = writeBatch(db)
   batch.set(eventRef, event)
   batch.set(doc(db, paths.setup(eventRef.id)), setup)
@@ -112,15 +117,10 @@ export async function removeBakerFromEvent(eventId: string, bakerId: string): Pr
   })
 }
 
-/** Adds a category at the end of the list, optionally with its plate photo; returns its id. */
-export async function addCategory(
-  eventId: string,
-  name: string,
-  order: number,
-  photo: PlatePhoto,
-): Promise<string> {
+/** Adds a category (just a name) at the end of the list; returns its id. */
+export async function addCategory(eventId: string, name: string, order: number): Promise<string> {
   const categoryRef = doc(collection(db, paths.categories(eventId)))
-  const category: CategoryDoc = { name: name.trim(), order, photo, cookies: [] }
+  const category: CategoryDoc = { name: name.trim(), order }
   const batch = writeBatch(db)
   batch.set(categoryRef, category)
   batch.update(doc(db, paths.event(eventId)), { updatedAt: serverTimestamp() })
@@ -144,58 +144,171 @@ export async function reorderCategories(eventId: string, categoryIds: string[]):
 }
 
 /**
- * Deletes a category, its baker assignments and its plate photo. Allowed even after
- * votes exist (owner decision Q2); those picks simply stop counting.
+ * Deletes a category. Its cookies stay on their photos without a category, and a photo
+ * that was all this category becomes mixed. Allowed even after votes exist (owner
+ * decision Q2); those picks simply stop counting.
  */
 export async function deleteCategory(
   eventId: string,
   categoryId: string,
-  photo: PlatePhoto | null,
+  plates: readonly Plate[],
 ): Promise<void> {
   const batch = writeBatch(db)
   batch.delete(doc(db, paths.category(eventId, categoryId)))
-  batch.update(doc(db, paths.setup(eventId)), { [`assignments.${categoryId}`]: deleteField() })
+  for (const plate of plates) {
+    const tagged: [string, FieldValue | null][] = Object.entries(plate.cookieCategories ?? {})
+      .filter(([, id]) => id === categoryId)
+      .map(([cookieId]) => [`cookieCategories.${cookieId}`, deleteField()])
+    if (plate.categoryId === categoryId) tagged.push(['categoryId', null])
+    if (tagged.length > 0) {
+      batch.update(doc(db, paths.plate(eventId, plate.id)), Object.fromEntries(tagged))
+    }
+  }
   await batch.commit()
-  if (photo) await deletePlatePhoto(photo)
+}
+
+/** Adds an uploaded plate photo after the others; returns its id. */
+export async function addPlate(eventId: string, order: number, photo: PlatePhoto): Promise<string> {
+  const plateRef = doc(collection(db, paths.plates(eventId)))
+  const plate: PlateDoc = { order, photo, cookies: [], cookieCategories: {}, categoryId: null }
+  const batch = writeBatch(db)
+  batch.set(plateRef, plate)
+  batch.update(doc(db, paths.event(eventId)), { updatedAt: serverTimestamp() })
+  await batch.commit()
+  return plateRef.id
+}
+
+/** Deletes a plate photo with its cookies and their bakers. */
+export async function deletePlate(eventId: string, plate: Plate): Promise<void> {
+  const batch = writeBatch(db)
+  batch.delete(doc(db, paths.plate(eventId, plate.id)))
+  batch.update(doc(db, paths.setup(eventId)), {
+    [`plateBakers.${plate.id}`]: deleteField(),
+    ...Object.fromEntries(plate.cookies.map((c) => [`cookieBakers.${c.id}`, deleteField()])),
+  })
+  await batch.commit()
+  await deletePlatePhoto(plate.photo)
 }
 
 /**
  * Saves one plate-editor change (`base` → `next`). It's replayed onto the plate as
  * stored now, so another device's edits made meanwhile survive. Cookies the change
- * removed also lose their baker assignment.
+ * removed also lose their baker and category.
  */
 export async function saveCookies(
   eventId: string,
-  categoryId: string,
+  plateId: string,
   base: readonly Cookie[],
   next: readonly Cookie[],
 ): Promise<void> {
-  const categoryRef = doc(db, paths.category(eventId, categoryId))
+  const plateRef = doc(db, paths.plate(eventId, plateId))
   const removedIds = removedCookieIds(base, next)
   await runTransaction(db, async (tx) => {
-    const category = (await tx.get(categoryRef)).data() as CategoryDoc | undefined
-    if (!category) return
-    tx.update(categoryRef, { cookies: mergeCookieEdits(base, next, category.cookies) })
+    const plate = (await tx.get(plateRef)).data() as PlateDoc | undefined
+    if (!plate) return
+    tx.update(plateRef, {
+      cookies: mergeCookieEdits(base, next, plate.cookies),
+      ...Object.fromEntries(removedIds.map((id) => [`cookieCategories.${id}`, deleteField()])),
+    })
     if (removedIds.length > 0) {
       tx.update(
         doc(db, paths.setup(eventId)),
-        Object.fromEntries(
-          removedIds.map((id) => [`assignments.${categoryId}.${id}`, deleteField()]),
-        ),
+        Object.fromEntries(removedIds.map((id) => [`cookieBakers.${id}`, deleteField()])),
       )
     }
   })
 }
 
 /** Assigns a cookie to a baker on the event's roster. */
-export async function assignBaker(
+export async function assignBaker(eventId: string, cookieId: string, bakerId: string) {
+  await updateDoc(doc(db, paths.setup(eventId)), { [`cookieBakers.${cookieId}`]: bakerId })
+}
+
+/** Puts a cookie in a category. */
+export async function assignCategory(
   eventId: string,
-  categoryId: string,
+  plateId: string,
   cookieId: string,
-  bakerId: string,
+  categoryId: string,
+): Promise<void> {
+  await updateDoc(doc(db, paths.plate(eventId, plateId)), {
+    [`cookieCategories.${cookieId}`]: categoryId,
+  })
+}
+
+/**
+ * Marks a photo as one category's plate (or mixed, with null). Setting a category puts
+ * every cookie already on it in that category too.
+ */
+export async function setPlateCategory(
+  eventId: string,
+  plate: Plate,
+  categoryId: string | null,
+): Promise<void> {
+  await updateDoc(doc(db, paths.plate(eventId, plate.id)), {
+    categoryId,
+    ...(categoryId !== null &&
+      Object.fromEntries(plate.cookies.map((c) => [`cookieCategories.${c.id}`, categoryId]))),
+  })
+}
+
+/**
+ * Marks a photo as one baker's plate (or mixed, with null). Setting a baker gives them
+ * every cookie already on it too.
+ */
+export async function setPlateBaker(
+  eventId: string,
+  plate: Plate,
+  bakerId: string | null,
 ): Promise<void> {
   await updateDoc(doc(db, paths.setup(eventId)), {
-    [`assignments.${categoryId}.${cookieId}`]: bakerId,
+    [`plateBakers.${plate.id}`]: bakerId ?? deleteField(),
+    ...(bakerId !== null &&
+      Object.fromEntries(plate.cookies.map((c) => [`cookieBakers.${c.id}`, bakerId]))),
+  })
+}
+
+/**
+ * Moves an event made before plates were separate from categories to the current shape
+ * (`legacyMigration`): category photos become plates and assignments by category become
+ * `cookieBakers`. Cookie ids stay, so ballots and results still match. Runs once, when an
+ * admin opens the event's setup; doing it twice changes nothing.
+ */
+export async function migrateLegacyEvent(eventId: string): Promise<void> {
+  const [categoryIds, plateIds] = await Promise.all([
+    getDocs(collection(db, paths.categories(eventId))).then((s) => s.docs.map((d) => d.id)),
+    getDocs(collection(db, paths.plates(eventId))).then((s) => s.docs.map((d) => d.id)),
+  ])
+  const setupRef = doc(db, paths.setup(eventId))
+  await runTransaction(db, async (tx) => {
+    const read = async <T>(path: string) => {
+      const snapshot = await tx.get(doc(db, path))
+      return snapshot.exists() ? [{ ...(snapshot.data() as T), id: snapshot.id }] : []
+    }
+    const categories = (
+      await Promise.all(categoryIds.map((id) => read<CategoryDoc>(paths.category(eventId, id))))
+    ).flat()
+    const plates = (
+      await Promise.all(plateIds.map((id) => read<PlateDoc>(paths.plate(eventId, id))))
+    ).flat()
+    const setup = (await tx.get(setupRef)).data() as SetupDoc | undefined
+    if (!isLegacyEvent(categories, setup)) return
+
+    const migration = legacyMigration(categories, setup, plates)
+    for (const { id, ...plate } of migration.plates) {
+      tx.set(doc(db, paths.plate(eventId, id)), { ...plate, categoryId: null })
+    }
+    for (const id of migration.categoryIds) {
+      tx.update(doc(db, paths.category(eventId, id)), {
+        photo: deleteField(),
+        cookies: deleteField(),
+      })
+    }
+    tx.set(
+      setupRef,
+      { cookieBakers: migration.cookieBakers, assignments: deleteField() },
+      { merge: true },
+    )
   })
 }
 

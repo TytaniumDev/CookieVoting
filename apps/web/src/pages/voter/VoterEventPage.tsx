@@ -1,4 +1,4 @@
-import { stableShuffle, type BallotRankings } from '@cookie-voting/shared'
+import { cookiesByCategory, stableShuffle, type BallotRankings } from '@cookie-voting/shared'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { Alert } from '../../components/Alert/Alert.tsx'
@@ -6,7 +6,7 @@ import { Card } from '../../components/Card/Card.tsx'
 import { PageLoading } from '../../components/PageLoading/PageLoading.tsx'
 import { useVoter } from '../../lib/auth.ts'
 import { loadBallotDraft } from '../../lib/ballotDraft.ts'
-import { useBallot, useCategories, useEvent } from '../../lib/data.ts'
+import { useBallot, useCategories, useEvent, useEventPlates } from '../../lib/data.ts'
 import { BallotFlow, type VotableCategory } from './BallotFlow.tsx'
 import { cameFromResults } from './fromResults.ts'
 import { useLeaveBallotScreens } from './useLeaveBallotScreens.ts'
@@ -27,6 +27,7 @@ export function VoterEventPage() {
   const uid = voter.status === 'ready' ? voter.data.uid : null
   const ballot = useBallot(eventId, uid)
   const categories = useCategories(eventId)
+  const plates = useEventPlates(eventId, categories)
   // Set when this visit sends a ballot after results opened, so that late voter sees
   // their picks before the results. Earlier voters still move on to the results by themselves.
   const [votedLate, setVotedLate] = useState(false)
@@ -37,7 +38,7 @@ export function VoterEventPage() {
     ballot.status === 'ready' && (ballot.data !== null || sent !== null),
   )
 
-  if (event.status === 'error' || voter.status === 'error' || categories.status === 'error') {
+  if (event.status === 'error' || voter.status === 'error' || plates.status === 'error') {
     return (
       <Alert tone="danger" title="Something went wrong">
         We couldn't load this event. Check your connection and try again.
@@ -51,7 +52,12 @@ export function VoterEventPage() {
       </Alert>
     )
   }
-  if (event.status !== 'ready' || categories.status !== 'ready' || ballot.status !== 'ready') {
+  if (
+    event.status !== 'ready' ||
+    categories.status !== 'ready' ||
+    plates.status !== 'ready' ||
+    ballot.status !== 'ready'
+  ) {
     // A ballot read can fail only if signing in failed; treat it as still loading.
     return <PageLoading label="Loading the event" />
   }
@@ -59,9 +65,16 @@ export function VoterEventPage() {
   // Each voter sees the cookies in their own order, so no cookie gains from going first.
   // It's the same order every visit (seeded by the voter's id), so cookies don't move
   // on reload or when changing a category from the waiting room.
-  const votable = categories.data
-    .filter((c): c is VotableCategory => c.photo !== null && c.cookies.length > 0)
-    .map((c) => ({ ...c, cookies: stableShuffle(c.cookies, `${uid}:${c.id}`, (k) => k.id) }))
+  // A category's cookies can come from several photos; one with none isn't voted in.
+  const byCategory = cookiesByCategory(
+    plates.data,
+    categories.data.map((c) => c.id),
+  )
+  const votable: VotableCategory[] = categories.data.flatMap(({ id, name }) => {
+    const cookies = byCategory.get(id) ?? []
+    if (cookies.length === 0) return []
+    return [{ id, name, cookies: stableShuffle(cookies, `${uid}:${id}`, (k) => k.id) }]
+  })
 
   const saved = ballot.data ?? (sent && { rankings: sent })
   // Once voting has closed for good, the link is the results, voted or not (owner, 2026-12-11).

@@ -3,21 +3,21 @@ import { expect, fn, userEvent } from 'storybook/test'
 import { PicksSummary } from './PicksSummary.tsx'
 
 const plate = (file: string) => ({ url: `/plates/${file}`, width: 2048, height: 1536 })
-const grid = (prefix: string, n: number) =>
+const grid = (prefix: string, n: number, file: string) =>
   Array.from({ length: n }, (_, i) => ({
     id: `${prefix}${i + 1}`,
     box: { x: (i % 2) * 0.5 + 0.05, y: Math.floor(i / 2) * 0.33 + 0.05, width: 0.4, height: 0.28 },
+    photo: plate(file),
   }))
 
 const categories = [
-  { id: 'stars', name: 'Stars', photo: plate('4-cookies_stars.jpg'), cookies: grid('s', 4) },
+  { id: 'stars', name: 'Stars', cookies: grid('s', 4, '4-cookies_stars.jpg') },
   {
     id: 'canes',
     name: 'Candy Canes',
-    photo: plate('5-cookies_candy-canes.jpg'),
-    cookies: grid('c', 5),
+    cookies: grid('c', 5, '5-cookies_candy-canes.jpg'),
   },
-  { id: 'trees', name: 'Trees', photo: plate('6-cookies_trees.jpg'), cookies: grid('t', 6) },
+  { id: 'trees', name: 'Trees', cookies: grid('t', 6, '6-cookies_trees.jpg') },
 ]
 
 const meta = {

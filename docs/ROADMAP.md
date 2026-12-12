@@ -200,6 +200,15 @@ with photos and a way to change a category.
 
 ---
 
+## Phase 18 — Photos separate from categories ✅
+
+- [x] Photos are `events/{id}/plates` docs; categories are names only (Categories step)
+- [x] Each cookie gets a category (`cookieCategories`) and a baker (`cookieBakers`)
+- [x] "Whole photo is" category and baker, or Mixed (`WholePhoto`); chip rows only for what's mixed (`TagChips`, `plateTagging`)
+- [x] Upload moves to the Cookies step (+ Add photos); photos are "Photo N"
+- [x] Old events read as before and migrate when an admin opens their setup
+- [x] Ballots, results and the results function read cookies by category across photos
+
 ## Owner actions
 
 Things only the repo owner can do, in the existing `cookie-voting` project.
@@ -940,3 +949,19 @@ Adding admins needs no owner step: see SETUP.md §9.
   padding when they scroll. `AppLayout` clips sideways overflow (100vw counts a scrollbar).
 - `Ornaments` `bleed` prop: garland drawn `100vw - 3rem` wide, faded ends; `layoutOrnaments`
   takes the garland's width so strings still start on its curve (unit test added).
+
+### Session — 2026-12-12 (photos separate from categories)
+
+- Owner asked to separate category creation from photo upload: a photo may be one baker's
+  plate, and each cookie gets its category the same easy way it gets its baker. From the
+  "Category Tagging Mocks" canvas they picked **B: say what the whole photo is**, and
+  confirmed one category per cookie and migrating old events.
+- Data: new public `plates` collection (`photo`, `cookies`, `cookieCategories`,
+  `categoryId`), flat `cookieBakers` / `plateBakers` on `private/setup`; legacy category
+  photos and `assignments` are read as before and moved over by `migrateLegacyEvent`.
+  New `onPlateWritten` trigger recomputes results.
+- UI: `BakerMenu` → `CookieMenu`, `BakerChips` → `TagChips`, new `WholePhoto`; voter
+  components take each cookie's own photo (`PhotoCookie`).
+- Tests: `plates.ts`, `plateTagging`, rules for plates, recompute when a cookie changes
+  category, E2E for a baker's photo asking each cookie's category.
+- Notes: category chips use pine; the mock's per-category colours were dropped (no tokens).

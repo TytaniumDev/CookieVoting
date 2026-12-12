@@ -43,8 +43,8 @@ export interface TallyCategory {
 export interface TallyInput {
   /** Categories in display order. */
   categories: readonly TallyCategory[]
-  /** categoryId -> cookieId -> bakerId. Unassigned cookies are simply absent. */
-  assignments: Readonly<Record<string, Readonly<Record<string, string>>>>
+  /** cookieId -> bakerId. Unassigned cookies are simply absent. */
+  cookieBakers: Readonly<Record<string, string>>
   /** Every baker on the event roster: bakerId -> display name. */
   bakers: Readonly<Record<string, string>>
   ballots: readonly BallotRankings[]

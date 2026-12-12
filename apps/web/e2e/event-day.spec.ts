@@ -1,7 +1,7 @@
 import { stableShuffle } from '@cookie-voting/shared'
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test'
 import { voteEverywhere, voterUid } from './ballot.ts'
-import { addCategory } from './categories.ts'
+import { addCategory, setWholePhotoCategory, uploadPhotos } from './categories.ts'
 import { expectedResults, readEvent, type StoredEvent } from './emulatorData.ts'
 import { bakerRows, cookieRows, expectPoints, openAllResults } from './resultsPage.ts'
 import { signInAs } from './signIn.ts'
@@ -14,7 +14,7 @@ import { signInAs } from './signIn.ts'
 
 const BAKERS = ['Ann', 'Bob', 'Carmen']
 const CATEGORIES = [
-  // Plate photo, the cookies to tap (as fractions of the photo), and the category's name.
+  // The category's name, its plate photo and the cookies to tap (as fractions of it).
   {
     name: 'Stars',
     photo: '4-cookies_stars.jpg',
@@ -46,6 +46,7 @@ async function newVoter(browser: Browser, testInfo: TestInfo): Promise<Page> {
 
 async function tapOn(page: Page, plateName: string, [x, y]: readonly [number, number]) {
   const plate = page.getByRole('group', { name: `${plateName} plate` })
+  await expect(plate).toBeVisible()
   await expect(plate.locator('img')).toHaveJSProperty('complete', true)
   await plate.scrollIntoViewIfNeeded()
   const box = (await plate.boundingBox())!
@@ -68,25 +69,33 @@ async function setUpEvent(admin: Page, eventName: string): Promise<string> {
   }
 
   await admin.getByRole('button', { name: /^categories/i }).click()
-  for (const { name, photo } of CATEGORIES) await addCategory(admin, name, photo)
+  for (const { name } of CATEGORIES) await addCategory(admin, name)
 
-  // Each plate: tapping a cookie boxes it and tags it with the highlighted baker.
+  // Every plate photo goes up at once. Each is one category's plate: say which, then
+  // tapping a cookie boxes it and tags it with the highlighted baker.
   await admin.getByRole('button', { name: /^cookies/i }).click()
+  await uploadPhotos(
+    admin,
+    CATEGORIES.map((c) => c.photo),
+  )
   for (const [plateIndex, { name, taps }] of CATEGORIES.entries()) {
-    const plate = admin.getByRole('group', { name: `${name} plate` })
+    const photo = `Photo ${plateIndex + 1}`
+    await admin
+      .getByRole('navigation', { name: 'Photos' })
+      .getByRole('button', { name: new RegExp(`^${photo}`) })
+      .click()
+    await setWholePhotoCategory(admin, name)
+    const plate = admin.getByRole('group', { name: `${photo} plate` })
     for (const [i, tap] of taps.entries()) {
       await expect(admin.getByText(`Tap ${BAKERS[i]}’s cookie`)).toBeVisible()
-      await tapOn(admin, name, tap)
+      await tapOn(admin, photo, tap)
       await expect(
         plate.getByRole('button', { name: `Cookie ${i + 1}, ${BAKERS[i]}` }),
       ).toBeVisible({ timeout: 15_000 })
     }
-    await expect(admin.getByText(/everyone has a cookie on this plate/i)).toBeVisible()
-    const next = CATEGORIES[plateIndex + 1]
-    await admin
-      .getByRole('button', { name: next ? `Next plate: ${next.name} →` : 'Next: Voting →' })
-      .click()
+    await expect(admin.getByText(/everyone has a cookie on this photo/i)).toBeVisible()
   }
+  await admin.getByRole('button', { name: 'Next: Voting →' }).click()
 
   await admin.getByRole('button', { name: 'Open voting' }).click()
   await expect(admin.getByRole('heading', { name: 'Voting is open' })).toBeVisible()
@@ -213,10 +222,10 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   // one plate mid-event, and the results follow straight away.
   await admin.getByRole('button', { name: /^cookies/i }).click()
   await admin
-    .getByRole('navigation', { name: 'Plates' })
-    .getByRole('button', { name: /^sugar trio/i })
+    .getByRole('navigation', { name: 'Photos' })
+    .getByRole('button', { name: /^photo 2/i })
     .click()
-  const trio = admin.getByRole('group', { name: 'Sugar Trio plate' })
+  const trio = admin.getByRole('group', { name: 'Photo 2 plate' })
   await trio.getByRole('button', { name: 'Cookie 1, Ann' }).click()
   await admin
     .getByRole('dialog', { name: 'Who baked cookie 1?' })
@@ -230,8 +239,8 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   await expect(trio.getByRole('button', { name: 'Cookie 1, Bob' })).toBeVisible()
   await expect(trio.getByRole('button', { name: 'Cookie 2, Ann' })).toBeVisible()
   await expect
-    .poll(async () => (await readEvent(eventId)).assignments)
-    .not.toEqual(stored.assignments)
+    .poll(async () => (await readEvent(eventId)).cookieBakers)
+    .not.toEqual(stored.cookieBakers)
   await late.reload()
   await expectResultsMatch(late, eventId, 4)
   await admin.getByRole('button', { name: /^results/i }).click()

@@ -1,12 +1,11 @@
-import { rankOf, type CategoryPlaces, type Cookie, type PlatePhoto } from '@cookie-voting/shared'
+import { rankOf, type CategoryPlaces } from '@cookie-voting/shared'
 import { useEffect, useRef } from 'react'
-import { CookieImage } from '../CookieImage/CookieImage.tsx'
+import { CookieImage, type PhotoCookie } from '../CookieImage/CookieImage.tsx'
 import { RankBadge, type Rank } from '../RankBadge/RankBadge.tsx'
 
 export interface CookieCarouselProps {
-  photo: Pick<PlatePhoto, 'url' | 'width' | 'height'>
   /** In display order. Screen readers number them 1…n; no number is shown. */
-  cookies: readonly Cookie[]
+  cookies: readonly PhotoCookie[]
   places: CategoryPlaces
   /** Index of the cookie on screen. */
   current: number
@@ -48,7 +47,6 @@ function Chevron({ direction }: { direction: 'left' | 'right' }) {
  * never clipped.
  */
 export function CookieCarousel({
-  photo,
   cookies,
   places,
   current,
@@ -113,7 +111,8 @@ export function CookieCarousel({
         {cookies.map((cookie, index) => {
           const number = index + 1
           const rank = rankOf(places, cookie.id) as Rank | null
-          const aspect = (cookie.box.width * photo.width) / (cookie.box.height * photo.height)
+          const aspect =
+            (cookie.box.width * cookie.photo.width) / (cookie.box.height * cookie.photo.height)
           return (
             <div
               key={cookie.id}
@@ -125,7 +124,7 @@ export function CookieCarousel({
               <div className="relative grid grid-rows-[minmax(0,1fr)] rounded-card bg-surface p-2 shadow-raised ring-4 ring-accent">
                 <div className="grid place-items-center overflow-hidden rounded-control bg-[radial-gradient(circle_at_50%_45%,var(--color-surface)_45%,var(--color-surface-muted))] [container-type:size]">
                   <CookieImage
-                    photo={photo}
+                    photo={cookie.photo}
                     box={cookie.box}
                     alt={`Cookie ${number}`}
                     // As big as fits: the full width, or the full height for tall cookies.

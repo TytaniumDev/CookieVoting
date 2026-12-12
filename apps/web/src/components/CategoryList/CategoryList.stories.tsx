@@ -3,12 +3,10 @@ import { useState } from 'react'
 import { expect, fn, userEvent, waitFor } from 'storybook/test'
 import { CategoryList, type CategoryListItem } from './CategoryList.tsx'
 
-const plate = (file: string) => ({ path: file, url: `/plates/${file}`, width: 2048, height: 1536 })
-
 const categories: CategoryListItem[] = [
-  { id: 'a', name: 'Gingerbread People', photo: plate('4-cookies_people.jpg'), cookieCount: 4 },
-  { id: 'b', name: 'Stars', photo: plate('4-cookies_stars.jpg'), cookieCount: 0 },
-  { id: 'c', name: 'Candy Canes', photo: null, cookieCount: 0 },
+  { id: 'a', name: 'Gingerbread People', cookieCount: 4 },
+  { id: 'b', name: 'Stars', cookieCount: 1 },
+  { id: 'c', name: 'Candy Canes', cookieCount: 0 },
 ]
 
 const names = (fields: HTMLElement[]) => fields.map((f) => (f as HTMLInputElement).value)
@@ -18,6 +16,7 @@ function Reorderable() {
   return (
     <CategoryList
       categories={items}
+      onAdd={() => {}}
       onReorder={(ids) => setItems(ids.map((id) => items.find((c) => c.id === id)!))}
       onRename={(id, name) => setItems(items.map((c) => (c.id === id ? { ...c, name } : c)))}
       onDelete={() => {}}
@@ -28,7 +27,7 @@ function Reorderable() {
 const meta = {
   component: CategoryList,
   parameters: { layout: 'padded' },
-  args: { categories, onReorder: fn(), onRename: fn(), onDelete: fn() },
+  args: { categories, onAdd: fn(), onReorder: fn(), onRename: fn(), onDelete: fn() },
   decorators: [
     // Phone width unless a story asks for the full width.
     (Story, { parameters }) => (
@@ -44,30 +43,40 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Needs a photo')).toBeVisible()
+    await expect(canvas.getByText('No cookies yet')).toBeVisible()
     await expect(canvas.getByText('4 cookies')).toBeVisible()
+    await expect(canvas.getByText('1 cookie')).toBeVisible()
   },
 }
 
-/** Freshly uploaded plates, waiting for names; past names are offered as you type. */
-export const NewPlates: Story = {
-  args: {
-    categories: [
-      { id: 'a', name: 'Plate 1', photo: plate('4-cookies_stars.jpg'), cookieCount: 0 },
-      { id: 'b', name: 'Plate 2', photo: plate('4-cookies_people.jpg'), cookieCount: 0 },
-    ],
-    suggestions: ['Stars', 'Gingerbread People', 'Candy Canes'],
+/** A new event: add the first category; past names are offered as you type. */
+export const Empty: Story = {
+  args: { categories: [], suggestions: ['Stars', 'Gingerbread People', 'Candy Canes'] },
+  play: async ({ args, canvas }) => {
+    const field = canvas.getByLabelText('New category')
+    await expect(canvas.getByRole('button', { name: 'Add' })).toBeDisabled()
+    await userEvent.type(field, '  Sugar cookies {Enter}')
+    await expect(args.onAdd).toHaveBeenCalledWith('Sugar cookies')
+    await expect(field).toHaveValue('')
   },
 }
 
-/** A laptop-width screen fits three cards across. */
+/** A name another category has can't be added. */
+export const AddDuplicate: Story = {
+  play: async ({ args, canvas }) => {
+    await userEvent.type(canvas.getByLabelText('New category'), 'stars')
+    await expect(canvas.getByText("There's already a category with that name.")).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Add' })).toBeDisabled()
+    await userEvent.keyboard('{Enter}')
+    await expect(args.onAdd).not.toHaveBeenCalled()
+  },
+}
+
+/** A laptop-width screen fits two or three rows across. */
 export const Wide: Story = {
   parameters: { wide: true },
   args: {
-    categories: [
-      ...categories,
-      { id: 'd', name: 'Stockings', photo: plate('5-cookies_stockings.jpg'), cookieCount: 5 },
-    ],
+    categories: [...categories, { id: 'd', name: 'Stockings', cookieCount: 5 }],
   },
 }
 

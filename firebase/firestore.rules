@@ -74,6 +74,12 @@ service cloud.firestore {
         allow write: if isAdmin();
       }
 
+      // Plate photos and their cookies (which category each is in): what voters see.
+      match /plates/{plateId} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+
       match /private/{docId} {
         allow read, write: if isAdmin();
       }
