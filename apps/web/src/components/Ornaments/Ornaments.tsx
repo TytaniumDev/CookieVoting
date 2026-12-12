@@ -28,6 +28,12 @@ export interface OrnamentsProps {
   onSelect?: (id: string) => void
   /** What tapping an ornament does, for screen readers. */
   selectHint?: string
+  /**
+   * On wider screens, run the garland out to 24 px from the screen's edges, fading away,
+   * instead of stopping at the area's edges. Only for an area centred on the screen, in
+   * something that doesn't clip it (e.g. a full-width `SlideShow`).
+   */
+  bleed?: boolean
   className?: string
 }
 
@@ -47,7 +53,7 @@ const coverStyle: CSSProperties = {
 const DROP_DELAY = [0.3, 0, 0.15]
 
 /** Keeps the size of an element in state. */
-function useSize<T extends HTMLElement>() {
+function useSize<T extends Element>() {
   const ref = useRef<T>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   useLayoutEffect(() => {
@@ -74,21 +80,31 @@ export function Ornaments({
   animate = false,
   onSelect,
   selectHint = 'See its votes',
+  bleed = false,
   className = '',
 }: OrnamentsProps) {
   const [ref, { width, height }] = useSize<HTMLDivElement>()
-  const layout = layoutOrnaments(width, height, items.length, {
-    first: items[0]?.tied,
-    sides: items.slice(1).some((item) => item.tied),
-  })
+  const [garlandRef, garland] = useSize<SVGSVGElement>()
+  const layout = layoutOrnaments(
+    width,
+    height,
+    items.length,
+    { first: items[0]?.tied, sides: items.slice(1).some((item) => item.tied) },
+    garland.width,
+  )
 
   return (
     <div ref={ref} className={`relative ${reveal.dropped ? '' : 'invisible'} ${className}`}>
       <svg
+        ref={garlandRef}
         aria-hidden="true"
         viewBox="0 0 400 60"
         preserveAspectRatio="none"
-        className="absolute inset-x-0 top-0 w-full overflow-visible"
+        className={`absolute inset-x-0 top-0 w-full overflow-visible ${
+          bleed
+            ? 'sm:left-[calc(50%-50vw+1.5rem)] sm:w-[calc(100vw-3rem)] sm:[mask-image:linear-gradient(to_right,transparent,black_4rem,black_calc(100%-4rem),transparent)]'
+            : ''
+        }`}
         style={{ height: layout.garlandHeight }}
       >
         <path
