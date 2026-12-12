@@ -7,7 +7,12 @@ const nameFields = (page: Page) =>
 export async function expectCategoryNames(page: Page, names: string[]) {
   await expect
     .poll(
-      async () => Promise.all((await nameFields(page).all()).map((field) => field.inputValue())),
+      // One read of every field: reading them one by one waits forever on a field that a
+      // delete removes between the count and the read.
+      () =>
+        nameFields(page).evaluateAll((fields) =>
+          fields.map((f) => (f as unknown as { value: string }).value),
+        ),
       { timeout: 30_000 },
     )
     .toEqual(names)
