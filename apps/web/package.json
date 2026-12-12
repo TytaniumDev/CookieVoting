@@ -26,6 +26,7 @@
     "@mediapipe/tasks-vision": "^1.0.1",
     "@sentry/react": "^11.6.0",
     "firebase": "^13.0.0",
+    "heic-to": "^1.6.7",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

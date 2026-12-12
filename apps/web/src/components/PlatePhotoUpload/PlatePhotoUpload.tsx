@@ -18,7 +18,7 @@ function FileInput({ label, onFiles }: { label: string } & Pick<PlatePhotoUpload
     <input
       type="file"
       aria-label={label}
-      accept="image/jpeg,image/png"
+      accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"
       multiple
       className="sr-only"
       onChange={(e) => {
