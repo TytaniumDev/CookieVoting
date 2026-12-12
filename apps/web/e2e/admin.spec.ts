@@ -170,6 +170,21 @@ async function dragBy(page: Page, target: Locator, dx: number, dy: number) {
   await page.mouse.up()
 }
 
+test('an admin uploads an iPhone HEIC photo', async ({ page }, testInfo) => {
+  // Chromium can't open HEIC itself, so this goes through the libheif fallback.
+  await signInAs(page, 'admin@example.com')
+  await page.getByRole('link', { name: 'New event' }).click()
+  await page.getByLabel('Event name').fill(`E2E HEIC ${testInfo.project.name} ${Date.now()}`)
+  await page.getByRole('button', { name: 'Create event' }).click()
+  await page.getByRole('button', { name: /^cookies/i }).click()
+  await uploadPhotos(page, ['4-cookies_stars.heic'])
+  const photo = page.getByRole('group', { name: 'Photo 1 plate' }).locator('img')
+  await expect(photo).toHaveJSProperty('complete', true)
+  // Stored as an 800 × 600 JPEG, the same shape as the original.
+  await expect(photo).toHaveJSProperty('naturalWidth', 800)
+  await expect(photo).toHaveJSProperty('naturalHeight', 600)
+})
+
 test('an admin boxes the cookies on a plate', async ({ page }, testInfo) => {
   const eventName = `E2E Cookies ${testInfo.project.name} ${Date.now()}`
   await signInAs(page, 'admin@example.com')

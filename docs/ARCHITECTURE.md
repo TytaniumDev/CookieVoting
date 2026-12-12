@@ -498,10 +498,14 @@ Categories are added by name on the Categories step, separately from photos (own
 
 Each photo:
 
-1. `<input type="file" accept="image/jpeg,image/png">` opens the camera or
-   gallery (phones convert HEIC to JPEG for this filter).
+1. `<input type="file" accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif">`
+   opens the camera or gallery. HEIC is accepted so iPhone photos copied to a laptop
+   (AirDrop, Photos export) can be picked there too (owner ask, 2026-12-12).
 2. Decode with `createImageBitmap(file, { imageOrientation: 'from-image' })` so
-   EXIF rotation is applied.
+   EXIF rotation is applied. Safari decodes HEIC itself; where the browser can't
+   (Chrome, Edge, Firefox) and the file's `ftyp` box says HEIF, `lib/heic.ts`
+   lazy-imports `heic-to` (libheif in WebAssembly, LGPL, ~3 MB, its own chunk loaded
+   only for a HEIC photo) and decodes it in a worker. Output is always JPEG.
 3. Downscale to a 2048 px long edge, encode JPEG at quality 0.85 (~300–600 KB).
 4. Upload to `events/{eventId}/plates/{uuid}.jpg` with
    `Cache-Control: public, max-age=31536000, immutable`. Store `{path, url,

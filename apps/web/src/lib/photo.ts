@@ -1,3 +1,5 @@
+import { decodeHeif, isHeif } from './heic.ts'
+
 /** Long edge of stored plate photos, and their JPEG quality (ARCHITECTURE.md → Photo upload). */
 export const MAX_PHOTO_EDGE = 2048
 export const PHOTO_QUALITY = 0.85
@@ -20,13 +22,11 @@ export interface PreparedPhoto {
 
 /**
  * Turns a phone photo into what we store: EXIF rotation applied, long edge at most
- * 2048 px, JPEG at 85%. A 12 MP photo shrinks to roughly 300–600 KB.
+ * 2048 px, JPEG at 85%. A 12 MP photo shrinks to roughly 300–600 KB. iPhone HEIC photos
+ * work in every browser.
  */
 export async function preparePlatePhoto(file: Blob): Promise<PreparedPhoto> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => {
-    // The browser's own message ("The source image could not be decoded") means nothing to admins.
-    throw new Error("That file isn't a photo this browser can open. Try a JPEG or PNG.")
-  })
+  const bitmap = await decodePhoto(file)
   try {
     const { width, height } = fitWithin(bitmap.width, bitmap.height)
     const canvas = new OffscreenCanvas(width, height)
@@ -39,4 +39,19 @@ export async function preparePlatePhoto(file: Blob): Promise<PreparedPhoto> {
   } finally {
     bitmap.close()
   }
+}
+
+/** Decodes a photo with its EXIF rotation applied, falling back to libheif for HEIC. */
+async function decodePhoto(file: Blob): Promise<ImageBitmap> {
+  // The browser's own message ("The source image could not be decoded") means nothing to admins.
+  const unreadable = () =>
+    new Error("That file isn't a photo this browser can open. Try a JPEG, PNG or HEIC.")
+  try {
+    return await createImageBitmap(file, { imageOrientation: 'from-image' })
+  } catch {
+    if (!(await isHeif(file))) throw unreadable()
+  }
+  return decodeHeif(file).catch(() => {
+    throw unreadable()
+  })
 }
