@@ -142,6 +142,48 @@ describe('tallyResults', () => {
   })
 })
 
+describe('tallyResults with bonus categories', () => {
+  const input: TallyInput = {
+    categories: [
+      { id: 'sugar', name: 'Sugar', cookieIds: ['s1', 's2'] },
+      { id: 'best', name: 'Best overall', cookieIds: ['s1', 's2'], bonus: true, inTotal: false },
+    ],
+    cookieBakers: { s1: 'ann', s2: 'bob' },
+    bakers: { ann: 'Ann', bob: 'Bob' },
+    ballots: [{ sugar: ['s1', 's2'], best: ['s2', 's1'] }],
+  }
+
+  it('ranks a bonus category but leaves its points out of the bakers’ totals', () => {
+    const results = tallyResults(input)
+    expect(results.categories[1]).toMatchObject({ bonus: true, inTotal: false })
+    expect(results.categories[1]!.standings.map((s) => [s.cookieId, s.points])).toEqual([
+      ['s2', 3],
+      ['s1', 2],
+    ])
+    expect(results.bakers.map((b) => [b.bakerId, b.points])).toEqual([
+      ['ann', 3],
+      ['bob', 2],
+    ])
+    expect(bakerCookies(results.categories, 'bob').map((c) => c.categoryId)).toEqual(['sugar'])
+  })
+
+  it('counts a bonus category set to be in the total', () => {
+    const results = tallyResults({
+      ...input,
+      categories: input.categories.map((c) => (c.bonus ? { ...c, inTotal: true } : c)),
+    })
+    expect(results.categories[1]).not.toHaveProperty('inTotal')
+    expect(results.bakers.map((b) => [b.bakerId, b.points])).toEqual([
+      ['ann', 5],
+      ['bob', 5],
+    ])
+    expect(bakerCookies(results.categories, 'bob').map((c) => c.categoryId)).toEqual([
+      'best',
+      'sugar',
+    ])
+  })
+})
+
 describe('bakerCookies', () => {
   const standing = (cookieId: string, bakerId: string | null, points: number, rank: number) => ({
     cookieId,

@@ -209,6 +209,13 @@ with photos and a way to change a category.
 - [x] Old events read as before and migrate when an admin opens their setup
 - [x] Ballots, results and the results function read cookies by category across photos
 
+## Phase 19 — Bonus categories ✅
+
+- [x] `CategoryDoc.bonus` (`cookieIds`, `inTotal`); `cookiesByCategory` and `inDisplayOrder` handle them
+- [x] Optional Bonus step between Cookies and Voting (`BonusStep`, `BonusPicker`): Select all, Add all per category, tap per cookie
+- [x] "Include in total vote results" per bonus category (off by default); tally and `bakerCookies` respect it
+- [x] Voters see bonus categories last ("⭐ Bonus · Category N of M"); results tabs marked ⭐
+
 ## Owner actions
 
 Things only the repo owner can do, in the existing `cookie-voting` project.
@@ -965,3 +972,16 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Tests: `plates.ts`, `plateTagging`, rules for plates, recompute when a cookie changes
   category, E2E for a baker's photo asking each cookie's category.
 - Notes: category chips use pine; the mock's per-category colours were dropped (no tokens).
+
+### Session — 2026-12-12 (bonus categories)
+
+- Owner asked for a cookie to be in several categories via bonus categories, with a step
+  that makes adding a normal category's cookies easy, a Select all button and an
+  "Include in total vote results" option. Mocks: "Bonus Categories Mocks" canvas. Bonus
+  points stay out of bakers' totals unless that option is ticked.
+- Data: `bonus: { cookieIds, inTotal }` on the category doc; no rules or index changes.
+- Tests: `cookiesByCategory`/`setupProgress`/scoring/tally input units, `BonusPicker`
+  stories, E2E adds a bonus category with Select all in the admin flow.
+- Deferred: reordering bonus categories (creation order for now); seed data has none.
+- Note: `admin.spec.ts` "renames an event" is flaky in cloud sessions on `main` too
+  (`page.reload` ERR_ABORTED).

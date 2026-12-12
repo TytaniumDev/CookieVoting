@@ -7,6 +7,7 @@ const steps: StepperStep[] = [
   { id: 'bakers', label: 'Bakers', done: true },
   { id: 'categories', label: 'Categories', done: true },
   { id: 'cookies', label: 'Cookies', done: false },
+  { id: 'bonus', label: 'Bonus', done: true },
   { id: 'voting', label: 'Voting', done: false },
   { id: 'results', label: 'Results', done: false },
 ]

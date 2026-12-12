@@ -1,19 +1,30 @@
+import { isBonus, type CategoryKey } from './categories.ts'
 import type { SetupDoc } from './documents.ts'
-import { cookieBakers, type EventPlate } from './plates.ts'
+import { cookieBakers, cookiesByCategory, type EventPlate } from './plates.ts'
 import { areResultsOpen } from './status.ts'
 import type { EventStatus } from './types.ts'
 
 /**
  * The admin flow's steps (PRD §6), in order. Every step is reachable at any time. Boxing
- * cookies and tagging each with its baker are one step (owner decision, 2026-10-14).
+ * cookies and tagging each with its baker are one step (owner decision, 2026-10-14). Bonus
+ * categories, picked from cookies already tagged, are an optional step of their own
+ * (owner, 2026-12-12).
  */
-export const SETUP_STEPS = ['bakers', 'categories', 'cookies', 'voting', 'results'] as const
+export const SETUP_STEPS = [
+  'bakers',
+  'categories',
+  'cookies',
+  'bonus',
+  'voting',
+  'results',
+] as const
 export type SetupStep = (typeof SETUP_STEPS)[number]
 
 export const SETUP_STEP_LABELS: Record<SetupStep, string> = {
   bakers: 'Bakers',
   categories: 'Categories',
   cookies: 'Cookies',
+  bonus: 'Bonus',
   voting: 'Voting',
   results: 'Results',
 }
@@ -21,8 +32,8 @@ export const SETUP_STEP_LABELS: Record<SetupStep, string> = {
 export interface SetupProgressInput {
   status: EventStatus
   setup: SetupDoc | null
-  /** The event's categories' ids. */
-  categoryIds: readonly string[]
+  /** The event's categories, normal and bonus. */
+  categories: readonly CategoryKey[]
   /** The event's plates (`eventPlates`). */
   plates: readonly EventPlate[]
 }
@@ -31,7 +42,10 @@ export interface SetupProgress {
   done: Record<SetupStep, boolean>
   /** The first step that isn't done, or null when everything is. */
   current: SetupStep | null
-  /** Open Voting needs bakers, categories and every cookie boxed and tagged. */
+  /**
+   * Open Voting needs bakers, categories, every cookie boxed and tagged, and a cookie in
+   * every bonus category.
+   */
   readyToVote: boolean
   /** There are plates, and every one has at least one cookie boxed. */
   boxed: boolean
@@ -39,8 +53,13 @@ export interface SetupProgress {
   unassignedCookies: number
   /** Cookies without one of the event's categories. */
   uncategorisedCookies: number
-  /** Categories no cookie is in yet: voters would have nothing to pick (owner decision Q3). */
+  /**
+   * Normal categories no cookie is in yet: voters would have nothing to pick (owner
+   * decision Q3).
+   */
   emptyCategoryIds: string[]
+  /** Bonus categories with no cookies picked yet, which block voting for the same reason. */
+  emptyBonusIds: string[]
 }
 
 /**
@@ -51,7 +70,8 @@ export interface SetupProgress {
 export function setupProgress(input: SetupProgressInput): SetupProgress {
   const roster = new Set(input.setup?.bakerIds ?? [])
   const bakers = cookieBakers(input.setup)
-  const categories = new Set(input.categoryIds)
+  const normalIds = input.categories.filter((c) => !isBonus(c)).map((c) => c.id)
+  const categories = new Set(normalIds)
   const used = new Set<string>()
 
   let unassignedCookies = 0
@@ -66,20 +86,27 @@ export function setupProgress(input: SetupProgressInput): SetupProgress {
   }
 
   const boxed = input.plates.length > 0 && input.plates.every((p) => p.cookies.length > 0)
-  const emptyCategoryIds = input.categoryIds.filter((id) => !used.has(id))
+  const emptyCategoryIds = normalIds.filter((id) => !used.has(id))
+  const bonus = input.categories.filter(isBonus)
+  const byCategory = cookiesByCategory(input.plates, bonus)
+  const emptyBonusIds = bonus
+    .filter((c) => (byCategory.get(c.id)?.length ?? 0) === 0)
+    .map((c) => c.id)
   const done: Record<SetupStep, boolean> = {
     bakers: roster.size > 0,
-    categories: input.categoryIds.length > 0,
+    categories: normalIds.length > 0,
     cookies:
       boxed &&
       unassignedCookies === 0 &&
       uncategorisedCookies === 0 &&
       emptyCategoryIds.length === 0,
+    // Optional: done with none, or once each one has a cookie.
+    bonus: emptyBonusIds.length === 0,
     // Voting has been opened (it may since have closed for good).
     voting: input.status !== 'setup',
     results: areResultsOpen(input.status),
   }
-  const readyToVote = done.bakers && done.categories && done.cookies
+  const readyToVote = done.bakers && done.categories && done.cookies && done.bonus
 
   return {
     done,
@@ -89,6 +116,7 @@ export function setupProgress(input: SetupProgressInput): SetupProgress {
     unassignedCookies,
     uncategorisedCookies,
     emptyCategoryIds,
+    emptyBonusIds,
   }
 }
 

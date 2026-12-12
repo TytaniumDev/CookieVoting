@@ -34,6 +34,8 @@ export interface VotableCategory {
   id: string
   name: string
   cookies: readonly PhotoCookie[]
+  /** A bonus category: its cookies are also in a normal category the voter has seen. */
+  bonus?: boolean
 }
 
 /**
@@ -174,7 +176,10 @@ export function BallotFlow({
         </p>
         <ol className="list-inside list-decimal space-y-1 font-bold">
           {categories.map((c) => (
-            <li key={c.id}>{c.name}</li>
+            <li key={c.id}>
+              {c.name}
+              {c.bonus && <span className="font-normal text-ink-muted"> (bonus)</span>}
+            </li>
           ))}
         </ol>
         <Button size="lg" fullWidth onClick={() => setScreen(0)}>
@@ -219,7 +224,7 @@ export function BallotFlow({
   return (
     <CategoryStep
       eventName={event.name}
-      eyebrow={`Category ${screen + 1} of ${categories.length}`}
+      eyebrow={`${category.bonus ? '⭐ Bonus · ' : ''}Category ${screen + 1} of ${categories.length}`}
       category={category}
       places={placesFor(category)}
       onChange={(next) => setMedals({ ...medals, [category.id]: next })}

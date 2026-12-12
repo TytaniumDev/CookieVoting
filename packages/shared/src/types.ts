@@ -38,6 +38,10 @@ export interface TallyCategory {
   name: string
   /** Cookie ids in display order. */
   cookieIds: readonly string[]
+  /** A bonus category (see `CategoryDoc.bonus`). */
+  bonus?: boolean
+  /** False when its points don't count toward the baker leaderboard (default true). */
+  inTotal?: boolean
 }
 
 export interface TallyInput {
@@ -70,6 +74,10 @@ export type PlaceVotes = readonly [number, number, number]
 export interface CategoryResult {
   categoryId: string
   name: string
+  /** Set on a bonus category (see `CategoryDoc.bonus`). */
+  bonus?: true
+  /** False when its points don't count toward the baker leaderboard. */
+  inTotal?: false
   /** Voters who ranked at least one cookie in this category. Missing on older results. */
   ballotCount?: number
   /** Sorted by rank, then by display order. */

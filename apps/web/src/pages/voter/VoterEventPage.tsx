@@ -1,4 +1,9 @@
-import { cookiesByCategory, stableShuffle, type BallotRankings } from '@cookie-voting/shared'
+import {
+  cookiesByCategory,
+  isBonus,
+  stableShuffle,
+  type BallotRankings,
+} from '@cookie-voting/shared'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { Alert } from '../../components/Alert/Alert.tsx'
@@ -66,14 +71,13 @@ export function VoterEventPage() {
   // It's the same order every visit (seeded by the voter's id), so cookies don't move
   // on reload or when changing a category from the waiting room.
   // A category's cookies can come from several photos; one with none isn't voted in.
-  const byCategory = cookiesByCategory(
-    plates.data,
-    categories.data.map((c) => c.id),
-  )
-  const votable: VotableCategory[] = categories.data.flatMap(({ id, name }) => {
+  const byCategory = cookiesByCategory(plates.data, categories.data)
+  const votable: VotableCategory[] = categories.data.flatMap((category) => {
+    const { id, name } = category
     const cookies = byCategory.get(id) ?? []
     if (cookies.length === 0) return []
-    return [{ id, name, cookies: stableShuffle(cookies, `${uid}:${id}`, (k) => k.id) }]
+    const shuffled = stableShuffle(cookies, `${uid}:${id}`, (k) => k.id)
+    return [{ id, name, cookies: shuffled, ...(isBonus(category) && { bonus: true }) }]
   })
 
   const saved = ballot.data ?? (sent && { rankings: sent })

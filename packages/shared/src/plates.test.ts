@@ -56,7 +56,11 @@ describe('cookiesByCategory', () => {
       [plate('p1', 0, { a: 'trees', b: 'stars' }), plate('p2', 1, { c: 'trees', d: 'gone' })],
       [],
     )
-    const byCategory = cookiesByCategory(plates, ['trees', 'stars', 'empty'])
+    const byCategory = cookiesByCategory(plates, [
+      { id: 'trees' },
+      { id: 'stars' },
+      { id: 'empty' },
+    ])
     expect(byCategory.get('trees')?.map((c) => [c.id, c.plateId, c.photo.path])).toEqual([
       ['a', 'p1', 'p1'],
       ['c', 'p2', 'p2'],
@@ -64,6 +68,29 @@ describe('cookiesByCategory', () => {
     expect(byCategory.get('stars')?.map((c) => c.id)).toEqual(['b'])
     expect(byCategory.get('empty')).toEqual([])
     expect(byCategory.has('gone')).toBe(false)
+  })
+
+  it('gives a bonus category its picked cookies in plate order, skipping deleted ones', () => {
+    const plates = eventPlates(
+      [plate('p1', 0, { a: 'trees', b: 'stars' }), plate('p2', 1, { c: 'trees' })],
+      [],
+    )
+    const byCategory = cookiesByCategory(plates, [
+      { id: 'trees' },
+      { id: 'best', bonus: { cookieIds: ['c', 'gone', 'a'] } },
+    ])
+    expect(byCategory.get('best')?.map((c) => [c.id, c.plateId])).toEqual([
+      ['a', 'p1'],
+      ['c', 'p2'],
+    ])
+    // A cookie can be in a normal category and any number of bonus ones.
+    expect(byCategory.get('trees')?.map((c) => c.id)).toEqual(['a', 'c'])
+  })
+
+  it('never puts a cookie in a bonus category by its tag', () => {
+    const plates = eventPlates([plate('p1', 0, { a: 'best' })], [])
+    const byCategory = cookiesByCategory(plates, [{ id: 'best', bonus: { cookieIds: [] } }])
+    expect(byCategory.get('best')).toEqual([])
   })
 })
 

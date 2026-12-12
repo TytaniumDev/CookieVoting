@@ -36,3 +36,46 @@ export function suggestCategoryNames(
     .slice(0, limit)
     .map((entry) => entry.name)
 }
+
+/** What the category helpers need from a category document. */
+export interface CategoryKey {
+  id: string
+  /** Set on a bonus category (see `CategoryDoc.bonus`). */
+  bonus?: { cookieIds: readonly string[]; inTotal?: boolean } | null
+}
+
+/** Whether a category is a bonus one: an extra prize picked from already-tagged cookies. */
+export function isBonus(category: Pick<CategoryKey, 'bonus'>): boolean {
+  return category.bonus !== undefined && category.bonus !== null
+}
+
+/** Categories as voters and admins see them: the normal ones by `order`, then the bonus ones. */
+export function inDisplayOrder<T extends Pick<CategoryKey, 'bonus'> & { order: number }>(
+  categories: readonly T[],
+): T[] {
+  return [...categories].sort(
+    (a, b) => Number(isBonus(a)) - Number(isBonus(b)) || a.order - b.order,
+  )
+}
+
+/** Names offered for a new bonus category, in this order. */
+export const BONUS_NAME_IDEAS = [
+  'Best overall',
+  'Most festive',
+  'Best decorated',
+  'Most creative',
+  'Best tasting',
+] as const
+
+/**
+ * The name a new bonus category starts with: the first idea this event doesn't use yet,
+ * or "Bonus N" once they're all taken. Admins rename it straight away if they like.
+ */
+export function newBonusName(existingNames: readonly string[]): string {
+  const taken = new Set(existingNames.map(normalise))
+  const idea = BONUS_NAME_IDEAS.find((name) => !taken.has(normalise(name)))
+  if (idea) return idea
+  let n = 1
+  while (taken.has(normalise(`Bonus ${n}`))) n++
+  return `Bonus ${n}`
+}

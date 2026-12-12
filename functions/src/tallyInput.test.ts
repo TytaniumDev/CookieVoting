@@ -34,6 +34,28 @@ describe('buildTallyInput', () => {
     expect(input.cookieBakers).toEqual({})
   })
 
+  it('puts bonus categories last, with their picked cookies and whether they count', () => {
+    const input = buildTallyInput({
+      categories: [
+        { id: 'best', data: { ...category('Best overall', 0), bonus: { cookieIds: ['a1'] } } },
+        {
+          id: 'festive',
+          data: { ...category('Most festive', 1), bonus: { cookieIds: ['a1'], inTotal: true } },
+        },
+        { id: 'a', data: category('Chocolate', 5) },
+      ],
+      plates: [{ id: 'p1', data: plate(0, { a1: 'a' }) }],
+      setup: undefined,
+      bakerNames: new Map(),
+      ballots: [],
+    })
+    expect(input.categories).toEqual([
+      { id: 'a', name: 'Chocolate', cookieIds: ['a1'] },
+      { id: 'best', name: 'Best overall', cookieIds: ['a1'], bonus: true, inTotal: false },
+      { id: 'festive', name: 'Most festive', cookieIds: ['a1'], bonus: true, inTotal: true },
+    ])
+  })
+
   it('reads an event that still keeps photos on its categories', () => {
     const input = buildTallyInput({
       categories: [

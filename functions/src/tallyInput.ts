@@ -2,6 +2,8 @@ import {
   cookieBakers,
   cookiesByCategory,
   eventPlates,
+  inDisplayOrder,
+  isBonus,
   type BallotRankings,
   type CategoryDoc,
   type PlateDoc,
@@ -22,17 +24,12 @@ export interface EventSnapshot {
 
 /** Turns raw Firestore data into the input `tallyResults` expects. */
 export function buildTallyInput(snapshot: EventSnapshot): TallyInput {
-  const categories = snapshot.categories
-    .map(({ id, data }) => ({ ...data, id }))
-    .sort((a, b) => a.order - b.order)
+  const categories = inDisplayOrder(snapshot.categories.map(({ id, data }) => ({ ...data, id })))
   const plates = eventPlates(
     snapshot.plates.map(({ id, data }) => ({ ...data, id })),
     categories,
   )
-  const byCategory = cookiesByCategory(
-    plates,
-    categories.map((c) => c.id),
-  )
+  const byCategory = cookiesByCategory(plates, categories)
 
   const bakers: Record<string, string> = {}
   for (const bakerId of snapshot.setup?.bakerIds ?? []) {
@@ -41,10 +38,11 @@ export function buildTallyInput(snapshot: EventSnapshot): TallyInput {
   }
 
   return {
-    categories: categories.map(({ id, name }) => ({
-      id,
-      name,
-      cookieIds: (byCategory.get(id) ?? []).map((cookie) => cookie.id),
+    categories: categories.map((category) => ({
+      id: category.id,
+      name: category.name,
+      cookieIds: (byCategory.get(category.id) ?? []).map((cookie) => cookie.id),
+      ...(isBonus(category) && { bonus: true, inTotal: category.bonus?.inTotal === true }),
     })),
     cookieBakers: cookieBakers(snapshot.setup),
     bakers,

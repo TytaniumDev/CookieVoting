@@ -1,5 +1,6 @@
 import {
   eventPlates,
+  inDisplayOrder,
   paths,
   type EventPlate,
   type AdminDoc,
@@ -26,6 +27,7 @@ import {
   type Timestamp,
   type WithFieldValue,
 } from 'firebase/firestore'
+import { useMemo } from 'react'
 import { db } from './firebase.ts'
 import { useSubscription, type Subscribe, type Subscription } from './useSubscription.ts'
 
@@ -125,11 +127,18 @@ export function useEvent(eventId: string): Subscription<Event | null> {
   return useSubscription(watchDoc(refs.event(eventId)), `event/${eventId}`)
 }
 
-/** An event's categories in display order. */
+/** An event's categories in display order: the normal ones, then the bonus ones. */
 export function useCategories(eventId: string): Subscription<Category[]> {
-  return useSubscription(
+  const categories = useSubscription(
     watchQuery(query(refs.categories(eventId), orderBy('order'))),
     `categories/${eventId}`,
+  )
+  return useMemo(
+    () =>
+      categories.status === 'ready'
+        ? { status: 'ready', data: inDisplayOrder(categories.data) }
+        : categories,
+    [categories],
   )
 }
 

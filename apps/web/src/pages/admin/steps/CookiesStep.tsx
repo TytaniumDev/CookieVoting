@@ -427,9 +427,9 @@ export function CookiesStep({
         ) : (
           <Button
             variant={plateDone(plate) ? 'primary' : 'secondary'}
-            onClick={() => setSearchParams({ step: 'voting' })}
+            onClick={() => setSearchParams({ step: 'bonus' })}
           >
-            Next: Voting →
+            Next: Bonus →
           </Button>
         )}
       </div>

@@ -35,10 +35,7 @@ export function CategoriesStep({
   const ordered = pendingOrder
     ? pendingOrder.flatMap((id) => categories.find((c) => c.id === id) ?? [])
     : categories
-  const byCategory = cookiesByCategory(
-    plates,
-    categories.map((c) => c.id),
-  )
+  const byCategory = cookiesByCategory(plates, categories)
   const suggestions = suggestCategoryNames(
     pastNames.status === 'ready' ? pastNames.data : [],
     categories.map((c) => c.name),
