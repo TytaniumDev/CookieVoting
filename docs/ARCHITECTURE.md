@@ -129,7 +129,8 @@ events/{eventId}                                                       public re
     createdAt, updatedAt }
 
 events/{eventId}/categories/{categoryId}                               public read
-  { name, order }                                       // legacy events: also photo, cookies
+  { name, order,                                        // legacy events: also photo, cookies
+    bonus?: { cookieIds: string[], inTotal?: boolean } } // set on a bonus category
 
 events/{eventId}/plates/{plateId}       one per photo                  public read
   { order,
@@ -155,6 +156,18 @@ Readers only use the per-cookie maps (`eventPlates`, `cookiesByCategory`,
 on categories and `assignments` by category: the readers treat a legacy category photo
 as a plate, and `migrateLegacyEvent` moves them to the new shape in one transaction the
 first time an admin opens the event's setup.
+
+**Bonus categories (owner, 2026-12-12).** A cookie has one normal category (its tag on
+the photo) and can be in any number of bonus categories: extra prizes such as Best
+overall whose cookies are picked from the tagged ones. A bonus category is a category
+document with `bonus.cookieIds`; picks are written with `arrayUnion`/`arrayRemove` so two
+admins picking at once both keep theirs. `cookiesByCategory` gives a normal category its
+tagged cookies and a bonus one its picked cookies, both in plate order, so picks of
+deleted cookies drop out. `inDisplayOrder` puts bonus categories after the normal ones
+(voters, results and the tally all use it; `useCategories` returns that order). A bonus
+category's points count toward the bakers' totals only when `bonus.inTotal` is set
+(default off, Tyler's choice): the tally marks such categories `inTotal: false`, and
+`bakerCookies` leaves them out so a baker's breakdown still adds up to their total.
 
 ```
 
@@ -345,6 +358,14 @@ photo never changes by itself: without `?plate` the step opens the first unfinis
 photo and stays there, and **Next photo** / **Next: Voting** move on. A photo is done
 when it has cookies and every one has a category and a roster baker; the Cookies step is
 done when every photo is and every category has at least one cookie.
+
+**Bonus step** (between Cookies and Voting, optional): a chip row of the bonus
+categories and **+ Add a bonus category** (named from `BONUS_NAME_IDEAS`, renamed in
+place). The selected one shows its name, an **Include in total vote results** checkbox and
+`BonusPicker`: **Select all**, **Add all** per normal category, or a tap per cookie. The
+step is done with no bonus categories or once each has a cookie; an empty one blocks Open
+voting like an empty normal category (Q3). The Categories and Cookies steps only see the
+normal categories.
 The Voting step lists what's left before **Open voting** is enabled; that's the
 only gate (owner decision Q1). Status changes go through `useStatusChange`
 (`pages/admin/useStatusChange.tsx`): any status in any order (Q2), with a

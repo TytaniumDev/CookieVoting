@@ -1,4 +1,5 @@
 import {
+  isBonus,
   isLegacyEvent,
   SETUP_STEP_LABELS,
   SETUP_STEPS,
@@ -15,6 +16,7 @@ import { Stepper } from '../../components/Stepper/Stepper.tsx'
 import { useCategories, useEvent, useEventPlates, useSetup } from '../../lib/data.ts'
 import { migrateLegacyEvent } from '../../lib/mutations.ts'
 import { BakersStep } from './steps/BakersStep.tsx'
+import { BonusStep } from './steps/BonusStep.tsx'
 import { CategoriesStep } from './steps/CategoriesStep.tsx'
 import { CookiesStep } from './steps/CookiesStep.tsx'
 import { ResultsStep } from './steps/ResultsStep.tsx'
@@ -82,9 +84,12 @@ export function EventSetupPage() {
   const progress = setupProgress({
     status: event.data.status,
     setup: setup.data,
-    categoryIds: categories.data.map((c) => c.id),
+    categories: categories.data,
     plates: plates.data,
   })
+  // Bonus categories have a step of their own; the others never see them.
+  const normal = categories.data.filter((c) => !isBonus(c))
+  const bonuses = categories.data.filter(isBonus)
   const openingStep = pinnedStep ?? progress.current ?? 'results'
   if (pinnedStep === null) setPinnedStep(openingStep)
   const requested = searchParams.get('step')
@@ -118,14 +123,16 @@ export function EventSetupPage() {
       {selected === 'bakers' ? (
         <BakersStep eventId={eventId} setup={setup.data} />
       ) : selected === 'categories' ? (
-        <CategoriesStep eventId={eventId} categories={categories.data} plates={plates.data} />
+        <CategoriesStep eventId={eventId} categories={normal} plates={plates.data} />
       ) : selected === 'cookies' ? (
         <CookiesStep
           eventId={eventId}
-          categories={categories.data}
+          categories={normal}
           plates={plates.data}
           setup={setup.data}
         />
+      ) : selected === 'bonus' ? (
+        <BonusStep eventId={eventId} categories={normal} bonuses={bonuses} plates={plates.data} />
       ) : selected === 'voting' ? (
         <VotingStep
           event={event.data}

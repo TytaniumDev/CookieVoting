@@ -95,6 +95,7 @@ async function setUpEvent(admin: Page, eventName: string): Promise<string> {
     }
     await expect(admin.getByText(/everyone has a cookie on this photo/i)).toBeVisible()
   }
+  await admin.getByRole('button', { name: 'Next: Bonus →' }).click()
   await admin.getByRole('button', { name: 'Next: Voting →' }).click()
 
   await admin.getByRole('button', { name: 'Open voting' }).click()

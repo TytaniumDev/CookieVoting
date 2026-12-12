@@ -9,6 +9,8 @@ import type {
 import {
   cookieBakers,
   cookiesByCategory,
+  inDisplayOrder,
+  isBonus,
   eventPlates,
   paths,
   tallyResults,
@@ -70,7 +72,7 @@ async function listDocs<T>(path: string): Promise<(T & { id: string })[]> {
 
 export interface StoredEvent {
   /** Categories in display order, each with its cookie ids in reading order. */
-  categories: { id: string; name: string; cookieIds: string[] }[]
+  categories: TallyInput['categories']
   /** cookieId -> bakerId */
   cookieBakers: Record<string, string>
   /** The event roster: bakerId -> name. */
@@ -83,10 +85,7 @@ export interface StoredEvent {
 export async function readEvent(eventId: string): Promise<StoredEvent> {
   const categories = await listDocs<CategoryDoc>(paths.categories(eventId))
   const plates = eventPlates(await listDocs<PlateDoc>(paths.plates(eventId)), categories)
-  const byCategory = cookiesByCategory(
-    plates,
-    categories.map((c) => c.id),
-  )
+  const byCategory = cookiesByCategory(plates, categories)
   const setup = await getDoc<SetupDoc>(paths.setup(eventId))
   const bakers = Object.fromEntries(
     await Promise.all(
@@ -97,13 +96,12 @@ export async function readEvent(eventId: string): Promise<StoredEvent> {
   )
   const ballots = await listDocs<{ rankings: BallotRankings }>(paths.ballots(eventId))
   return {
-    categories: categories
-      .sort((a, b) => a.order - b.order)
-      .map((c) => ({
-        id: c.id,
-        name: c.name,
-        cookieIds: (byCategory.get(c.id) ?? []).map((k) => k.id),
-      })),
+    categories: inDisplayOrder(categories).map((c) => ({
+      id: c.id,
+      name: c.name,
+      cookieIds: (byCategory.get(c.id) ?? []).map((k) => k.id),
+      ...(isBonus(c) && { bonus: true, inTotal: c.bonus?.inTotal === true }),
+    })),
     cookieBakers: cookieBakers(setup),
     bakers,
     ballots: Object.fromEntries(ballots.map((b) => [b.id, b.rankings])),

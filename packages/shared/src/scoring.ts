@@ -82,7 +82,8 @@ export function tallyResults(input: TallyInput): EventResults {
       const bakerId = input.cookieBakers[cookieId] ?? null
       const bakerName = bakerId === null ? null : (input.bakers[bakerId] ?? null)
       const { points: cookiePoints, votes } = byCookie.get(cookieId)!
-      if (bakerId !== null && bakerPoints.has(bakerId)) {
+      // Bonus prizes stand on their own unless they're set to count (owner, 2026-12-12).
+      if (category.inTotal !== false && bakerId !== null && bakerPoints.has(bakerId)) {
         bakerPoints.set(bakerId, (bakerPoints.get(bakerId) ?? 0) + cookiePoints)
       }
       return { cookieId, bakerId, bakerName, points: cookiePoints, votes }
@@ -93,7 +94,14 @@ export function tallyResults(input: TallyInput): EventResults {
     const ranks = competitionRanks(sorted, (entry) => entry.points)
     const standings: CookieStanding[] = sorted.map((entry, i) => ({ ...entry, rank: ranks[i]! }))
 
-    return { categoryId: category.id, name: category.name, ballotCount, standings }
+    return {
+      categoryId: category.id,
+      name: category.name,
+      ...(category.bonus && { bonus: true as const }),
+      ...(category.inTotal === false && { inTotal: false as const }),
+      ballotCount,
+      standings,
+    }
   })
 
   const sortedBakers = [...bakerPoints.entries()]
@@ -119,7 +127,8 @@ export interface BakerCookie {
 
 /**
  * Every cookie one baker entered, best first (ties keep category order). Their points
- * add up to the baker's total, so this is the breakdown of a baker's score.
+ * add up to the baker's total, so this is the breakdown of a baker's score: bonus
+ * categories that don't count toward it are left out.
  */
 export function bakerCookies(
   categories: readonly CategoryResult[],
@@ -127,6 +136,7 @@ export function bakerCookies(
 ): BakerCookie[] {
   const cookies: BakerCookie[] = []
   for (const category of categories) {
+    if (category.inTotal === false) continue
     for (const standing of category.standings) {
       if (standing.bakerId !== bakerId) continue
       cookies.push({

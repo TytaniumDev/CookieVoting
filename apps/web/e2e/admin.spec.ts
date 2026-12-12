@@ -308,7 +308,15 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
   await page.getByRole('dialog').getByRole('button', { name: 'Ann' }).click()
   await expect(plate.getByRole('button', { name: 'Cookie 2, Ann' })).toBeVisible()
 
-  // The last photo moves on to Voting.
+  // The last photo moves on to Bonus: a bonus category reuses the tagged cookies.
+  await page.getByRole('button', { name: 'Next: Bonus →' }).click()
+  await page.getByRole('button', { name: '+ Add a bonus category' }).click()
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Best overall')
+  await page.getByRole('button', { name: 'Select all' }).click()
+  await expect(page.getByRole('button', { name: 'Clear all' })).toBeVisible()
+  // Saved to Firestore first, then shown ticked.
+  await page.getByRole('checkbox', { name: /include in total vote results/i }).click()
+  await expect(page.getByRole('checkbox', { name: /include in total vote results/i })).toBeChecked()
   await page.getByRole('button', { name: 'Next: Voting →' }).click()
 
   // Open voting: the voter link and a live count.

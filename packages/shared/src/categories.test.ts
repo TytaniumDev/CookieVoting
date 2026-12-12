@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { suggestCategoryNames } from './categories.ts'
+import { inDisplayOrder, newBonusName, suggestCategoryNames } from './categories.ts'
 
 const past = [
   'Gingerbread',
@@ -35,5 +35,28 @@ describe('suggestCategoryNames', () => {
 
   it('caps the number of suggestions', () => {
     expect(suggestCategoryNames(past, [], '', 2)).toHaveLength(2)
+  })
+})
+
+describe('inDisplayOrder', () => {
+  it('puts normal categories first, then bonus ones, each by order', () => {
+    const bonus = { cookieIds: [] }
+    const sorted = inDisplayOrder([
+      { id: 'best', order: 0, bonus },
+      { id: 'b', order: 2 },
+      { id: 'festive', order: 1, bonus },
+      { id: 'a', order: 1, bonus: null },
+    ])
+    expect(sorted.map((c) => c.id)).toEqual(['a', 'b', 'best', 'festive'])
+  })
+})
+
+describe('newBonusName', () => {
+  it('offers the first unused idea, then numbered names', () => {
+    expect(newBonusName([])).toBe('Best overall')
+    expect(newBonusName(['best OVERALL'])).toBe('Most festive')
+    const all = ['Best overall', 'Most festive', 'Best decorated', 'Most creative', 'Best tasting']
+    expect(newBonusName(all)).toBe('Bonus 1')
+    expect(newBonusName([...all, 'Bonus 1'])).toBe('Bonus 2')
   })
 })

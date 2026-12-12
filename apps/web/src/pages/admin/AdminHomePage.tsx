@@ -31,7 +31,7 @@ function EventRow({ event }: { event: Event }) {
       ? setupProgress({
           status: event.status,
           setup: setup.data,
-          categoryIds: categories.data.map((c) => c.id),
+          categories: categories.data,
           plates: plates.data,
         })
       : null

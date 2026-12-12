@@ -17,6 +17,7 @@ import {
   type SetupDoc,
 } from '@cookie-voting/shared'
 import {
+  arrayRemove,
   arrayUnion,
   collection,
   deleteDoc,
@@ -141,6 +142,49 @@ export async function reorderCategories(eventId: string, categoryIds: string[]):
   const batch = writeBatch(db)
   categoryIds.forEach((id, order) => batch.update(doc(db, paths.category(eventId, id)), { order }))
   await batch.commit()
+}
+
+/**
+ * Adds a bonus category with no cookies yet, after the other bonus categories; returns
+ * its id. Its points stay out of the bakers' totals until `setBonusInTotal` says otherwise.
+ */
+export async function addBonusCategory(
+  eventId: string,
+  name: string,
+  order: number,
+): Promise<string> {
+  const categoryRef = doc(collection(db, paths.categories(eventId)))
+  const category: CategoryDoc = { name: name.trim(), order, bonus: { cookieIds: [] } }
+  const batch = writeBatch(db)
+  batch.set(categoryRef, category)
+  batch.update(doc(db, paths.event(eventId)), { updatedAt: serverTimestamp() })
+  await batch.commit()
+  return categoryRef.id
+}
+
+/**
+ * Puts cookies in a bonus category, or takes them out. Array unions and removes, so two
+ * admins picking at once both keep their picks.
+ */
+export async function setBonusCookies(
+  eventId: string,
+  categoryId: string,
+  cookieIds: readonly string[],
+  picked: boolean,
+): Promise<void> {
+  if (cookieIds.length === 0) return
+  await updateDoc(doc(db, paths.category(eventId, categoryId)), {
+    'bonus.cookieIds': picked ? arrayUnion(...cookieIds) : arrayRemove(...cookieIds),
+  })
+}
+
+/** Whether a bonus category's points count toward the bakers' totals. */
+export async function setBonusInTotal(
+  eventId: string,
+  categoryId: string,
+  inTotal: boolean,
+): Promise<void> {
+  await updateDoc(doc(db, paths.category(eventId, categoryId)), { 'bonus.inTotal': inTotal })
 }
 
 /**

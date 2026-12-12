@@ -1,3 +1,4 @@
+import { isBonus, type CategoryKey } from './categories.ts'
 import type { CategoryDoc, PlateDoc, PlatePhoto, SetupDoc } from './documents.ts'
 import type { Cookie } from './types.ts'
 
@@ -50,19 +51,28 @@ export function eventPlates(
 }
 
 /**
- * Each category's cookies, in plate order and then reading order on each plate. Cookies
- * tagged with a category that no longer exists are left out.
+ * Each category's cookies, in plate order and then reading order on each plate. A normal
+ * category has the cookies tagged with it; a bonus one has the cookies picked for it,
+ * which are also in a normal category. Cookies tagged with a category that no longer
+ * exists, and picks of cookies that have since been deleted, are left out.
  */
 export function cookiesByCategory(
   plates: readonly EventPlate[],
-  categoryIds: readonly string[],
+  categories: readonly CategoryKey[],
 ): Map<string, PlacedCookie[]> {
-  const byCategory = new Map(categoryIds.map((id) => [id, [] as PlacedCookie[]]))
+  const byCategory = new Map(categories.map((c) => [c.id, [] as PlacedCookie[]]))
+  const normal = new Set(categories.filter((c) => !isBonus(c)).map((c) => c.id))
+  const bonus = categories.flatMap((c) =>
+    c.bonus ? [{ cookies: byCategory.get(c.id)!, picked: new Set(c.bonus.cookieIds) }] : [],
+  )
   for (const plate of plates) {
     for (const cookie of plate.cookies) {
+      const placed = { ...cookie, plateId: plate.id, photo: plate.photo }
       const categoryId = plate.cookieCategories[cookie.id]
-      if (categoryId === undefined) continue
-      byCategory.get(categoryId)?.push({ ...cookie, plateId: plate.id, photo: plate.photo })
+      if (categoryId !== undefined && normal.has(categoryId)) {
+        byCategory.get(categoryId)!.push(placed)
+      }
+      for (const { cookies, picked } of bonus) if (picked.has(cookie.id)) cookies.push(placed)
     }
   }
   return byCategory

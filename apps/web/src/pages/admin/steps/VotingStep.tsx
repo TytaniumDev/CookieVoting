@@ -76,6 +76,17 @@ export function VotingStep({
             : 'Give every category a cookie',
         step: 'cookies',
       },
+      // Bonus categories are optional, so this shows only once one is waiting for cookies.
+      ...(progress.emptyBonusIds.length > 0
+        ? [
+            {
+              id: 'bonus',
+              done: false,
+              label: `Pick cookies for every bonus category (${emptyCategories(progress.emptyBonusIds, categoryName)})`,
+              step: 'bonus',
+            },
+          ]
+        : []),
     ]
     return (
       <Card className="space-y-4">

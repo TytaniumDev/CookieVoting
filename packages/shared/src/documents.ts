@@ -81,6 +81,21 @@ export interface CategoryDoc {
   photo?: PlatePhoto | null
   /** Legacy, as `photo`. Display (reading) order. */
   cookies?: Cookie[]
+  /**
+   * Set on a bonus category: an extra prize (e.g. "Best overall") voted on with cookies
+   * that are already in a normal category, so a cookie can be in several. Bonus
+   * categories come after the normal ones and count toward the baker leaderboard only
+   * when `inTotal` is set (owner, 2026-12-12). Absent: a normal category, whose cookies are the ones
+   * tagged with it on the plates.
+   */
+  bonus?: BonusDetails
+}
+
+export interface BonusDetails {
+  /** The cookies picked for it, in no particular order (shown in plate order). */
+  cookieIds: string[]
+  /** Its points count toward the bakers' totals, as a normal category's do. Default off. */
+  inTotal?: boolean
 }
 
 /** `events/{eventId}/plates/{plateId}`: one photo of cookies, from any categories. */

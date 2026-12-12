@@ -218,7 +218,7 @@ export function ResultsPage() {
       const ties = tiedRanks(category.standings)
       return {
         id: category.categoryId,
-        label: category.name,
+        label: category.bonus ? `⭐ ${category.name}` : category.name,
         content: (
           <RevealSlide
             title={category.name}
