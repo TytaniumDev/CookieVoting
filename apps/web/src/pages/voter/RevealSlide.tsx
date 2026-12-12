@@ -85,6 +85,7 @@ export function RevealSlide({
           animate={mode === 'play'}
           onSelect={onSelect}
           selectHint={selectHint.label}
+          bleed
           className="min-h-0 flex-1"
         />
       )}

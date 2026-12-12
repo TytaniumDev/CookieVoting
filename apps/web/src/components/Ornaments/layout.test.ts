@@ -16,6 +16,17 @@ describe('garlandY', () => {
 })
 
 describe('layoutOrnaments', () => {
+  it('starts the strings on a garland that runs past the area, centred on it', () => {
+    const narrow = layoutOrnaments(656, 372, 3)
+    const wide = layoutOrnaments(656, 372, 3, {}, 1400)
+    const [first, second] = wide.ornaments
+    // The x positions don't move; only where the strings meet the garland does.
+    expect(wide.ornaments.map((o) => o.x)).toEqual(narrow.ornaments.map((o) => o.x))
+    const scale = wide.garlandHeight / 60
+    expect(first!.hookY).toBeCloseTo(garlandY(200) * scale)
+    expect(second!.hookY).toBeCloseTo(garlandY(((second!.x + 372) / 1400) * 400) * scale)
+  })
+
   it('hangs 1st biggest and lowest, in the middle, on a phone', () => {
     const { ornaments } = layoutOrnaments(343, 480, 3)
     const [first, second, third] = ornaments

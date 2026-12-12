@@ -930,3 +930,13 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Tests: `RenameDialog`, `RenameButton` and `EventCard` stories; E2E renames from both
   places. Existing E2E `getByLabel('Name')` now uses `exact: true` (the pencil's
   "Rename …" label also matched).
+
+### Session — 2026-12-12 (full-width results tabs and garland)
+
+- Owner asked for the results page's category tabs and garland to run the full width of
+  wide screens, 24 px from the edges, fading out instead of a hard cut; ornaments stay put.
+- `SlideShow` (sm+): tabs row and slide track reach the screen edges (`mx-[calc(50%-50vw)]`);
+  slide content and arrows stay in the `max-w-5xl` column. Tabs fade over their 24 px
+  padding when they scroll. `AppLayout` clips sideways overflow (100vw counts a scrollbar).
+- `Ornaments` `bleed` prop: garland drawn `100vw - 3rem` wide, faded ends; `layoutOrnaments`
+  takes the garland's width so strings still start on its curve (unit test added).

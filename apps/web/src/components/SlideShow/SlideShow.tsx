@@ -22,6 +22,10 @@ function scrollBehavior(): ScrollBehavior {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
 }
 
+// On wider screens the tabs and slides run the full width of the screen (owner decision
+// 2026-12-12), while the slides' content and the arrows stay in the page's centred column
+// (`AppLayout`, max-w-5xl): `max(0px,(100%-var(--container-5xl))/2)` is how far the
+// column's edges are from the screen's.
 const arrowClasses =
   'absolute top-1/2 z-10 hidden size-13 -translate-y-1/2 place-items-center rounded-full bg-surface pb-0.5 font-display text-3xl leading-none font-bold text-primary shadow-raised disabled:invisible sm:grid'
 
@@ -29,6 +33,8 @@ const arrowClasses =
  * Full-width slides that follow a finger sideways and snap (CSS scroll snap), with a row
  * of tabs above, one per slide, and arrows beside on wider screens. Meant for a
  * brand-coloured backdrop. Give it a height; the slides take what the tabs leave.
+ * Place it in the page's centred column: on wider screens the tabs and the slides reach
+ * past it to the screen's edges, and the tabs fade out 24 px from them when they scroll.
  */
 export function SlideShow({
   slides,
@@ -97,7 +103,7 @@ export function SlideShow({
       <nav
         ref={tabs}
         aria-label={label}
-        className="-mx-(--gutter) overflow-x-auto overflow-y-hidden px-(--gutter) py-1 [scrollbar-width:none]"
+        className="-mx-(--gutter) overflow-x-auto overflow-y-hidden px-(--gutter) py-1 [scrollbar-width:none] sm:mx-[calc(50%-50vw)] sm:px-6 sm:[mask-image:linear-gradient(to_right,transparent,black_1.5rem,black_calc(100%-1.5rem),transparent)]"
       >
         <ul className="mx-auto flex w-max gap-1.5">
           {slides.map((slide, index) => (
@@ -118,7 +124,7 @@ export function SlideShow({
           ))}
         </ul>
       </nav>
-      <div className="relative -mx-(--gutter) min-h-0 flex-1">
+      <div className="relative -mx-(--gutter) min-h-0 flex-1 sm:mx-[calc(50%-50vw)]">
         <div
           ref={track}
           role="region"
@@ -140,7 +146,7 @@ export function SlideShow({
               aria-label={slide.label}
               // Off-screen slides stay out of the tab order and the accessibility tree.
               inert={index !== current}
-              className="flex h-full w-full shrink-0 snap-center snap-always flex-col px-(--gutter) sm:px-[calc(var(--gutter)+3.5rem)]"
+              className="flex h-full w-full shrink-0 snap-center snap-always flex-col px-(--gutter) sm:px-[calc(max(0px,(100%-var(--container-5xl))/2)+var(--gutter)+3.5rem)]"
             >
               {slide.content}
             </div>
@@ -151,7 +157,7 @@ export function SlideShow({
           aria-label="Previous"
           disabled={current === 0}
           onClick={() => onCurrentChange(current - 1)}
-          className={`${arrowClasses} left-(--gutter)`}
+          className={`${arrowClasses} left-[calc(max(0px,(100%-var(--container-5xl))/2)+var(--gutter))]`}
         >
           <span aria-hidden="true">‹</span>
         </button>
@@ -160,7 +166,7 @@ export function SlideShow({
           aria-label="Next"
           disabled={current >= slides.length - 1}
           onClick={() => onCurrentChange(current + 1)}
-          className={`${arrowClasses} right-(--gutter)`}
+          className={`${arrowClasses} right-[calc(max(0px,(100%-var(--container-5xl))/2)+var(--gutter))]`}
         >
           <span aria-hidden="true">›</span>
         </button>

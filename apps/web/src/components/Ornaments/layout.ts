@@ -1,6 +1,7 @@
 /**
  * Where the ornaments hang. The garland is the path `GARLAND_PATH` in a 400 × 60 box
- * stretched across the whole width; each ornament's string starts on that curve.
+ * stretched across the whole width (or wider, centred on it); each ornament's string
+ * starts on that curve.
  */
 export const GARLAND_PATH = 'M0 10 Q100 46 200 22 T400 10'
 export const GARLAND_HEIGHT = 60
@@ -96,12 +97,15 @@ export interface OrnamentLayout {
 /**
  * Fits the design that suits a `width` × `height` area into it and places up to three
  * ornaments, in place order, leaving room for their tags (taller when `ties` say so).
+ * `garlandWidth` is how wide the garland is drawn, centred on the area, when it runs past
+ * the area's edges; the strings still start on its curve.
  */
 export function layoutOrnaments(
   width: number,
   height: number,
   count: number,
   ties: TagTies = {},
+  garlandWidth = width,
 ): OrnamentLayout {
   const design = width / Math.max(height, 1) >= 1.25 ? WIDE : TALL
   const tag = TAG_HEIGHT + (ties.first ? TIE_LINE_HEIGHT : 0)
@@ -122,12 +126,14 @@ export function layoutOrnaments(
   )
   const left = (width - design.width * scale) / 2
   const garlandHeight = GARLAND_HEIGHT * scale
+  const span = Math.max(garlandWidth, width, 1)
+  const overhang = (span - width) / 2
   const ornaments = design.spots.slice(0, count).map((spot, index) => {
     const x = left + spot.x * design.width * scale
     const top = spot.top * scale
     return {
       x,
-      hookY: garlandY((x / Math.max(width, 1)) * 400) * scale,
+      hookY: garlandY(((x + overhang) / span) * 400) * scale,
       ballTop:
         index === 0 && design.stacked && count > 1
           ? Math.max(top, sideBottom * scale + sideTag)
