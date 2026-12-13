@@ -80,3 +80,38 @@ test('the war room shows ballots, places and voters on the site live', async ({
     )
     .toBe(200)
 })
+
+test('on a phone, pinching zooms the war room map and not the page', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'Pinching is a touch gesture')
+  await signInAs(page, 'admin@example.com')
+  await page.goto(`/admin/events/${EVENT}/war-room`)
+  const map = page.getByRole('img', { name: /^Map of the US/ })
+  await expect(map).toBeVisible()
+  await map.scrollIntoViewIfNeeded()
+  const box = await map.boundingBox()
+  if (!box) throw new Error('The map has no size')
+  const before = await page.getByTestId('map-zoom').boundingBox()
+
+  // Real touches, through Chromium's input pipeline: two fingers spread apart.
+  const cdp = await page.context().newCDPSession(page)
+  const cx = box.x + box.width / 2
+  const cy = box.y + box.height / 2
+  const fingers = (gap: number) => [
+    { x: cx - gap, y: cy, id: 0 },
+    { x: cx + gap, y: cy, id: 1 },
+  ]
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(15) })
+  for (const gap of [30, 45, 60]) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(gap) })
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+
+  await expect(page.getByRole('button', { name: 'Zoom out' })).toBeVisible()
+  // The map grew inside its frame; the page itself didn't zoom.
+  const after = await page.getByTestId('map-zoom').boundingBox()
+  expect(after!.width).toBeGreaterThan(before!.width * 2)
+  expect(await page.evaluate('window.visualViewport?.scale ?? 1')).toBe(1)
+
+  await page.getByRole('button', { name: 'Zoom out' }).click()
+  await expect(page.getByRole('button', { name: 'Zoom out' })).toBeHidden()
+})
