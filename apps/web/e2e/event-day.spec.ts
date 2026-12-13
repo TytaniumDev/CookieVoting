@@ -93,7 +93,7 @@ async function setUpEvent(admin: Page, eventName: string): Promise<string> {
         plate.getByRole('button', { name: `Cookie ${i + 1}, ${BAKERS[i]}` }),
       ).toBeVisible({ timeout: 15_000 })
     }
-    await expect(admin.getByText(/everyone has a cookie on this photo/i)).toBeVisible()
+    await expect(admin.getByText(new RegExp(`everyone has a ${name} cookie`, 'i'))).toBeVisible()
   }
   await admin.getByRole('button', { name: 'Next: Bonus →' }).click()
   await admin.getByRole('button', { name: 'Next: Voting →' }).click()

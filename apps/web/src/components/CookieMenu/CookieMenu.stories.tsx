@@ -73,14 +73,52 @@ export const Category: Story = {
   },
 }
 
-/** A mixed photo asks both, each list under its question. */
-export const BakerAndCategory: Story = {
-  args: { heading: 'Cookie 2', choices: [bakerChoice('ben'), categoryChoice(null)] },
+/** A new cookie on a mixed photo: it asks who baked it first, then the category. */
+export const NewOnMixedPhoto: Story = {
+  args: { heading: 'Cookie 2', choices: [bakerChoice(null), categoryChoice(null)] },
+  play: async ({ args, canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Alice' })).toHaveFocus()
+    await expect(canvas.queryByRole('group', { name: 'Which category?' })).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: 'Ben' }))
+    await expect(args.choices[0]!.onChange).toHaveBeenCalledWith('ben')
+  },
+}
+
+/**
+ * Its baker picked: the category list ticks the ones Ben already has a cookie in, and
+ * Change goes back to the bakers.
+ */
+export const BakerPicked: Story = {
+  args: {
+    heading: 'Cookie 2',
+    choices: [
+      bakerChoice('ben'),
+      {
+        ...categoryChoice(null),
+        options: categories.map((c, i) => ({ ...c, count: [1, 2, 0][i] })),
+        caption: '✓ Ben has one already',
+      },
+    ],
+  },
   play: async ({ args, canvas }) => {
     const category = canvas.getByRole('group', { name: 'Which category?' })
+    await expect(canvas.getByText('✓ Ben has one already')).toBeVisible()
+    await expect(within(category).getByRole('button', { name: /Trees.*2 already/ })).toBeVisible()
     await userEvent.click(within(category).getByRole('button', { name: 'Stockings' }))
     await expect(args.choices[1]!.onChange).toHaveBeenCalledWith('stockings')
-    await expect(args.choices[0]!.onChange).not.toHaveBeenCalled()
+
+    await userEvent.click(canvas.getByRole('button', { name: /^Change: Who baked it\?/ }))
+    await expect(canvas.getByRole('button', { name: 'Ben' })).toHaveFocus()
+    await expect(canvas.queryByRole('group', { name: 'Which category?' })).toBeNull()
+  },
+}
+
+/** A cookie with both: its category is open to change, its baker folded above it. */
+export const BothPicked: Story = {
+  args: { heading: 'Cookie 2', choices: [bakerChoice('ben'), categoryChoice('trees')] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Trees' })).toHaveFocus()
+    await expect(canvas.getByText('Ben')).toBeVisible()
   },
 }
 
