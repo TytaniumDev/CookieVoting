@@ -23,7 +23,6 @@ const place = (
   countryCode: 'US',
   latitude,
   longitude,
-  accuracyRadiusKm: 20,
 })
 
 /** Sample ballot locations for stories, oldest first. */

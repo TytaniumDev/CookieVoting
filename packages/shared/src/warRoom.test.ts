@@ -17,7 +17,6 @@ const austin: VoteLocation = {
   countryCode: 'US',
   latitude: 30.27,
   longitude: -97.74,
-  accuracyRadiusKm: 20,
 }
 const toronto: VoteLocation = {
   city: 'Toronto',

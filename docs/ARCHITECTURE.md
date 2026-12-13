@@ -215,9 +215,8 @@ Types for ballots and results are defined in `packages/shared/src/types.ts`.
 ```
 events/{eventId}/votePins/{autoId}      written by Cloud Functions only; read: admin
   { createdAt,
-    location: VoteLocation | null }      // GeoLite2 City result: lat/long, accuracyRadiusKm,
-                                         // city, region(+Code), postalCode, country(+Code),
-                                         // metroCode, timeZone (each optional)
+    location: VoteLocation | null }      // ipwho.is result: lat/long, city, region(+Code),
+                                         // postalCode, country(+Code), timeZone (each optional)
 events/{eventId}/votePinMarkers/{uid}   {} written by Cloud Functions only; nobody reads it
 events/{eventId}/presence/{uid}         { lastSeen }   create/update/delete: owner; read: admin
 ```
@@ -818,10 +817,12 @@ and a US map of where ballots came from (owner, 2026-12-12).
 
 - **Locations.** After `submitBallot` succeeds, the voter's page calls the
   `recordVoteLocation` callable (fire and forget; the Functions SDK is imported lazily).
-  It takes the first `X-Forwarded-For` address, looks it up in the GeoLite2 City database
-  bundled into `functions/dist/geoip/` at deploy (SETUP.md §10), and in one transaction
-  checks the ballot exists, creates the uid's marker and adds a pin. A second call adds
-  nothing. Without the database every pin's location is null. The map draws a dot per
+  It takes the first `X-Forwarded-For` address and asks ipwho.is where it is (no key,
+  HTTPS, 1,000 lookups a day per server address; only the address is sent, private ones
+  never; 3 s timeout), then in one transaction checks the ballot exists, creates the
+  uid's marker and adds a pin. A second call adds nothing. If the lookup fails (rate
+  limit, timeout) the pin's location is null. ipapi.co was the owner's first pick but
+  rate-limits keyless calls from cloud servers, and MaxMind's database needs an account. The map draws a dot per
   city (`groupSpots`) only for US pins with a city; a country-only result (its
   coordinates are the country's middle) counts under its state or country, not as a dot.
 - **Voting now.** Voter and results pages write `presence/{uid}.lastSeen` (server time)

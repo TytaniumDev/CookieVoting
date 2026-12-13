@@ -154,7 +154,7 @@ export function WarRoom({ ballotCount, votingNow, pins, now }: WarRoomProps) {
         Places are rough guesses from each voter&apos;s internet address, usually the nearest city
         or the next town over. The address itself is never saved, and nothing here is linked to
         anyone&apos;s votes. Ballots sent before the war room existed aren&apos;t on the map.
-        Location data: GeoLite2 by MaxMind.
+        Locations from ipwho.is.
       </p>
     </div>
   )

@@ -31,12 +31,6 @@ Done:
 | App Check key registered, enforced on Cloud Firestore  | 2026-10-16 | §7    |
 | GitHub auto-merge and `main` branch protection         | 2026-10-16 | §8    |
 
-To do:
-
-| Step                                              | Needed for        | Where |
-| ------------------------------------------------- | ----------------- | ----- |
-| MaxMind GeoLite2 key in Doppler, synced to GitHub | War room map dots | §10   |
-
 To give someone admin access, see [§9](#9-adding-more-admins); it needs no
 console work.
 
@@ -299,26 +293,3 @@ account that isn't Google won't match.
 
 **Remove an admin:** **Admins** → **Remove** beside their email. You can't
 remove yourself, so there's always at least one admin.
-
-## 10. Vote locations for the war room (MaxMind GeoLite2)
-
-The admin war room (`/admin/events/:id/war-room`) puts a dot on a US map for each
-ballot. The server looks up roughly where the ballot came from in MaxMind's free
-GeoLite2 City database, by the voter's internet address, and keeps only the result
-(city, state, ZIP, coordinates, accuracy radius), never the address. The database
-can't be kept in git (MaxMind's licence), so the deploy downloads it with your key.
-Until the key exists, everything else in the war room works and every pin just has
-no location ("Somewhere unknown").
-
-1. Sign up for a free GeoLite account at <https://www.maxmind.com/en/geolite2/signup>
-   and confirm your email.
-2. In your MaxMind account: _Manage License Keys_ → _Generate new license key_. Copy the
-   key (it's shown once) and note your **Account ID** (top of the same page).
-3. In Doppler's `cookie-voting` project (as for Sentry, §6), add
-   `MAXMIND_ACCOUNT_ID` and `MAXMIND_LICENSE_KEY`, and let it sync to GitHub.
-4. The next deploy (any merge to `main`) bundles the database with the functions; the
-   deploy log says "Bundled the GeoLite2 City database".
-
-The free licence asks you to credit MaxMind (the war room's footer does) and to use a
-recent copy: each deploy fetches the latest, and MaxMind updates it twice a week. If
-no deploy has happened in a month before an event, re-run the latest `main` CI run.

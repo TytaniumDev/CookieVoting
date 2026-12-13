@@ -1,7 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { clientIp, GeoLookup } from './votePins.ts'
-
-const fixture = new URL('../test/fixtures/GeoLite2-City-Test.mmdb', import.meta.url).pathname
+import { clientIp, isPrivateIp, lookupLocation, type IpWhoIsResponse } from './votePins.ts'
 
 describe('clientIp', () => {
   it('takes the first forwarded address', () => {
@@ -14,42 +12,98 @@ describe('clientIp', () => {
   })
 })
 
-describe('GeoLookup', () => {
-  const lookup = new GeoLookup(fixture)
+describe('isPrivateIp', () => {
+  it.each([
+    '127.0.0.1',
+    '10.1.2.3',
+    '192.168.0.4',
+    '172.20.0.1',
+    '::1',
+    '::ffff:127.0.0.1',
+    'fd00::1',
+  ])('%s is private', (ip) => expect(isPrivateIp(ip)).toBe(true))
+  it.each(['8.8.8.8', '172.32.0.1', '2600:1400:d:5a3::3bd4'])('%s is public', (ip) =>
+    expect(isPrivateIp(ip)).toBe(false),
+  )
+})
 
-  it('keeps everything the database knows about a US address', () => {
-    expect(lookup.locate('216.160.83.56')).toEqual({
-      latitude: 47.2513,
-      longitude: -122.3149,
-      accuracyRadiusKm: 22,
-      city: 'Milton',
-      region: 'Washington',
-      regionCode: 'WA',
-      postalCode: '98354',
+/** A fetch that answers with `body` (and `status`), recording the URL asked for. */
+function fakeFetch(body: unknown, status = 200) {
+  return vi.fn<typeof fetch>(async () => new Response(JSON.stringify(body), { status }))
+}
+
+const sanJose: IpWhoIsResponse = {
+  success: true,
+  city: 'San Jose',
+  region: 'California',
+  region_code: 'CA',
+  postal: '95025',
+  country: 'United States',
+  country_code: 'US',
+  latitude: 37.3393939,
+  longitude: -121.8949553,
+  timezone: { id: 'America/Los_Angeles' },
+}
+
+describe('lookupLocation', () => {
+  it('keeps everything the lookup knows, and sends only the address', async () => {
+    const fetch = fakeFetch(sanJose)
+    expect(await lookupLocation('8.8.8.8', { fetch })).toEqual({
+      latitude: 37.3393939,
+      longitude: -121.8949553,
+      city: 'San Jose',
+      region: 'California',
+      regionCode: 'CA',
+      postalCode: '95025',
       country: 'United States',
       countryCode: 'US',
-      metroCode: 819,
       timeZone: 'America/Los_Angeles',
     })
+    const url = new URL(String(fetch.mock.calls[0]?.[0]))
+    expect(url.origin + url.pathname).toBe('https://ipwho.is/8.8.8.8')
   })
 
-  it('leaves out what it does not know', () => {
-    const bhutan = lookup.locate('67.43.156.0')
-    expect(bhutan).toMatchObject({ country: 'Bhutan', countryCode: 'BT' })
-    expect(bhutan).not.toHaveProperty('city')
+  it('leaves out what it does not know', async () => {
+    const location = await lookupLocation('8.8.8.8', {
+      fetch: fakeFetch({ success: true, country: 'Bhutan', country_code: 'BT', city: '' }),
+    })
+    expect(location).toEqual({ country: 'Bhutan', countryCode: 'BT' })
   })
 
-  it('returns null for unknown, private or malformed addresses', () => {
-    expect(lookup.locate('127.0.0.1')).toBeNull()
-    expect(lookup.locate('not an address')).toBeNull()
-    expect(lookup.locate(null)).toBeNull()
+  it('gives null when the lookup fails, saying why', async () => {
+    const onError = vi.fn<(reason: string) => void>()
+    expect(
+      await lookupLocation('8.8.8.8', {
+        fetch: fakeFetch({ success: false, message: 'Rate limit exceeded' }, 429),
+        onError,
+      }),
+    ).toBeNull()
+    expect(
+      await lookupLocation('8.8.8.8', {
+        fetch: fakeFetch({ success: false, message: 'Reserved range' }),
+        onError,
+      }),
+    ).toBeNull()
+    expect(
+      await lookupLocation('8.8.8.8', {
+        fetch: vi.fn<typeof fetch>(async () => {
+          throw new Error('timeout')
+        }),
+        onError,
+      }),
+    ).toBeNull()
+    expect(onError.mock.calls.map(([reason]) => reason)).toEqual([
+      'HTTP 429',
+      'Reserved range',
+      'Error: timeout',
+    ])
   })
 
-  it('returns null without a database, reporting the problem once', () => {
-    const onLoadError = vi.fn<(error: unknown) => void>()
-    const missing = new GeoLookup('/nowhere/GeoLite2-City.mmdb', onLoadError)
-    expect(missing.locate('216.160.83.56')).toBeNull()
-    expect(missing.locate('216.160.83.56')).toBeNull()
-    expect(onLoadError).toHaveBeenCalledTimes(1)
+  it("doesn't ask about private, malformed or missing addresses", async () => {
+    const fetch = fakeFetch(sanJose)
+    expect(await lookupLocation('127.0.0.1', { fetch })).toBeNull()
+    expect(await lookupLocation('not an address', { fetch })).toBeNull()
+    expect(await lookupLocation(null, { fetch })).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
   })
 })

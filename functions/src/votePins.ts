@@ -1,7 +1,6 @@
 import { paths, type VoteLocation } from '@cookie-voting/shared'
 import { FieldValue, type Firestore } from 'firebase-admin/firestore'
-import { Reader, type CityResponse } from 'maxmind'
-import { readFileSync } from 'node:fs'
+import { isIP } from 'node:net'
 
 /**
  * The voter's address as the request reached Google's front end: the first entry of
@@ -17,64 +16,96 @@ export function clientIp(
   return first || socketIp || null
 }
 
+/** Loopback, private and link-local addresses, which no lookup service can place. */
+export function isPrivateIp(ip: string): boolean {
+  const v4 = ip.replace(/^::ffff:/, '')
+  if (isIP(v4) === 4) {
+    const [a = 0, b = 0] = v4.split('.').map(Number)
+    return (
+      a === 10 ||
+      a === 127 ||
+      a === 0 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127)
+    )
+  }
+  const v6 = ip.toLowerCase()
+  return v6 === '::1' || v6 === '::' || /^f[cd]/.test(v6) || /^fe[89ab]/.test(v6)
+}
+
+/** The fields asked of ipwho.is; the rest of its answer isn't needed. */
+const FIELDS =
+  'success,message,city,region,region_code,postal,country,country_code,latitude,longitude,timezone.id'
+
+/** What ipwho.is answers (only the fields asked for). */
+export interface IpWhoIsResponse {
+  success: boolean
+  message?: string
+  city?: string
+  region?: string
+  region_code?: string
+  postal?: string
+  country?: string
+  country_code?: string
+  latitude?: number
+  longitude?: number
+  timezone?: { id?: string }
+}
+
 /**
- * Everything the GeoLite2 City record says about where the address is, in English, with
- * missing fields left out (Firestore refuses `undefined`). Null when it says nothing.
+ * Everything the lookup says about where the address is, with missing or empty fields
+ * left out (Firestore refuses `undefined`). Null when it says nothing or failed.
  */
-export function toVoteLocation(record: CityResponse | null): VoteLocation | null {
-  if (!record) return null
-  const subdivision = record.subdivisions?.[0]
+export function toVoteLocation(answer: IpWhoIsResponse | null): VoteLocation | null {
+  if (!answer?.success) return null
   const location: VoteLocation = {
-    latitude: record.location?.latitude,
-    longitude: record.location?.longitude,
-    accuracyRadiusKm: record.location?.accuracy_radius,
-    city: record.city?.names.en,
-    region: subdivision?.names.en,
-    regionCode: subdivision?.iso_code,
-    postalCode: record.postal?.code,
-    country: record.country?.names.en,
-    countryCode: record.country?.iso_code,
-    metroCode: record.location?.metro_code,
-    timeZone: record.location?.time_zone,
+    latitude: answer.latitude,
+    longitude: answer.longitude,
+    city: answer.city,
+    region: answer.region,
+    regionCode: answer.region_code,
+    postalCode: answer.postal,
+    country: answer.country,
+    countryCode: answer.country_code,
+    timeZone: answer.timezone?.id,
   }
   const defined = Object.fromEntries(
-    Object.entries(location).filter(([, value]) => value !== undefined),
+    Object.entries(location).filter(([, value]) => value !== undefined && value !== ''),
   ) as VoteLocation
   return Object.keys(defined).length > 0 ? defined : null
 }
 
 /**
- * Looks addresses up in a MaxMind GeoLite2 City database file, read on first use. A
- * missing or unreadable file (local emulators, or a deploy without the MaxMind key)
- * makes every lookup null instead of failing the call.
+ * Asks ipwho.is (free, no key: 1,000 lookups a day per server address, owner's pick
+ * 2026-12-13) roughly where an address is. Only the address is sent. Anything that goes
+ * wrong (private address, timeout, rate limit, bad answer) gives null, so the pin just
+ * has no location; `onError` hears why.
  */
-export class GeoLookup {
-  private reader: Reader<CityResponse> | null | undefined
-  private readonly file: string
-  private readonly onLoadError: (error: unknown) => void
-
-  constructor(file: string, onLoadError: (error: unknown) => void = () => {}) {
-    this.file = file
-    this.onLoadError = onLoadError
-  }
-
-  locate(ip: string | null): VoteLocation | null {
-    if (ip === null) return null
-    if (this.reader === undefined) {
-      try {
-        this.reader = new Reader<CityResponse>(readFileSync(this.file))
-      } catch (error) {
-        this.onLoadError(error)
-        this.reader = null
-      }
-    }
-    if (!this.reader) return null
-    try {
-      return toVoteLocation(this.reader.get(ip))
-    } catch {
-      // Not an address the reader understands.
+export async function lookupLocation(
+  ip: string | null,
+  { fetch: fetchFn = fetch, timeoutMs = 3000, onError = () => {} } = {} as {
+    fetch?: typeof fetch
+    timeoutMs?: number
+    onError?: (reason: string) => void
+  },
+): Promise<VoteLocation | null> {
+  if (ip === null || isIP(ip) === 0 || isPrivateIp(ip)) return null
+  try {
+    const response = await fetchFn(`https://ipwho.is/${encodeURIComponent(ip)}?fields=${FIELDS}`, {
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    if (!response.ok) {
+      onError(`HTTP ${response.status}`)
       return null
     }
+    const answer = (await response.json()) as IpWhoIsResponse
+    if (!answer.success) onError(answer.message ?? 'unsuccessful')
+    return toVoteLocation(answer)
+  } catch (error) {
+    onError(String(error))
+    return null
   }
 }
 

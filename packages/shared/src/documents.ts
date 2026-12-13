@@ -189,16 +189,14 @@ export interface WhoMadeWhatDoc<T> extends WhoMadeWhat {
 }
 
 /**
- * Where a ballot came from, as the IP geolocation database (MaxMind GeoLite2 City) gives
- * it: the database's guess for the voter's internet address, never the address itself.
- * Coordinates are the middle of the guessed city or ZIP, not the voter's spot. Every field
- * is optional because the database often knows only the country.
+ * Where a ballot came from, as the IP lookup (ipwho.is) gives it: its guess for the
+ * voter's internet address, never the address itself. Coordinates are the middle of the
+ * guessed city or ZIP, not the voter's spot. Every field is optional because the lookup
+ * sometimes knows only the country.
  */
 export interface VoteLocation {
   latitude?: number
   longitude?: number
-  /** How far off the coordinates may be, in km (the database's own estimate). */
-  accuracyRadiusKm?: number
   city?: string
   /** State or province name, e.g. "Texas". */
   region?: string
@@ -208,8 +206,6 @@ export interface VoteLocation {
   country?: string
   /** ISO 3166-1 alpha-2, e.g. "US". */
   countryCode?: string
-  /** US metro (DMA) code, when the database has one. */
-  metroCode?: number
   /** IANA time zone, e.g. "America/Chicago". */
   timeZone?: string
 }
