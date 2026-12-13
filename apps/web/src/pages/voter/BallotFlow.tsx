@@ -12,6 +12,7 @@ import {
   saveBallotDraft,
 } from '../../lib/ballotDraft.ts'
 import { submitBallot } from '../../lib/ballots.ts'
+import { recordVoteLocation } from '../../lib/warRoom.ts'
 import type { Event } from '../../lib/data.ts'
 import { reconnectFirestore } from '../../lib/firebase.ts'
 import { reportSlow } from '../../lib/monitoring.ts'
@@ -147,6 +148,8 @@ export function BallotFlow({
       // without waiting for the ballot listener, which a stalled connection can hold up.
       const rankings = await submitBallot(event.id, uid, ballot)
       clearBallotDraft(event.id, uid)
+      // A pin on the admins' war room map; nothing waits for it.
+      void recordVoteLocation(event.id)
       // The page then leaves the ballot's screens (`useLeaveBallotScreens`).
       onSent(rankings)
     } catch (e) {

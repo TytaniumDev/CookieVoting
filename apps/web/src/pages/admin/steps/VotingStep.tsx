@@ -149,6 +149,12 @@ export function VotingStep({
         <StageControl event={event} />
       </Card>
       <div className="flex flex-wrap gap-2">
+        <Link
+          to={`/admin/events/${event.id}/war-room`}
+          className={buttonClasses({ variant: 'secondary' })}
+        >
+          Open the war room
+        </Link>
         {event.status !== 'voting' && (
           <Link to={`/event/${event.id}/results`} className={buttonClasses()}>
             See results
