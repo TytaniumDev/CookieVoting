@@ -20,8 +20,9 @@ import {
 import { lockBallot, updateBallotCategory } from '../../lib/ballots.ts'
 import type { Event } from '../../lib/data.ts'
 import { reconnectFirestore } from '../../lib/firebase.ts'
-import { reportSlow } from '../../lib/monitoring.ts'
+import { reportError, reportSlow } from '../../lib/monitoring.ts'
 import { useTakingLong } from '../../lib/useTakingLong.ts'
+import { useTimedWait } from '../../lib/useTimedWait.ts'
 import type { VotableCategory } from './BallotFlow.tsx'
 import { CategoryStep } from './CategoryStep.tsx'
 import { placesIn, withFirstPlaces } from './ballotScreen.ts'
@@ -84,6 +85,7 @@ export function WaitingRoom({
   // Best overall offers the cookies the voter has 1st now, changes included.
   const categories = withFirstPlaces(allCategories, rankings)
   const [slow, restartWait] = useTakingLong(saving)
+  useTimedWait(saving, 'save-category')
   const [reconnecting, setReconnecting] = useState(false)
   // Locked this visit: the ballot listener reports it once its connection catches up.
   const [lockedNow, setLockedNow] = useState(false)
@@ -129,7 +131,8 @@ export function WaitingRoom({
       setLockedNow(true)
       setConfirmingLock(false)
       openWho()
-    } catch {
+    } catch (e) {
+      reportError(e, 'lock-ballot')
       setLockError('Your picks couldn’t be locked. Check your connection and try again.')
     } finally {
       setLocking(false)
@@ -157,6 +160,8 @@ export function WaitingRoom({
       close()
     } catch (e) {
       const code = (e as { code?: string }).code
+      // Voting closing first is expected; anything else is a change that didn't save.
+      if (code !== 'permission-denied') reportError(e, 'save-category')
       setError(
         code === 'permission-denied'
           ? 'Voting has closed, so your picks can’t be changed now.'

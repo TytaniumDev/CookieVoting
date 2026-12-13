@@ -4,6 +4,7 @@ import { Alert } from '../../components/Alert/Alert.tsx'
 import { Button } from '../../components/Button/Button.tsx'
 import { Card } from '../../components/Card/Card.tsx'
 import { TextField } from '../../components/TextField/TextField.tsx'
+import { reportError } from '../../lib/monitoring.ts'
 import { createEvent } from '../../lib/mutations.ts'
 
 export function NewEventPage() {
@@ -26,6 +27,7 @@ export function NewEventPage() {
             // In place of this form, so Back goes to the events rather than an empty form.
             void navigate(`/admin/events/${eventId}`, { replace: true })
           } catch (err) {
+            reportError(err, 'create-event')
             setError(err instanceof Error ? err.message : String(err))
             setSaving(false)
           }

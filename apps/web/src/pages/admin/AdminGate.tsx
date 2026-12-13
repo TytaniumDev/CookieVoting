@@ -5,7 +5,10 @@ import { SignInPanel } from '../../components/SignInPanel/SignInPanel.tsx'
 import { Spinner } from '../../components/Spinner/Spinner.tsx'
 import { signInWithGoogle, signOut, useAuthUser, useIsAdmin } from '../../lib/auth.ts'
 import { useOwnAdminRequest } from '../../lib/data.ts'
+import { reportError } from '../../lib/monitoring.ts'
 import { requestAdminAccess } from '../../lib/mutations.ts'
+
+const USER_CANCELLED = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request'])
 
 /** Wraps every admin page: only signed-in Google accounts on the admin list get through. */
 export function AdminGate() {
@@ -20,12 +23,14 @@ export function AdminGate() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, name: string) {
     setBusy(true)
     setError(null)
     try {
       await action()
     } catch (e) {
+      // Closing Google's sign-in pop-up isn't a failure.
+      if (!USER_CANCELLED.has((e as { code?: string }).code ?? '')) reportError(e, name)
       setError(e instanceof Error ? e.message : String(e))
     } finally {
       setBusy(false)
@@ -52,10 +57,14 @@ export function AdminGate() {
       requested={request.status === 'ready' && request.data !== null}
       busy={busy || (googleEmail !== null && request.status === 'loading')}
       error={error}
-      onSignIn={() => run(signInWithGoogle)}
-      onSignOut={() => run(signOut)}
+      onSignIn={() => run(signInWithGoogle, 'sign-in')}
+      onSignOut={() => run(signOut, 'sign-out')}
       onRequestAccess={() =>
-        googleEmail && run(() => requestAdminAccess(googleEmail, signedIn?.displayName ?? null))
+        googleEmail &&
+        run(
+          () => requestAdminAccess(googleEmail, signedIn?.displayName ?? null),
+          'request-admin-access',
+        )
       }
     />
   )

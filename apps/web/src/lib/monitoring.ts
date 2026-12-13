@@ -1,7 +1,20 @@
-import { captureException, captureMessage, init } from '@sentry/react'
+import {
+  captureException,
+  captureMessage,
+  consoleLoggingIntegration,
+  init,
+  startInactiveSpan,
+} from '@sentry/react'
 import { reactRouterBrowserTracingIntegration } from '@sentry/react/react-router'
 
 const dsn = import.meta.env.VITE_SENTRY_DSN
+
+/**
+ * Harmless and not worth an alert: React Router's page crossfades (view transitions) reject
+ * when a quick second tap skips or replaces one, but the page still changes
+ * (COOKIE-VOTING-9, -A, -D).
+ */
+export const IGNORED_ERRORS = [/Transition was skipped/, /view transition aborted/i]
 
 /**
  * Starts Sentry error reporting. Only deploy builds get a DSN, so
@@ -14,17 +27,45 @@ export function initMonitoring() {
     dsn,
     environment: import.meta.env.VITE_SENTRY_ENVIRONMENT ?? 'production',
     release: import.meta.env.VITE_SENTRY_RELEASE,
-    integrations: [reactRouterBrowserTracingIntegration()],
-    // A few page loads and navigations are enough to spot slow screens on the free plan.
-    tracesSampleRate: 0.1,
+    integrations: [
+      reactRouterBrowserTracingIntegration(),
+      // Firebase logs connection trouble ("Could not reach Cloud Firestore backend", …) as
+      // console warnings; as Sentry logs they sit beside the slow page's trace.
+      consoleLoggingIntegration({ levels: ['warn', 'error'] }),
+    ],
+    // Every page load and wait: traffic is a few hundred voters on event days, far inside
+    // the free plan's span quota, and a 10% sample was too thin to show a slow minority.
+    tracesSampleRate: 1,
+    ignoreErrors: IGNORED_ERRORS,
     // Voters are anonymous; don't attach user details or cookies.
     dataCollection: { userInfo: false, cookies: false },
   })
 }
 
+/**
+ * What went wrong for the user, as the `ux` tag, so one Sentry alert covers every kind:
+ * - `failed`: an action failed and the page said so (a save, a vote, a sign-in);
+ * - `load-failed`: a page couldn't load its data and showed "Something went wrong";
+ * - `slow`: a load or save is taking far too long (still waiting after 10 s).
+ */
+export type UxProblem = 'failed' | 'load-failed' | 'slow'
+
 /** Reports an error the UI already showed to the user (a failed save, upload, …). */
 export function reportError(error: unknown, action: string) {
-  captureException(error, { tags: { action } })
+  captureException(error, { tags: { action, ux: 'failed' satisfies UxProblem } })
+}
+
+/**
+ * Reports a realtime listener that failed, so its page shows an error instead of data.
+ * `listener` names what was being read (`event`, `ballot`, …), never ids or emails.
+ */
+export function reportLoadFailed(error: unknown, listener: string) {
+  const code = (error as { code?: unknown } | null)?.code
+  captureException(error, {
+    tags: { listener, ux: 'load-failed' satisfies UxProblem },
+    // One issue per listener and Firestore error code, not one for all of them.
+    fingerprint: ['load-failed', listener, typeof code === 'string' ? code : 'unknown'],
+  })
 }
 
 export { reactErrorHandler, wrapCreateBrowserRouter } from '@sentry/react'
@@ -34,5 +75,20 @@ export { reactErrorHandler, wrapCreateBrowserRouter } from '@sentry/react'
  * loading), so Sentry shows how often phones get stuck and the breadcrumbs before it.
  */
 export function reportSlow(action: string) {
-  captureMessage(`Still waiting: ${action}`, { level: 'warning', tags: { action } })
+  captureMessage(`Still waiting: ${action}`, {
+    level: 'warning',
+    tags: { action, ux: 'slow' satisfies UxProblem },
+    // One issue per wait ("Loading the event", "submit-ballot", …), titled by it.
+    fingerprint: ['still-waiting', action],
+  })
+}
+
+/**
+ * Times something the user waits on (a page's spinner, a vote sending) as a `ui.wait`
+ * span named `action`, so Sentry has how long every wait took, not only the ones that
+ * passed 10 s. Call the returned function when the wait ends.
+ */
+export function startWait(action: string): () => void {
+  const span = startInactiveSpan({ name: action, op: 'ui.wait' })
+  return () => span.end()
 }

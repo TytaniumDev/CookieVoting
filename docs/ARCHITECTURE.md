@@ -500,11 +500,26 @@ loading a page stay inline, where the page would be.
 
 Errors go to **Sentry** (owner decision, 2026-10-14; `lib/monitoring.ts`): every
 error shown through `useShowError`, plus anything React catches or can't recover
-from (`createRoot` error hooks). Router navigations are traced at 10%. It's only on
+from (`createRoot` error hooks). It's only on
 in deploy builds with `SENTRY_DSN` (SETUP.md §6), never in dev, tests or emulator
 builds. No user details or cookies are sent. With an auth token, the deploy build
 uploads hidden source maps and deletes them, so they're never served. It costs
 about 10 KB gzipped on every page and fits Sentry's free plan.
+
+**Problems that aren't crashes** (2026-12-13) are reported too, each tagged `ux` so one
+alert covers them: `failed` (an action the page said failed: a vote, a change, a lock, an
+admin save or sign-in; "voting has closed" and a closed sign-in pop-up aren't failures),
+`load-failed` (a realtime listener failed and its page shows "Something went wrong";
+`useSubscription` reports it, grouped by what it reads and the Firestore error code) and
+`slow` (a load or save still waiting after 10 s, one issue per wait). Every wait the user
+sees (`PageLoading`'s spinner, sending a ballot, saving a change) is also timed as a
+`ui.wait` span (`useTimedWait`), so slow-but-not-stuck waits show. Every page load and
+navigation is traced (`tracesSampleRate: 1`; a few hundred voters a year is far inside
+the free span quota), with web vitals, and Firebase's console warnings and errors are sent
+as Sentry logs beside the trace. React Router's skipped view transitions (AbortError) are
+ignored as harmless. Sentry alerts email the owner, production only: a new or returning
+`ux` issue; any `ux` issue 5+ times in an hour; p75 of `ui.wait` over 3 s or LCP over 4 s
+in an hour.
 
 **Feedback** (owner decision, 2026-12-13): no in-app feedback button. The 💬 _Feedback_
 button (Sentry's feedback form plus a session replay, added 2026-10-15) was removed, with
