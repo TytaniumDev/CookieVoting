@@ -33,10 +33,11 @@ export function AppLayout() {
   const eventId = useMatch('/event/:eventId/*')?.params.eventId
   const home = eventId ? `/event/${encodeURIComponent(eventId)}` : '/'
   return (
-    // A page that marks itself `data-festive` (the ballot) gets a cranberry backdrop with snow.
+    // A page that marks itself `data-festive` (the ballot) gets a cranberry backdrop with snow;
+    // one that's also `data-bonus` (a bonus category's ballot) a gold one.
     // Clipped sideways: rows that reach the screen's edges (`SlideShow`) are 100vw wide, which
     // counts a desktop scrollbar too.
-    <div className="group/page relative flex min-h-dvh flex-col overflow-x-clip has-[[data-festive]]:bg-primary">
+    <div className="group/page relative flex min-h-dvh flex-col overflow-x-clip has-[[data-festive]:not([data-bonus])]:bg-primary has-[[data-bonus]]:bg-accent">
       <Snowfall count={30} className="hidden group-has-[[data-festive]]/page:block" />
       {/*
         Pinned to the top, like an app's title bar; it also keeps Safari 26's top bar

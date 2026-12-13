@@ -101,6 +101,15 @@ describe('cookiesByCategory', () => {
     expect(byCategory.get('best')?.map((c) => c.id)).toEqual(['a', 'c'])
   })
 
+  it('gives a "from 1st places" category every cookie in a normal category', () => {
+    const plates = eventPlates([plate('p1', 0, { a: 'trees', b: 'gone' })], [])
+    const byCategory = cookiesByCategory(plates, [
+      { id: 'trees' },
+      { id: 'best', bonus: { cookieIds: [], fromFirstPlaces: true } },
+    ])
+    expect(byCategory.get('best')?.map((c) => c.id)).toEqual(['a'])
+  })
+
   it('never puts a cookie in a bonus category by its tag', () => {
     const plates = eventPlates([plate('p1', 0, { a: 'best' })], [])
     const byCategory = cookiesByCategory(plates, [{ id: 'best', bonus: { cookieIds: [] } }])

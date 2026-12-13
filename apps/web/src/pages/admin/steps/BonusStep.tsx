@@ -16,6 +16,7 @@ import {
   renameCategory,
   setBonusAllCookies,
   setBonusCookies,
+  setBonusFromFirstPlaces,
   setBonusInTotal,
 } from '../../../lib/mutations.ts'
 
@@ -62,6 +63,7 @@ export function BonusStep({
     ]
   })
   const allCookies = selected?.bonus?.allCookies === true
+  const fromFirstPlaces = selected?.bonus?.fromFirstPlaces === true
   const allCount = groups.reduce((n, g) => n + g.cookies.length, 0)
   const ballotCount = results.status === 'ready' ? (results.data?.ballotCount ?? 0) : 0
 
@@ -90,8 +92,9 @@ export function BonusStep({
           {bonuses.length > 0 && <span className="text-ink-muted">({bonuses.length})</span>}
         </h2>
         <p className="text-ink-muted">
-          Extra prizes, like Best overall. Voters pick their top 3 from the cookies you choose,
-          which are already in a category, so there's nothing new to photograph. Optional.
+          Extra prizes, like Most festive. Voters pick one favourite from the cookies you choose,
+          which are already in a category, so there's nothing new to photograph. Optional, and
+          voters can skip them.
         </p>
       </div>
 
@@ -120,18 +123,30 @@ export function BonusStep({
             onSave={(name) => void run(() => renameCategory(eventId, selected.id, name))}
           />
           <BonusOption
+            label="Pick from each voter's 1st places"
+            hint="Like Best overall: voters choose one of the cookies they put 1st in the other categories. Always the last vote."
+            checked={fromFirstPlaces}
+            onChange={(on) => void run(() => setBonusFromFirstPlaces(eventId, selected.id, on))}
+          />
+          <BonusOption
             label="Include in total vote results"
             hint="Its points add to each baker's total on the leaderboard. Off: it's a prize of its own."
             checked={selected.bonus?.inTotal === true}
             onChange={(on) => void run(() => setBonusInTotal(eventId, selected.id, on))}
           />
-          <BonusOption
-            label="Every cookie"
-            hint="Every cookie in a category is in it, including ones tagged later. Off: you pick them."
-            checked={allCookies}
-            onChange={(on) => void run(() => setBonusAllCookies(eventId, selected.id, on))}
-          />
-          {allCookies ? (
+          {!fromFirstPlaces && (
+            <BonusOption
+              label="Every cookie"
+              hint="Every cookie in a category is in it, including ones tagged later. Off: you pick them."
+              checked={allCookies}
+              onChange={(on) => void run(() => setBonusAllCookies(eventId, selected.id, on))}
+            />
+          )}
+          {fromFirstPlaces ? (
+            <p className="font-bold text-ink-muted">
+              Each voter sees just the cookies they put 1st, so there’s nothing to pick here.
+            </p>
+          ) : allCookies ? (
             <p className="font-bold text-ink-muted" aria-live="polite">
               {allCount === 0
                 ? 'No cookies are in a category yet. They join as they’re tagged.'

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { allPlacesGiven, awardPlace, emptyPlaces, maxPicksFor, rankOf } from './ballot.ts'
+import {
+  allPlacesGiven,
+  awardPlace,
+  emptyPlaces,
+  firstPlaces,
+  maxPicksFor,
+  rankOf,
+} from './ballot.ts'
 
 describe('maxPicksFor', () => {
   it('caps picks at three', () => {
@@ -9,6 +16,18 @@ describe('maxPicksFor', () => {
   it('allows fewer picks when a category has fewer cookies', () => {
     expect(maxPicksFor(2)).toBe(2)
     expect(maxPicksFor(0)).toBe(0)
+  })
+
+  it('allows one pick in a bonus category', () => {
+    expect(maxPicksFor(12, true)).toBe(1)
+    expect(maxPicksFor(0, true)).toBe(0)
+  })
+})
+
+describe('firstPlaces', () => {
+  it("collects each other category's 1st place, skipping gaps", () => {
+    const picks = { a: ['x', 'y'], b: [null, 'z'], c: ['x'], best: ['w'], d: [] }
+    expect([...firstPlaces(picks, 'best')]).toEqual(['x'])
   })
 })
 

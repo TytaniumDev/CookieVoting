@@ -50,7 +50,9 @@ export function PicksSummary({ categories, rankings, onEdit, className = '' }: P
                 ))}
               </span>
             ) : (
-              <span className="text-sm text-ink-muted">No votes here yet.</span>
+              <span className="text-sm text-ink-muted">
+                {category.bonus && rankings[category.id] ? 'Skipped' : 'No votes here yet.'}
+              </span>
             )
           const name = (
             <span className="min-w-0 font-display text-lg font-semibold">{category.name}</span>

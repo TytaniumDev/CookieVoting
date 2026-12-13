@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { inDisplayOrder, newBonusName, suggestCategoryNames } from './categories.ts'
+import {
+  inDisplayOrder,
+  newBonusDetails,
+  newBonusName,
+  suggestCategoryNames,
+} from './categories.ts'
 
 const past = [
   'Gingerbread',
@@ -48,6 +53,22 @@ describe('inDisplayOrder', () => {
       { id: 'a', order: 1, bonus: null },
     ])
     expect(sorted.map((c) => c.id)).toEqual(['a', 'b', 'best', 'festive'])
+  })
+
+  it('always puts a "from 1st places" category (Best overall) last', () => {
+    const sorted = inDisplayOrder([
+      { id: 'best', order: 0, bonus: { cookieIds: [], fromFirstPlaces: true } },
+      { id: 'festive', order: 1, bonus: { cookieIds: [] } },
+      { id: 'a', order: 0 },
+    ])
+    expect(sorted.map((c) => c.id)).toEqual(['a', 'festive', 'best'])
+  })
+})
+
+describe('newBonusDetails', () => {
+  it('makes Best overall pick from 1st places, and nothing else', () => {
+    expect(newBonusDetails(' best  Overall')).toEqual({ cookieIds: [], fromFirstPlaces: true })
+    expect(newBonusDetails('Most festive')).toEqual({ cookieIds: [] })
   })
 })
 

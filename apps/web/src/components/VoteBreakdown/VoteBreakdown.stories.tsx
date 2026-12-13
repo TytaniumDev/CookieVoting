@@ -67,3 +67,14 @@ export const OpenAndClose: Story = {
     await waitFor(() => expect(screen.getByRole('dialog', { hidden: true })).not.toBeVisible())
   },
 }
+
+/** A bonus category: one vote each, so just who picked it and who picked another. */
+export const OnePick: Story = {
+  args: { cookie: { ...cookie, points: 27, votes: [9, 0, 0], voters: 20, onePick: true } },
+  play: async () => {
+    await expect(screen.getByText('Picked it')).toBeVisible()
+    await expect(screen.getByText('Picked another cookie')).toBeVisible()
+    await expect(screen.queryByText('2nd place')).toBeNull()
+    await expect(screen.getByText('11 votes')).toBeVisible()
+  },
+}
