@@ -33,3 +33,6 @@ emulator-data/
 .vscode/*
 !.vscode/extensions.json
 *.sw?
+
+# MaxMind GeoLite2 database, downloaded by the deploy (docs/SETUP.md §8)
+functions/geoip/

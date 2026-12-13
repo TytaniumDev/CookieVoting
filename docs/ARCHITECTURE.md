@@ -212,6 +212,21 @@ recompute; the page then just doesn't open a breakdown.
 
 Types for ballots and results are defined in `packages/shared/src/types.ts`.
 
+```
+events/{eventId}/votePins/{autoId}      written by Cloud Functions only; read: admin
+  { createdAt,
+    location: VoteLocation | null }      // GeoLite2 City result: lat/long, accuracyRadiusKm,
+                                         // city, region(+Code), postalCode, country(+Code),
+                                         // metroCode, timeZone (each optional)
+events/{eventId}/votePinMarkers/{uid}   {} written by Cloud Functions only; nobody reads it
+events/{eventId}/presence/{uid}         { lastSeen }   create/update/delete: owner; read: admin
+```
+
+**War room** (owner, 2026-12-12). Pins carry no uid and live apart from ballots, so a
+location can't be tied to anyone's picks; the voter's address is used for the lookup
+and never stored. Ballots without a pin (sent before this, or a failed call) count as
+usual. `VoteLocation` is in `packages/shared/src/documents.ts`.
+
 - **Cookie order and numbers.** The `cookies` array order is the display order.
   The plate editor sorts it into reading order (top-to-bottom, left-to-right)
   on save. Only admins see numbers (`#1…#n` in that order, in the plate editor).
@@ -796,6 +811,28 @@ A ballot pick for a cookie that has since been deleted is dropped by
 Admins watch `results/live.ballotCount` for the live vote count (one listener,
 one read per update).
 
+### War room (admin)
+
+`/admin/events/:id/war-room` shows Ballots in (`results/live.ballotCount`), Voting now
+and a US map of where ballots came from (owner, 2026-12-12).
+
+- **Locations.** After `submitBallot` succeeds, the voter's page calls the
+  `recordVoteLocation` callable (fire and forget; the Functions SDK is imported lazily).
+  It takes the first `X-Forwarded-For` address, looks it up in the GeoLite2 City database
+  bundled into `functions/dist/geoip/` at deploy (SETUP.md §10), and in one transaction
+  checks the ballot exists, creates the uid's marker and adds a pin. A second call adds
+  nothing. Without the database every pin's location is null. The map draws a dot per
+  city (`groupSpots`) only for US pins with a city; a country-only result (its
+  coordinates are the country's middle) counts under its state or country, not as a dot.
+- **Voting now.** Voter and results pages write `presence/{uid}.lastSeen` (server time)
+  on load and every 60 s while visible, and delete it when hidden, left or unmounted
+  (`usePresenceHeartbeat`). The war room listens to the collection and counts docs seen
+  in the last 2.5 min. A Firestore heartbeat was picked over Realtime Database presence:
+  no new service to enable, and well inside the free tier at this size.
+- **Map.** `UsMap` draws us-atlas's pre-projected Albers USA states (Alaska and Hawaii
+  inset) and projects pins with the matching `geoAlbersUsa` from d3-geo. Both are only in
+  the war room's lazy chunk.
+
 ## Free-tier budget (200 voters, 15 categories, 8 cookies each)
 
 | Resource                              | Per event | Free quota   |
@@ -804,8 +841,8 @@ one read per update).
 | Photo egress (200 voters × 15 photos) | ~1.4 GB   | 100 GB/month |
 | Hosting transfer (~300 KB gz × 200)   | ~60 MB    | 360 MB/day   |
 | Firestore reads (tally + listeners)   | ~30K      | 50K/day      |
-| Firestore writes                      | < 1K      | 20K/day      |
-| Function invocations                  | ~250      | 2M/month     |
+| Firestore writes (+ presence beats)   | ~3K       | 20K/day      |
+| Function invocations                  | ~450      | 2M/month     |
 | reCAPTCHA assessments (App Check)     | ~200–400  | 10K/month    |
 
 The voter bundle measured at phase 10 is about 300 KB gzipped (the Firebase
@@ -813,6 +850,10 @@ SDK is 170 KB of it). Admins also download the tap-to-select model and runtime
 (~10 MB) once per device, which is fine for a handful of admins. Once results
 open, every open results page gets one read per recompute; late ballots are
 few, so this stays small (200 viewers × 20 late ballots = 4K reads).
+
+The war room adds about one presence write per open voter page per minute (200 voters
+× ~10 minutes ≈ 2K writes) and the same in reads for each admin watching it, plus one
+callable and two writes per ballot.
 
 Set a Google Cloud budget alert (e.g. $1) on the Blaze project as a tripwire.
 

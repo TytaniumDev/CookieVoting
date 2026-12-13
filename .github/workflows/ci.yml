@@ -225,6 +225,23 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       # --force deletes functions that aren't in this repo (including the previous
       # attempt's) and indexes that aren't in firebase/firestore.indexes.json.
+      # War room vote locations (docs/SETUP.md §10). functions/build.mjs bundles the file
+      # when it's there; until the MaxMind secrets exist, pins just have no location.
+      - name: Download the GeoLite2 City database
+        env:
+          MAXMIND_ACCOUNT_ID: ${{ secrets.MAXMIND_ACCOUNT_ID }}
+          MAXMIND_LICENSE_KEY: ${{ secrets.MAXMIND_LICENSE_KEY }}
+        run: |
+          if [ -z "$MAXMIND_ACCOUNT_ID" ] || [ -z "$MAXMIND_LICENSE_KEY" ]; then
+            echo "::notice::MAXMIND_ACCOUNT_ID or MAXMIND_LICENSE_KEY isn't set, so war room pins have no location. See docs/SETUP.md §10."
+            exit 0
+          fi
+          workdir="$(mktemp -d)"
+          curl -fsSL -u "$MAXMIND_ACCOUNT_ID:$MAXMIND_LICENSE_KEY" -o "$workdir/city.tar.gz" \
+            'https://download.maxmind.com/geoip/databases/GeoLite2-City/download?suffix=tar.gz'
+          tar -xzf "$workdir/city.tar.gz" -C "$workdir"
+          mkdir -p functions/geoip
+          mv "$workdir"/GeoLite2-City_*/GeoLite2-City.mmdb functions/geoip/
       - name: Deploy rules, indexes, functions and hosting
         run: npx firebase deploy --project cookie-voting --only firestore,storage,functions,hosting --force --non-interactive
       # Read-only checks that the live site came up: config, sign-in, App Check, 404,

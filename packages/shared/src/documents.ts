@@ -31,6 +31,10 @@ export const paths = {
   ballot: (eventId: string, uid: string) => `events/${eventId}/ballots/${uid}`,
   results: (eventId: string) => `events/${eventId}/results/live`,
   whoMadeWhat: (eventId: string) => `events/${eventId}/whoMadeWhat/live`,
+  votePins: (eventId: string) => `events/${eventId}/votePins`,
+  votePinMarker: (eventId: string, uid: string) => `events/${eventId}/votePinMarkers/${uid}`,
+  presence: (eventId: string) => `events/${eventId}/presence`,
+  presenceOf: (eventId: string, uid: string) => `events/${eventId}/presence/${uid}`,
   platePhoto: (eventId: string, fileName: string) => `events/${eventId}/plates/${fileName}`,
 } as const
 
@@ -182,4 +186,50 @@ export interface ResultsDoc<T> {
  */
 export interface WhoMadeWhatDoc<T> extends WhoMadeWhat {
   updatedAt: T
+}
+
+/**
+ * Where a ballot came from, as the IP geolocation database (MaxMind GeoLite2 City) gives
+ * it: the database's guess for the voter's internet address, never the address itself.
+ * Coordinates are the middle of the guessed city or ZIP, not the voter's spot. Every field
+ * is optional because the database often knows only the country.
+ */
+export interface VoteLocation {
+  latitude?: number
+  longitude?: number
+  /** How far off the coordinates may be, in km (the database's own estimate). */
+  accuracyRadiusKm?: number
+  city?: string
+  /** State or province name, e.g. "Texas". */
+  region?: string
+  /** ISO 3166-2 subdivision code without the country, e.g. "TX". */
+  regionCode?: string
+  postalCode?: string
+  country?: string
+  /** ISO 3166-1 alpha-2, e.g. "US". */
+  countryCode?: string
+  /** US metro (DMA) code, when the database has one. */
+  metroCode?: number
+  /** IANA time zone, e.g. "America/Chicago". */
+  timeZone?: string
+}
+
+/**
+ * `events/{eventId}/votePins/{autoId}`: one per ballot sent, for the admin war room map.
+ * Written by Cloud Functions only; no voter id, and not on the ballot, so a pin can't be
+ * tied to anyone's picks (owner, 2026-12-12). `location` is null when the lookup found
+ * nothing (no database, a private address, an unknown range).
+ */
+export interface VotePinDoc<T> {
+  createdAt: T
+  location: VoteLocation | null
+}
+
+/**
+ * `events/{eventId}/presence/{uid}`: a voter page open on some device, for the war room's
+ * "voting now" count. The page refreshes `lastSeen` every minute while it's visible and
+ * deletes the doc when it's hidden or closed.
+ */
+export interface PresenceDoc<T> {
+  lastSeen: T
 }
