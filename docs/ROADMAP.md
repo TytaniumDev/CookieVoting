@@ -1162,3 +1162,20 @@ Adding admins needs no owner step: see SETUP.md §9.
   SETUP.md §10. Nothing for the owner to set up.
 - Risk: the 1,000/day limit is per calling address, and Google's function servers share
   addresses, so another tenant could use it up; pins then just have no location.
+
+### Session — 2026-12-13 (Cookies step laptop layout)
+
+- Owner asked for a laptop layout that shows which baker is missing cookies. Mocks:
+  https://claude.ai/artifact/4uBgzjRdn7awNVEAHDkMbt. From 1024 px wide (`lg`) the Cookies step has:
+  - photos as a column of pictures down the left, no names, scrolling on its own, with
+    Add photos pinned at its foot (`PlateTabs rail`) and Delete on the selected photo;
+  - two centred rows over everything (`TaggingProgress`): every baker as "Name – N" (their
+    cookies event-wide, gold at 0), then every category, filled in for the ones the selected
+    baker has a cookie in;
+  - each row starts with a dashed "This photo: …" chip (`WholePhotoChip`) for the whole
+    photo's baker/category; it stays put while only the chips after it scroll.
+- The selected baker is the suggested one on a one-category photo, else the chip tapped,
+  the photo's baker, the last baker tagged, this photo's first baker, or the first on the
+  roster. On a one-baker photo, tapping a category still picks the next one (dashed).
+- Phones keep the old layout (`useMediaQuery(WIDE)` picks which controls render, so
+  labels aren't duplicated in the DOM).

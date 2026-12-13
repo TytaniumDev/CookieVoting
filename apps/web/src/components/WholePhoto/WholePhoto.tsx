@@ -21,11 +21,11 @@ export interface WholePhotoProps {
 
 const MIXED = ''
 
-function TrashIcon() {
+export function TrashIcon({ className = 'size-6' }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="size-6"
+      className={className}
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
@@ -65,6 +65,51 @@ function Picker({
             ? 'border-secondary bg-secondary-subtle text-on-secondary-subtle'
             : 'border-border-strong bg-surface text-ink'
         }`}
+      >
+        <option value={MIXED}>Mixed</option>
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
+export interface WholePhotoChipProps {
+  /** Which setting it is: names it "Whole photo’s baker" or "Whole photo’s category". */
+  kind: 'baker' | 'category'
+  options: readonly WholePhotoOption[]
+  /** What the whole photo is, or null when it's mixed. */
+  value: string | null
+  onChange: (id: string | null) => void
+}
+
+/**
+ * One of the whole photo's settings as a dashed chip, to start the baker or category row
+ * on wide screens (owner decision, 2026-12-13): "This photo: Mixed", or the one baker or
+ * category the whole photo is. A native select underneath, so it opens the usual list.
+ */
+export function WholePhotoChip({ kind, options, value, onChange }: WholePhotoChipProps) {
+  const set = value !== null
+  return (
+    <div
+      className={`relative flex min-h-11 items-center gap-1.5 rounded-control border-2 border-dashed px-3 font-bold whitespace-nowrap focus-within:outline-2 focus-within:outline-focus ${
+        set
+          ? 'border-secondary bg-secondary-subtle text-on-secondary-subtle'
+          : 'border-border-strong bg-surface text-ink'
+      }`}
+    >
+      <span aria-hidden="true" className="text-xs font-extrabold text-ink-muted">
+        This photo:
+      </span>
+      <span aria-hidden="true">{options.find((o) => o.id === value)?.name ?? 'Mixed'} ▾</span>
+      <select
+        aria-label={`Whole photo’s ${kind}`}
+        value={value ?? MIXED}
+        onChange={(e) => onChange(e.target.value === MIXED ? null : e.target.value)}
+        className="absolute inset-0 cursor-pointer opacity-0"
       >
         <option value={MIXED}>Mixed</option>
         {options.map((option) => (
