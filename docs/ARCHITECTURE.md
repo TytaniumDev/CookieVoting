@@ -529,8 +529,12 @@ navigation is traced (`tracesSampleRate: 1`; a few hundred voters a year is far 
 the free span quota), with web vitals, and Firebase's console warnings and errors are sent
 as Sentry logs beside the trace. React Router's skipped view transitions (AbortError) are
 ignored as harmless. Sentry alerts email the owner, production only: a new or returning
-`ux` issue; any `ux` issue 5+ times in an hour; p75 of `ui.wait` over 3 s or LCP over 4 s
-in an hour.
+`ux` issue; any `ux` issue 5+ times in an hour; 3+ `ui.wait` spans over 3 s, or 3+ page
+loads with LCP over 4 s, in an hour. They count slow ones rather than use a p75, because
+outside events an hour often has one visit, and one slow phone shouldn't email anyone
+(2026-12-13). The project's older "high priority issues" alert skips `ux` and metric
+issues, so each problem sends one email, not two. The voter's ballot listener retries a
+denied read (`retryDenied`): one came just after a voter's anonymous account changed.
 
 **Feedback** (owner decision, 2026-12-13): no in-app feedback button. The 💬 _Feedback_
 button (Sentry's feedback form plus a session replay, added 2026-10-15) was removed, with

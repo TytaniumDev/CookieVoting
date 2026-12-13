@@ -34,6 +34,7 @@ import {
 } from 'firebase/firestore'
 import { useMemo, useState } from 'react'
 import { db } from './firebase.ts'
+import { retryDenied } from './retryDenied.ts'
 import { useSubscription, type Subscribe, type Subscription } from './useSubscription.ts'
 
 /** A document's data plus its id. */
@@ -214,11 +215,14 @@ export function useSetup(eventId: string): Subscription<Setup | null> {
 /**
  * The signed-in voter's ballot once the server has it. Pass `null` until signed in. A
  * ballot still being sent reads as `null`, so "Thanks for voting" never shows for a vote
- * that a reload or a closed tab could still lose.
+ * that a reload or a closed tab could still lose. A denied read is tried again, since one
+ * can come just after a new anonymous sign-in (see `retryDenied`).
  */
 export function useBallot(eventId: string, uid: string | null): Subscription<Ballot | null> {
   return useSubscription(
-    uid === null ? null : watchSavedDoc(refs.ballot(eventId, uid) as DocumentReference<Ballot>),
+    uid === null
+      ? null
+      : retryDenied(watchSavedDoc(refs.ballot(eventId, uid) as DocumentReference<Ballot>)),
     `ballot/${eventId}/${uid}`,
   )
 }
