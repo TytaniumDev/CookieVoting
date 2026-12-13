@@ -533,7 +533,7 @@ The bucket needs a CORS config allowing `GET` so the in-browser model can read
 pixels from already-uploaded photos. `firebase/storage-cors.json` allows any
 origin: the photos are public anyway, and Cloud Storage can't wildcard part of
 an origin, which hosting preview channels (`cookie-voting--pr12-….web.app`)
-would need. The deploy job applies it with `gcloud storage buckets update`.
+would need. A CI job beside the deploy applies it with `gcloud storage buckets update`.
 
 ### Identifying cookies (admin, phone)
 
