@@ -233,12 +233,25 @@ test('seeing who made what locks the picks first', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Who made what' })).toBeVisible()
 })
 
-test('voting carries on after results open', async ({ page }) => {
-  // Bake-off 2024 has results open: someone who hasn't voted still goes straight into
-  // voting (owner, 2026-12-12), and the results offer them Vote now too.
+test('results open: choose to vote or go to the results', async ({ page }) => {
+  // Bake-off 2024 has results open: someone who hasn't voted picks between voting and the
+  // results (owner, 2026-12-13). Going to the results warns that voting is then off.
   await page.goto('/event/bake-off-2024')
+  await page.getByRole('button', { name: 'Vote', exact: true }).click()
   await expect(page.getByText('Category 1 of 2')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Give out all 3 medals to go on' })).toBeDisabled()
+})
+
+test('results open: continuing to the results locks voting on this device', async ({ page }) => {
+  await page.goto('/event/bake-off-2024')
+  await page.getByRole('button', { name: 'Continue to results' }).click()
+  await expect(page.getByText(/won’t be able to vote/)).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Continue to results' }).click()
+  await expect(page).toHaveURL(/\/event\/bake-off-2024\/results/)
+  await expect(page.getByRole('link', { name: /Vote now/ })).toBeHidden()
+  // The vote link now goes straight to the results.
+  await page.goto('/event/bake-off-2024')
+  await expect(page).toHaveURL(/\/results/)
 })
 
 test('scrolling the photo moves between cookies', async ({ page }) => {

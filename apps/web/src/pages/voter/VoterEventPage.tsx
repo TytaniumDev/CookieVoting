@@ -9,10 +9,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { Alert } from '../../components/Alert/Alert.tsx'
 import { Card } from '../../components/Card/Card.tsx'
+import { VoteOrResults } from '../../components/VoteOrResults/VoteOrResults.tsx'
 import { PageLoading } from '../../components/PageLoading/PageLoading.tsx'
 import { useVoter } from '../../lib/auth.ts'
 import { loadBallotDraft } from '../../lib/ballotDraft.ts'
 import { useBallot, useCategories, useEvent, useEventPlates } from '../../lib/data.ts'
+import { hasSkippedVoting, skipVoting } from '../../lib/skippedVoting.ts'
 import { usePresenceHeartbeat } from '../../lib/warRoom.ts'
 import { BallotFlow, type VotableCategory } from './BallotFlow.tsx'
 import { cameFromResults } from './fromResults.ts'
@@ -43,6 +45,9 @@ export function VoterEventPage() {
   // The ballot this visit sent, once the server has it. The page moves on with it rather
   // than waiting for the ballot listener, which a stalled connection on a phone can hold up.
   const [sent, setSent] = useState<BallotRankings | null>(null)
+  // Chose "Vote" on the landing page (or came from the results' Vote now link).
+  const [chosenToVote, setChosenToVote] = useState(() => cameFromResults(location.state))
+  const [skipped, setSkipped] = useState(false)
   const leavingBallot = useLeaveBallotScreens(
     ballot.status === 'ready' && (ballot.data !== null || sent !== null),
   )
@@ -93,6 +98,11 @@ export function VoterEventPage() {
   })
 
   const saved = ballot.data ?? (sent && { rankings: sent })
+  const skippedVoting = skipped || (uid !== null && hasSkippedVoting(eventId, uid))
+  // Told they can't vote once they go to the results, and went: the link is the results.
+  if (!saved && skippedVoting && current.status === 'results') {
+    return <Navigate to="results" replace />
+  }
   // Once voting has closed for good, the link is the results, voted or not (owner, 2026-12-11).
   // Results open earlier: voters who have voted go there, unless they just voted late.
   if (current.status === 'closed' || (saved && current.status === 'results' && !votedLate)) {
@@ -125,6 +135,21 @@ export function VoterEventPage() {
       <Alert tone="warning" title="Nothing to vote on yet">
         This event has no cookies yet. Check back soon.
       </Alert>
+    )
+  }
+  // Results are open but voting isn't closed: someone who hasn't voted picks between
+  // voting and the results (owner, 2026-12-13). Coming from the results' Vote now link
+  // already was that choice.
+  if (current.status === 'results' && !chosenToVote) {
+    return (
+      <VoteOrResults
+        eventName={current.name}
+        onVote={() => setChosenToVote(true)}
+        onSkipToResults={() => {
+          skipVoting(eventId, uid!)
+          setSkipped(true)
+        }}
+      />
     )
   }
   return (
