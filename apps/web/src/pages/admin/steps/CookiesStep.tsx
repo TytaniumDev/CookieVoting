@@ -5,6 +5,7 @@ import { Alert } from '../../../components/Alert/Alert.tsx'
 import { Button } from '../../../components/Button/Button.tsx'
 import { ConfirmDialog } from '../../../components/ConfirmDialog/ConfirmDialog.tsx'
 import { CookieMenu, type CookieMenuChoice } from '../../../components/CookieMenu/CookieMenu.tsx'
+import { CookiePreviews } from '../../../components/CookiePreviews/CookiePreviews.tsx'
 import {
   PlateEditor,
   type CookieTag,
@@ -407,29 +408,40 @@ export function CookiesStep({
       <div aria-live="polite" className="space-y-2 empty:hidden">
         {warnings}
       </div>
-      <PlateEditor
-        key={plate.id}
-        photo={plate.photo}
-        cookies={plate.cookies}
-        onChange={save}
-        tapToSelect={tapToSelect}
-        label={`${name} plate`}
-        // Leaves room for the Next button under the photo.
-        spaceBelow={84}
-        banner={<div aria-live="polite">{banner}</div>}
-        tags={askBaker || askCategory ? tags : undefined}
-        onCreate={(cookie) => {
-          const category = askCategory ? tagging.category : photoCategory
-          const baker = askBaker ? tagging.baker : photoBaker
-          if (category !== null) tagCategory(cookie.id, category)
-          if (baker !== null) tagBaker(cookie.id, baker)
-          // A tapped chip is used up.
-          setPicked(null)
-          // A mixed photo, or nothing left to suggest: open its menu so the admin picks.
-          return (askBaker && baker === null) || (askCategory && category === null)
-        }}
-        renderMenu={(cookie, { number, close, remove }) => menuFor(cookie, number, close, remove)}
-      />
+      {/* Beside the photo on wide screens, so a box that cuts a cookie off shows. */}
+      <div className="lg:flex lg:gap-4">
+        <PlateEditor
+          key={plate.id}
+          photo={plate.photo}
+          cookies={plate.cookies}
+          onChange={save}
+          tapToSelect={tapToSelect}
+          label={`${name} plate`}
+          // Leaves room for the Next button under the photo.
+          spaceBelow={84}
+          banner={<div aria-live="polite">{banner}</div>}
+          tags={askBaker || askCategory ? tags : undefined}
+          onCreate={(cookie) => {
+            const category = askCategory ? tagging.category : photoCategory
+            const baker = askBaker ? tagging.baker : photoBaker
+            if (category !== null) tagCategory(cookie.id, category)
+            if (baker !== null) tagBaker(cookie.id, baker)
+            // A tapped chip is used up.
+            setPicked(null)
+            // A mixed photo, or nothing left to suggest: open its menu so the admin picks.
+            return (askBaker && baker === null) || (askCategory && category === null)
+          }}
+          renderMenu={(cookie, { number, close, remove }) => menuFor(cookie, number, close, remove)}
+          // The photo sits next to its previews, not across a gap.
+          className="lg:min-w-0 lg:flex-1 lg:*:mr-0"
+        />
+        <CookiePreviews
+          photo={plate.photo}
+          cookies={plate.cookies}
+          captions={Object.fromEntries(Object.entries(tags).map(([id, tag]) => [id, tag.name]))}
+          className="mt-3 lg:mt-0 lg:w-28 lg:shrink-0"
+        />
+      </div>
       <div className="flex justify-end">
         {nextPlate ? (
           <Button

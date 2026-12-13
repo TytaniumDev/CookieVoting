@@ -230,6 +230,10 @@ test('an admin boxes the cookies on a plate', async ({ page }, testInfo) => {
   await expect(boxes).toHaveCount(1, { timeout: 15_000 })
   await tapOn(page, plate, [0.71, 0.73])
   await expect(boxes).toHaveCount(2, { timeout: 15_000 })
+  // Each boxed cookie shows beside the photo as voters will see it.
+  const previews = page.getByRole('region', { name: 'Cookies as voters see them' })
+  await expect(previews.getByRole('img')).toHaveCount(2)
+  await expect(previews.getByRole('img', { name: 'Cookie 2' })).toBeVisible()
 
   // Grow the new box (selected) from its bottom-right corner.
   const second = plate.getByRole('button', { name: 'Cookie 2' })

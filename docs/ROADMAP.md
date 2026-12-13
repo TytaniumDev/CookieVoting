@@ -998,6 +998,30 @@ Adding admins needs no owner step: see SETUP.md §9.
   normal category is in it, including ones tagged later. Unit tests in `plates`/`setup`,
   E2E ticks it.
 
+### Session — 2026-12-13 (faster CI and deploys)
+
+- Owner asked to speed up deploys (run 49043093531 took 5 m 27 s from merge to live).
+  Where it went: E2E desktop 3 m 45 s (npm ci 50 s, tests 2.1 min on 2 workers), then
+  the deploy job 1 m 36 s (build 14 s, installing gcloud 20 s).
+- Changes (no check dropped or made optional): `.github/actions/setup-deps` restores
+  `node_modules` from a lockfile-keyed cache instead of running `npm ci` in every job;
+  each E2E profile runs as two Playwright shards (`E2E_SHARD`), and two small
+  "End-to-end tests (Chromium, …)" jobs keep the check names branch protection requires;
+  on `main`, `build-production` builds the bundle while the checks run and `deploy` only
+  uploads it; the bucket CORS update (and gcloud) moved to its own `storage-cors` job
+  beside the deploy.
+- Note: a red shard turns both E2E summary checks red (a matrix's result covers all its
+  legs); the shard job names show which profile failed.
+
+### Session — 2026-12-13 (cookie previews beside the photo)
+
+- Owner asked to see the selected cookies cut out of the photo, ideally beside it, to
+  catch boxes that cut a cookie off. New `CookiePreviews`: each box as voters see it
+  (`CookieThumb`), captioned with its tag. A column as tall as the photo on its right from
+  `lg` up (scrolls when full; the photo hugs it), a sideways-scrolling row under the photo
+  on phones. Read-only for now.
+- Tests: stories (row, beside photo, no captions, empty); E2E checks a preview per box.
+
 ### Session — 2026-12-13 (tap a cookie, then pick baker and category)
 
 - Owner found the two chip rows on a mixed photo confusing and asked to tap a cookie, then

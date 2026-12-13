@@ -1,0 +1,37 @@
+name: Set up Node and dependencies
+description: >
+  Installs the Node version in .nvmrc and restores node_modules from a cache keyed on the
+  lockfile. On a miss it runs `npm ci` and saves the fresh install straight away (before
+  any build writes caches into node_modules).
+runs:
+  using: composite
+  steps:
+    - id: node
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+    - id: cache
+      uses: actions/cache/restore@v5
+      with:
+        path: |
+          node_modules
+          apps/*/node_modules
+          packages/*/node_modules
+          functions/node_modules
+          firebase/node_modules
+        key: node-modules-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      # Parallel jobs race to save the same key; only the first wins, which is fine.
+      continue-on-error: true
+      with:
+        path: |
+          node_modules
+          apps/*/node_modules
+          packages/*/node_modules
+          functions/node_modules
+          firebase/node_modules
+        key: ${{ steps.cache.outputs.cache-primary-key }}
