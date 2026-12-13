@@ -156,9 +156,9 @@ reference, and for a fresh project.
 
 CI (`.github/workflows/ci.yml`) deploys to `cookie-voting` on every push to
 `main` once tests pass: Firestore rules and indexes, Storage rules, Cloud
-Functions, hosting, and the photo bucket's CORS config. Pull requests get a
-hosting preview URL (valid 7 days) posted as a comment. Until the secret below
-exists, both jobs are skipped with a notice, so CI stays green.
+Functions, hosting, and the photo bucket's CORS config. Pull requests don't
+deploy anything (no hosting previews). Until the secret below exists, the deploy
+jobs are skipped with a notice, so CI stays green.
 
 Do steps 2a–2b first: the first deploy runs with `--force`, which deletes any
 function that isn't in this repo (including the old ones).
@@ -167,16 +167,16 @@ function that isn't in this repo (including the old ones).
 _Service accounts_ (project `cookie-voting`) → _Create service account_.
 Name it `github-deploy`. Grant these roles:
 
-| Role                            | Needed for                                   |
-| ------------------------------- | -------------------------------------------- |
-| Firebase Admin                  | Rules, indexes, hosting and preview channels |
-| Cloud Functions Admin           | Deploying functions                          |
-| Cloud Run Admin                 | 2nd-gen functions run on Cloud Run           |
-| Eventarc Admin                  | Firestore triggers for 2nd-gen functions     |
-| Artifact Registry Administrator | Function images and their cleanup policy     |
-| Service Account User            | Deploying functions as the runtime account   |
-| Storage Admin                   | Applying the photo bucket's CORS config      |
-| Service Usage Consumer          | Checking that the needed APIs are enabled    |
+| Role                            | Needed for                                 |
+| ------------------------------- | ------------------------------------------ |
+| Firebase Admin                  | Rules, indexes and hosting                 |
+| Cloud Functions Admin           | Deploying functions                        |
+| Cloud Run Admin                 | 2nd-gen functions run on Cloud Run         |
+| Eventarc Admin                  | Firestore triggers for 2nd-gen functions   |
+| Artifact Registry Administrator | Function images and their cleanup policy   |
+| Service Account User            | Deploying functions as the runtime account |
+| Storage Admin                   | Applying the photo bucket's CORS config    |
+| Service Usage Consumer          | Checking that the needed APIs are enabled  |
 
 If a first deploy still fails with a permission error, the log names the
 missing permission; add the matching role and re-run the workflow.
@@ -231,8 +231,8 @@ Actions secrets; the owner keeps them in Doppler and syncs them to the repo.
 
 **Doppler:** put the four in a `cookie-voting` project, then _Integrations_ →
 _GitHub_ → sync that config to `TytaniumDev/CookieVoting` (Actions secrets).
-The next deploy picks them up. Production errors are tagged `production`,
-PR previews `preview`, and each with the deployed commit as the release.
+The next deploy picks them up. Production errors are tagged `production`, with
+the deployed commit as the release.
 
 ## 7. Bot protection with App Check
 
@@ -244,7 +244,7 @@ and each voter costs about one per hour on the site. It's off until the key exis
 1. **Create the key.** [Google Cloud console](https://console.cloud.google.com/security/recaptcha?project=cookie-voting)
    → _Security_ → _reCAPTCHA_ → _Create key_. Type _Website_; domains
    `cookie-voting.web.app`, `cookie-voting.firebaseapp.com` and `web.app` (the last
-   one lets PR preview links, `cookie-voting--pr…web.app`, pass too). Leave the
+   one was for PR preview links, which CI no longer deploys). Leave the
    checkbox challenge off. Copy the key ID.
 2. **Register it.** Firebase console → _App Check_ → _Apps_ → the web app →
    _reCAPTCHA Enterprise_ → paste the key ID → _Save_.

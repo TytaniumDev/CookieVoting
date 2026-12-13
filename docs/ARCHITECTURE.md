@@ -32,7 +32,7 @@ listed at the end with their reasons. The phased build plan is in
 | Scoring               | Cloud Functions (2nd gen, Node, `us-west1`) recompute a public results doc                                | Server-side, trusted, ballots stay private. Shared pure logic in `packages/shared`. Same region as the old functions and (likely) the bucket.                                                                             |
 | Cookie identification | In-browser: tap-to-select segmentation + manual boxes                                                     | $0, no API key, works offline on the admin's phone. Optional "pre-outline all cookies" evaluated later (Gemini via Firebase AI Logic free tier, or in-browser).                                                           |
 | Cookie crops          | **Not stored.** Rendered from the plate photo + normalised box                                            | No crop pipeline, no extra files, box edits are instant, zoom uses full resolution.                                                                                                                                       |
-| Hosting               | Firebase Hosting (SPA rewrite), PR preview channels                                                       | Same platform/CLI; 360 MB/day free transfer covers thousands of voter visits (photos are served by Storage, not Hosting).                                                                                                 |
+| Hosting               | Firebase Hosting (SPA rewrite); no PR preview channels (owner decision, 2026-12-13)                       | Same platform/CLI; 360 MB/day free transfer covers thousands of voter visits (photos are served by Storage, not Hosting).                                                                                                 |
 | Component catalogue   | Storybook 10, published to GitHub Pages                                                                   | PRD §13. Every story doubles as a browser test (render + play function + axe a11y).                                                                                                                                       |
 | Tests                 | Vitest (unit, jsdom), Storybook story tests (Vitest browser/Chromium), Playwright E2E, Firebase emulators | Everything runs locally/CI without a real Firebase project.                                                                                                                                                               |
 | Lint/format           | oxlint + Prettier                                                                                         | Vite template defaults; fast.                                                                                                                                                                                             |
@@ -301,9 +301,9 @@ which the PRD accepts. Scripted abuse (minting anonymous accounts in a loop) is
 blocked by App Check with invisible reCAPTCHA Enterprise, initialised in
 `lib/firebase.ts` when the build has `VITE_RECAPTCHA_SITE_KEY`, and enforced by the
 owner on Cloud Firestore only (SETUP.md §7). Storage stays unenforced because photos
-load as plain download URLs. The key allows `web.app` so PR previews pass too; that
-lets another `web.app` site request tokens for our app, which is no easier than
-driving the real page in a browser.
+load as plain download URLs. The key allows `web.app` (it was for PR previews, which
+CI no longer deploys); that lets another `web.app` site request tokens for our app,
+which is no easier than driving the real page in a browser.
 
 ## Design system
 
