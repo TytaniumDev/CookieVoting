@@ -32,8 +32,8 @@ const meta = {
   component: CookieMenu,
   parameters: { layout: 'padded' },
   args: {
-    title: 'Cookie 2',
-    heading: 'Who baked cookie 2?',
+    title: 'This cookie',
+    heading: 'Who baked this cookie?',
     choices: [bakerChoice('ben')],
     onDelete: fn(),
     onClose: fn(),
@@ -56,16 +56,16 @@ export const Tagged: Story = {
 
 /** A new cookie with nobody left to highlight: nobody is marked. */
 export const NeedsABaker: Story = {
-  args: { title: 'Cookie 6', heading: 'Who baked cookie 6?', choices: [bakerChoice(null)] },
+  args: { choices: [bakerChoice(null)] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('dialog', { name: 'Who baked cookie 6?' })).toBeVisible()
+    await expect(canvas.getByRole('dialog', { name: 'Who baked this cookie?' })).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'Alice' })).toHaveFocus()
   },
 }
 
 /** One baker's photo: the menu asks for the category instead. */
 export const Category: Story = {
-  args: { heading: 'Which category is cookie 2?', choices: [categoryChoice('trees')] },
+  args: { heading: 'Which category is this cookie?', choices: [categoryChoice('trees')] },
   play: async ({ args, canvas }) => {
     await expect(canvas.getByRole('button', { name: 'Trees' })).toHaveFocus()
     await userEvent.click(canvas.getByRole('button', { name: 'Stars' }))
@@ -75,7 +75,7 @@ export const Category: Story = {
 
 /** A new cookie on a mixed photo: it asks who baked it first, then the category. */
 export const NewOnMixedPhoto: Story = {
-  args: { heading: 'Cookie 2', choices: [bakerChoice(null), categoryChoice(null)] },
+  args: { heading: 'This cookie', choices: [bakerChoice(null), categoryChoice(null)] },
   play: async ({ args, canvas }) => {
     await expect(canvas.getByRole('button', { name: 'Alice' })).toHaveFocus()
     await expect(canvas.queryByRole('group', { name: 'Which category?' })).toBeNull()
@@ -90,7 +90,7 @@ export const NewOnMixedPhoto: Story = {
  */
 export const BakerPicked: Story = {
   args: {
-    heading: 'Cookie 2',
+    heading: 'This cookie',
     choices: [
       bakerChoice('ben'),
       {
@@ -115,7 +115,7 @@ export const BakerPicked: Story = {
 
 /** A cookie with both: its category is open to change, its baker folded above it. */
 export const BothPicked: Story = {
-  args: { heading: 'Cookie 2', choices: [bakerChoice('ben'), categoryChoice('trees')] },
+  args: { heading: 'This cookie', choices: [bakerChoice('ben'), categoryChoice('trees')] },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button', { name: 'Trees' })).toHaveFocus()
     await expect(canvas.getByText('Ben')).toBeVisible()
@@ -124,7 +124,7 @@ export const BothPicked: Story = {
 
 export const DeleteAndClose: Story = {
   play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Delete cookie 2' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete this cookie' }))
     await expect(args.onDelete).toHaveBeenCalled()
     await userEvent.keyboard('{Escape}')
     await expect(args.onClose).toHaveBeenCalled()

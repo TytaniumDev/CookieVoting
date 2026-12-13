@@ -228,9 +228,10 @@ usual. `VoteLocation` is in `packages/shared/src/documents.ts`.
 
 - **Cookie order and numbers.** The `cookies` array order is the display order.
   The plate editor sorts it into reading order (top-to-bottom, left-to-right)
-  on save. Only admins see numbers (`#1…#n` in that order, in the plate editor).
-  Voters and the results page show no cookie numbers; the results name the
-  baker (owner decision, 2026-10-14). Each voter sees each category's cookies in
+  on save. Nobody sees cookie numbers: the plate editor labels each box with its
+  baker and category, just outside the box so it never covers the cookie (owner
+  decision, 2026-12-12; screen readers still hear "Cookie 1…"), and the results name
+  the baker (owner decision, 2026-10-14). Each voter sees each category's cookies in
   their own shuffled order, so no cookie gains from going first (owner request).
   Screen-reader labels still say "Cookie 3" by position on the voter's screen.
   `stableShuffle` (`packages/shared`) seeds it with the voter's uid and the

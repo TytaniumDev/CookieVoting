@@ -3,7 +3,7 @@ import { CookieThumb } from '../CookieThumb/CookieThumb.tsx'
 
 export interface CookiePreviewsProps {
   photo: Pick<PlatePhoto, 'url' | 'width' | 'height'>
-  /** The photo's cookies, in reading order (the order of their boxes' numbers). */
+  /** The photo's cookies, in reading order. */
   cookies: readonly Cookie[]
   /** A caption under each cookie by id, e.g. "Ann · Stars"; none when missing or ''. */
   captions?: Readonly<Record<string, string>>

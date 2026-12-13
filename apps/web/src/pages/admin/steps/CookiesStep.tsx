@@ -326,7 +326,7 @@ export function CookiesStep({
       </p>
     ) : null
 
-  function menuFor(cookie: Cookie, number: number, close: () => void, remove: () => void) {
+  function menuFor(cookie: Cookie, close: () => void, remove: () => void) {
     const bakerOf = allBakers[cookie.id]
     const categoryOf = plate.cookieCategories[cookie.id]
     const choices: CookieMenuChoice[] = []
@@ -362,13 +362,14 @@ export function CookiesStep({
         tone: 'category',
       })
     }
-    const title = `Cookie ${number}`
+    // Boxes show no numbers, so the menu speaks of "this cookie".
+    const title = 'This cookie'
     const heading =
       choices.length !== 1
         ? title
         : tagging.asksBaker
-          ? `Who baked cookie ${number}?`
-          : `Which category is cookie ${number}?`
+          ? 'Who baked this cookie?'
+          : 'Which category is this cookie?'
     return (
       <CookieMenu
         title={title}
@@ -504,9 +505,7 @@ export function CookiesStep({
               // A mixed photo, or nothing left to suggest: open its menu so the admin picks.
               return (askBaker && baker === null) || (askCategory && category === null)
             }}
-            renderMenu={(cookie, { number, close, remove }) =>
-              menuFor(cookie, number, close, remove)
-            }
+            renderMenu={(cookie, { close, remove }) => menuFor(cookie, close, remove)}
             className="lg:min-w-0 lg:flex-1"
           />
           <CookiePreviews

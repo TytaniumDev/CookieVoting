@@ -267,12 +267,12 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   const trio = admin.getByRole('group', { name: 'Photo 2 plate' })
   await trio.getByRole('button', { name: 'Cookie 1, Ann' }).click()
   await admin
-    .getByRole('dialog', { name: 'Who baked cookie 1?' })
+    .getByRole('dialog', { name: 'Who baked this cookie?' })
     .getByRole('button', { name: 'Bob' })
     .click()
   await trio.getByRole('button', { name: 'Cookie 2, Bob' }).click()
   await admin
-    .getByRole('dialog', { name: 'Who baked cookie 2?' })
+    .getByRole('dialog', { name: 'Who baked this cookie?' })
     .getByRole('button', { name: 'Ann' })
     .click()
   await expect(trio.getByRole('button', { name: 'Cookie 1, Bob' })).toBeVisible()

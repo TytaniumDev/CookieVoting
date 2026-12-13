@@ -235,10 +235,12 @@ test('an admin boxes the cookies on a plate', async ({ page }, testInfo) => {
   // Tap two cookies: each gets a box, whether or not tap-to-select has loaded.
   await tapOn(page, plate, [0.23, 0.28])
   await expect(boxes).toHaveCount(1, { timeout: 15_000 })
+  // Each boxed cookie shows beside the photo as voters will see it. The first preview
+  // narrows the photo, so wait for it before aiming the next tap.
+  const previews = page.getByRole('region', { name: 'Cookies as voters see them' })
+  await expect(previews.getByRole('img')).toHaveCount(1)
   await tapOn(page, plate, [0.71, 0.73])
   await expect(boxes).toHaveCount(2, { timeout: 15_000 })
-  // Each boxed cookie shows beside the photo as voters will see it.
-  const previews = page.getByRole('region', { name: 'Cookies as voters see them' })
   await expect(previews.getByRole('img')).toHaveCount(2)
   await expect(previews.getByRole('img', { name: 'Cookie 2' })).toBeVisible()
 
@@ -347,7 +349,7 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
 
   // Reassigning: tap a box, pick another baker; Ann is next again until she's tagged.
   await plate.getByRole('button', { name: 'Cookie 1, Ann' }).click()
-  const menu = page.getByRole('dialog', { name: 'Who baked cookie 1?' })
+  const menu = page.getByRole('dialog', { name: 'Who baked this cookie?' })
   await expect(menu.getByRole('button', { name: 'Ann' })).toHaveAttribute('aria-pressed', 'true')
   await menu.getByRole('button', { name: 'Bob' }).click()
   await expect(plate.getByRole('button', { name: 'Cookie 1, Bob' })).toBeVisible()
@@ -423,7 +425,7 @@ test("one baker's photo asks for each cookie's category", async ({ page }, testI
   await expect(plate.locator('img')).toHaveJSProperty('complete', true)
   await plate.scrollIntoViewIfNeeded()
   await tapOn(page, plate, [0.23, 0.28])
-  const menu = page.getByRole('dialog', { name: 'Cookie 1' })
+  const menu = page.getByRole('dialog', { name: 'This cookie' })
   await expect(menu.getByRole('group', { name: 'Which category?' })).toBeHidden()
   await menu.getByRole('button', { name: 'Ann', exact: true }).click()
   await menu
@@ -450,7 +452,7 @@ test("one baker's photo asks for each cookie's category", async ({ page }, testI
   // Moving a cookie to another category is its menu.
   await plate.getByRole('button', { name: 'Cookie 1, Trees' }).click()
   await page
-    .getByRole('dialog', { name: 'Which category is cookie 1?' })
+    .getByRole('dialog', { name: 'Which category is this cookie?' })
     .getByRole('button', { name: 'Stars' })
     .click()
   await expect(plate.getByRole('button', { name: 'Cookie 1, Stars' })).toBeVisible()
