@@ -12,7 +12,8 @@ export interface CategoryStepProps {
   category: VotableCategory
   places: CategoryPlaces
   onChange: (places: CategoryPlaces) => void
-  onBack: () => void
+  /** The ← Back button; left out where there's nothing to go back to (the first category). */
+  onBack?: () => void
   /** The main button once every medal is given, e.g. "Next category →". */
   doneLabel: string
   onDone: () => void
@@ -60,15 +61,17 @@ export function CategoryStep({
             {category.name}
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={onBack}
-          className="ml-auto min-h-11 min-w-11 shrink-0 rounded-control px-3 font-display font-semibold hover:bg-primary-hover"
-        >
-          <span aria-hidden="true">←</span>
-          {/* Phones need the room for the category's name. */}
-          <span className="max-sm:sr-only"> Back</span>
-        </button>
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="ml-auto min-h-11 min-w-11 shrink-0 rounded-control px-3 font-display font-semibold hover:bg-primary-hover"
+          >
+            <span aria-hidden="true">←</span>
+            {/* Phones need the room for the category's name. */}
+            <span className="max-sm:sr-only"> Back</span>
+          </button>
+        )}
       </div>
       <CategoryBallot
         // A fresh ballot (first cookie on screen) for each category.
