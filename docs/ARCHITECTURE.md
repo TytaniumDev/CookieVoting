@@ -417,10 +417,6 @@ leave the site mid-task or appear to do nothing (owner, 2026-12-08). Rules:
   that results entry with View results, so Back from the results leaves them.
 - Reload keeps the screen (it's in the address) and the ballot's picks (`ballotDraft`).
 
-Known edge: a voter who opens the ballot's start page, then the results, votes from there
-and returns to the results, finds the start page again one Back later, which sends them on
-to the results (one extra Back).
-
 ### Working across devices and admins
 
 Owner requirement (2026-10-13): take the plate photos on a phone, upload them from

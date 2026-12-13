@@ -1031,3 +1031,14 @@ Adding admins needs no owner step: see SETUP.md §9.
   with ticks for the baker's categories event-wide. Chip ticks and suggestions on the
   other photos count the whole event too. Done banners name the baker or category.
 - Tests: `plateTagging` units, `CookieMenu` stories, E2E for the mixed photo menu.
+
+### Session — 2026-12-13 (no ballot start page)
+
+- Owner asked to drop the voter start page ("Start voting" and the category list) and go
+  straight to the cookies. The voter link now opens on the first category (`screenFor(null)`
+  is 0, no `LANDING`); the first category has no ← Back unless opened from the review.
+- Owner chose (2026-12-12) that once results are open, someone who hasn't voted still goes
+  straight into voting; the start page's "Results are open" banner went with it, so the
+  voter reaches the results after voting. The Back edge noted in
+  ARCHITECTURE.md (start page one Back later) is gone.
+- Tests: `ballotScreen` units, routes test, E2E specs updated (no Start voting click).

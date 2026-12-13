@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { REVIEW } from '../../lib/ballotDraft.ts'
-import { atFromParams, LANDING, paramsFor, screenFor } from './ballotScreen.ts'
+import { atFromParams, paramsFor, screenFor } from './ballotScreen.ts'
 
 const cookies = (...ids: string[]) => ids.map((id) => ({ id }))
 const categories = [
@@ -16,14 +16,14 @@ describe('atFromParams and paramsFor', () => {
     }
   })
 
-  it('reads an empty category as the start page', () => {
+  it('reads an empty category as the first category', () => {
     expect(atFromParams(new URLSearchParams('category='))).toBeNull()
   })
 })
 
 describe('screenFor', () => {
-  it('finds the start page and each category', () => {
-    expect(screenFor(null, categories, {})).toBe(LANDING)
+  it('opens on the first category and finds each one', () => {
+    expect(screenFor(null, categories, {})).toBe(0)
     expect(screenFor('stars', categories, {})).toBe(0)
     expect(screenFor('trees', categories, {})).toBe(1)
   })
