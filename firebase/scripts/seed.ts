@@ -183,7 +183,6 @@ const SEED_PLACES: (VoteLocation | null)[] = [
   countryCode: 'US',
   latitude: latitude as number,
   longitude: longitude as number,
-  accuracyRadiusKm: 20,
 }))
 SEED_PLACES.push(null)
 

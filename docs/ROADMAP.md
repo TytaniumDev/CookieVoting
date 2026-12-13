@@ -224,10 +224,9 @@ with photos and a way to change a category.
 Owner request (2026-12-12): a festive admin view for right after the voting links go out.
 
 - [x] `/admin/events/:id/war-room`: Ballots in, Voting now, States, a US map with a dot per city, latest ballots, ballots by state
-- [x] `recordVoteLocation` callable: looks up the sender's address in GeoLite2 City and stores the full result as an anonymous pin (`votePins`), never the address, once per ballot
+- [x] `recordVoteLocation` callable: looks up the sender's address with ipwho.is (no key) and stores the full result as an anonymous pin (`votePins`), never the address, once per ballot
 - [x] "Voting now": voter pages keep `presence/{uid}.lastSeen` fresh every minute while visible
 - [x] Links from the dashboard's live card and the Voting step
-- [ ] Owner: MaxMind key (Owner actions below); until then pins have no location
 
 ## Owner actions
 
@@ -246,7 +245,6 @@ Adding admins needs no owner step: see SETUP.md §9.
 - [x] App Check: reCAPTCHA key, `RECAPTCHA_SITE_KEY` in Doppler, enforced on Cloud Firestore (SETUP.md §7), done 2026-10-16 from the owner's Mac
 - [x] GitHub auto-merge and `main` branch protection (SETUP.md §8), done 2026-10-16
 - [ ] Dry run: create a small event, vote from two or three real phones, open results
-- [ ] MaxMind GeoLite2 key (`MAXMIND_ACCOUNT_ID`, `MAXMIND_LICENSE_KEY`) in Doppler, synced to GitHub, so war room pins get locations (SETUP.md §10)
 
 ---
 
@@ -1150,3 +1148,17 @@ Adding admins needs no owner step: see SETUP.md §9.
   heartbeat hook unit test, E2E `war-room.spec.ts` (seeded pins, a voter shows up in Voting
   now, their ballot gets a pin).
 - Next: once the MaxMind key is in, check a real ballot's dot after the deploy.
+
+### Session — 2026-12-13 (war room locations without an account)
+
+- Owner didn't want a MaxMind account and picked a keyless lookup API (ipapi.co). From a
+  cloud machine ipapi.co rate-limits keyless calls on the first request (its docs ask for
+  a trial account), so the function uses ipwho.is instead (keyless, HTTPS, 1,000 lookups a
+  day per server address, commercial use allowed); owner asked on a decision card.
+- `lookupLocation` sends only the address (skips private/loopback ones, so the emulators
+  never call out), 3 s timeout, and any failure gives a pin with `location: null`.
+  `VoteLocation` lost `accuracyRadiusKm` and `metroCode`, which ipwho.is doesn't give.
+- Removed the `maxmind` dependency, its test database, the deploy download step and
+  SETUP.md §10. Nothing for the owner to set up.
+- Risk: the 1,000/day limit is per calling address, and Google's function servers share
+  addresses, so another tenant could use it up; pins then just have no location.
