@@ -41,7 +41,7 @@ export function suggestCategoryNames(
 export interface CategoryKey {
   id: string
   /** Set on a bonus category (see `CategoryDoc.bonus`). */
-  bonus?: { cookieIds: readonly string[]; inTotal?: boolean } | null
+  bonus?: { cookieIds: readonly string[]; inTotal?: boolean; allCookies?: boolean } | null
 }
 
 /** Whether a category is a bonus one: an extra prize picked from already-tagged cookies. */

@@ -178,6 +178,20 @@ export async function setBonusCookies(
   })
 }
 
+/**
+ * Whether a bonus category has every cookie in a normal category, including ones tagged
+ * later. Its picks are kept, so turning it off brings them back.
+ */
+export async function setBonusAllCookies(
+  eventId: string,
+  categoryId: string,
+  allCookies: boolean,
+): Promise<void> {
+  await updateDoc(doc(db, paths.category(eventId, categoryId)), {
+    'bonus.allCookies': allCookies,
+  })
+}
+
 /** Whether a bonus category's points count toward the bakers' totals. */
 export async function setBonusInTotal(
   eventId: string,

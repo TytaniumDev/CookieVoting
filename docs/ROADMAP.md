@@ -216,6 +216,7 @@ with photos and a way to change a category.
 - [x] "Include in total vote results" per bonus category (off by default); tally and `bakerCookies` respect it
 - [x] Voters see bonus categories last ("⭐ Bonus · Category N of M"); results tabs marked ⭐
 - [x] Bonus categories can be added before any photos; they get cookies once cookies are tagged (voting waits)
+- [x] "Every cookie" bonus option (`bonus.allCookies`) includes cookies tagged later
 
 ## Owner actions
 
@@ -993,5 +994,6 @@ Adding admins needs no owner step: see SETUP.md §9.
   category" is no longer disabled; with no tagged cookies its card says to come back once
   cookies are tagged. Voting already waits for every bonus category to have cookies.
 - Tests: E2E adds a bonus category on a new event with no photos.
-- Open idea: an "every cookie" bonus category that picks up cookies tagged later
-  (Select all only covers cookies tagged so far).
+- Owner then asked for an "Every cookie" option (`bonus.allCookies`): every cookie in a
+  normal category is in it, including ones tagged later. Unit tests in `plates`/`setup`,
+  E2E ticks it.

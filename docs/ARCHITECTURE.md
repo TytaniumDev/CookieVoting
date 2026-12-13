@@ -130,7 +130,7 @@ events/{eventId}                                                       public re
 
 events/{eventId}/categories/{categoryId}                               public read
   { name, order,                                        // legacy events: also photo, cookies
-    bonus?: { cookieIds: string[], inTotal?: boolean } } // set on a bonus category
+    bonus?: { cookieIds: string[], inTotal?: boolean, allCookies?: boolean } } // set on a bonus category
 
 events/{eventId}/plates/{plateId}       one per photo                  public read
   { order,
@@ -168,6 +168,10 @@ deleted cookies drop out. `inDisplayOrder` puts bonus categories after the norma
 category's points count toward the bakers' totals only when `bonus.inTotal` is set
 (default off, Tyler's choice): the tally marks such categories `inTotal: false`, and
 `bakerCookies` leaves them out so a baker's breakdown still adds up to their total.
+Bonus categories can be made before any photos (2026-12-13); voting waits until each has
+cookies. `bonus.allCookies` (an "Every cookie" tick box) puts every cookie in a normal
+category in it, including ones tagged later, and ignores `cookieIds` (kept, so turning it
+off brings the picks back).
 
 ```
 

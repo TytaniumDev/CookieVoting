@@ -103,6 +103,7 @@ describe('setupProgress', () => {
       { id: 'a' },
       { id: 'best', bonus: { cookieIds: ['a1'] } },
       { id: 'festive', bonus: { cookieIds: ['deleted'] } },
+      { id: 'overall', bonus: { cookieIds: [], allCookies: true } },
     ]
     const progress = setupProgress({
       status: 'setup',
