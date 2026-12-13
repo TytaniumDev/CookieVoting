@@ -1,9 +1,9 @@
 import { emptyPlaces, type CategoryPlaces } from '@cookie-voting/shared'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { expect, fn, userEvent, waitFor } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor } from 'storybook/test'
 import { CategoryBallot, type CategoryBallotProps } from './CategoryBallot.tsx'
-import { trees, treesOnPhoto } from './fixtures.ts'
+import { starsOnPhoto, trees, treesOnPhoto } from './fixtures.ts'
 
 function Stateful(props: CategoryBallotProps) {
   const [places, setPlaces] = useState<CategoryPlaces>(props.places)
@@ -101,5 +101,54 @@ export const WithFooter: Story = {
         Next category →
       </button>
     ),
+  },
+}
+
+const everyCookie = [...treesOnPhoto, ...starsOnPhoto]
+const firsts = [treesOnPhoto[1]!, starsOnPhoto[2]!]
+
+/** As Best overall shows it: the voter's 1st places, then the one they chose, if any. */
+function BestOverall(props: CategoryBallotProps) {
+  const [places, setPlaces] = useState<CategoryPlaces>(props.places)
+  const chosen = everyCookie.filter((c) => places[0] === c.id && !firsts.includes(c))
+  return (
+    <CategoryBallot
+      {...props}
+      cookies={[...firsts, ...chosen]}
+      places={places}
+      onChange={(next) => {
+        props.onChange(next)
+        setPlaces(next)
+      }}
+    />
+  )
+}
+
+/**
+ * Best overall (owner, 2026-12-13): the voter's 1st places, then "Choose your own", which
+ * opens every cookie in a big grid. The one chosen gets the vote and comes into view.
+ */
+export const ChooseYourOwn: Story = {
+  args: { cookies: firsts, places: [null], choices: everyCookie, choicesHint: 'Any cookie.' },
+  render: (args) => <BestOverall {...args} />,
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /Choose your own/ }))
+    // A modal dialog renders in the top layer, outside the story's canvas element.
+    const dialog = screen.getByRole('dialog', { name: 'Choose your own' })
+    await expect(dialog).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Cookie 5' }))
+    await expect(args.onChange).toHaveBeenLastCalledWith(['t5'])
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() =>
+      expect(canvas.getByRole('group', { name: 'Give cookie 3 a medal' })).toBeVisible(),
+    )
+    await expect(
+      canvas.getByRole('button', { name: 'Show cookie 3, your 1st place' }),
+    ).toBeVisible()
+
+    // Choosing it again keeps it.
+    await userEvent.click(canvas.getByRole('button', { name: /Choose your own/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cookie 5', pressed: true }))
+    await expect(args.onChange).toHaveBeenCalledTimes(1)
   },
 }

@@ -39,9 +39,12 @@ export interface VotableCategory {
   bonus?: boolean
   /**
    * Best overall: voters pick from the cookies they put 1st in the other categories
-   * (`withFirstPlaces` narrows `cookies` to those). Always last.
+   * (`withFirstPlaces` narrows `cookies` to those), or choose their own from every cookie
+   * in it (`choices`). Always last.
    */
   fromFirstPlaces?: boolean
+  /** Every cookie voters can choose from with "Choose your own" (`withFirstPlaces`). */
+  choices?: readonly PhotoCookie[]
 }
 
 /**
