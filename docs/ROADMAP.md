@@ -216,6 +216,7 @@ with photos and a way to change a category.
 - [x] "Include in total vote results" per bonus category (off by default); tally and `bakerCookies` respect it
 - [x] Voters see bonus categories last ("⭐ Bonus · Category N of M"); results tabs marked ⭐
 - [x] Bonus categories can be added before any photos; they get cookies once cookies are tagged (voting waits)
+- [x] "Every cookie" bonus option (`bonus.allCookies`) includes cookies tagged later
 
 ## Owner actions
 
@@ -993,6 +994,24 @@ Adding admins needs no owner step: see SETUP.md §9.
   category" is no longer disabled; with no tagged cookies its card says to come back once
   cookies are tagged. Voting already waits for every bonus category to have cookies.
 - Tests: E2E adds a bonus category on a new event with no photos.
+- Owner then asked for an "Every cookie" option (`bonus.allCookies`): every cookie in a
+  normal category is in it, including ones tagged later. Unit tests in `plates`/`setup`,
+  E2E ticks it.
+
+### Session — 2026-12-13 (faster CI and deploys)
+
+- Owner asked to speed up deploys (run 49043093531 took 5 m 27 s from merge to live).
+  Where it went: E2E desktop 3 m 45 s (npm ci 50 s, tests 2.1 min on 2 workers), then
+  the deploy job 1 m 36 s (build 14 s, installing gcloud 20 s).
+- Changes (no check dropped or made optional): `.github/actions/setup-deps` restores
+  `node_modules` from a lockfile-keyed cache instead of running `npm ci` in every job;
+  each E2E profile runs as two Playwright shards (`E2E_SHARD`), and two small
+  "End-to-end tests (Chromium, …)" jobs keep the check names branch protection requires;
+  on `main`, `build-production` builds the bundle while the checks run and `deploy` only
+  uploads it; the bucket CORS update (and gcloud) moved to its own `storage-cors` job
+  beside the deploy.
+- Note: a red shard turns both E2E summary checks red (a matrix's result covers all its
+  legs); the shard job names show which profile failed.
 - Open idea: an "every cookie" bonus category that picks up cookies tagged later
   (Select all only covers cookies tagged so far).
 

@@ -94,6 +94,11 @@ export interface CategoryDoc {
 export interface BonusDetails {
   /** The cookies picked for it, in no particular order (shown in plate order). */
   cookieIds: string[]
+  /**
+   * Every cookie in a normal category is in it, including ones tagged later, and
+   * `cookieIds` is ignored (kept so turning this off restores the picks). Default off.
+   */
+  allCookies?: boolean
   /** Its points count toward the bakers' totals, as a normal category's do. Default off. */
   inTotal?: boolean
 }

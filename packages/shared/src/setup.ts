@@ -88,7 +88,8 @@ export function setupProgress(input: SetupProgressInput): SetupProgress {
   const boxed = input.plates.length > 0 && input.plates.every((p) => p.cookies.length > 0)
   const emptyCategoryIds = normalIds.filter((id) => !used.has(id))
   const bonus = input.categories.filter(isBonus)
-  const byCategory = cookiesByCategory(input.plates, bonus)
+  // All of them: an every-cookie bonus category needs to know the normal ones.
+  const byCategory = cookiesByCategory(input.plates, input.categories)
   const emptyBonusIds = bonus
     .filter((c) => (byCategory.get(c.id)?.length ?? 0) === 0)
     .map((c) => c.id)

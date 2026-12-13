@@ -181,6 +181,10 @@ test('an admin adds a bonus category before any photos', async ({ page }, testIn
   await page.getByRole('button', { name: '+ Add a bonus category' }).click()
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Best overall')
   await expect(page.getByText('No cookies to pick yet')).toBeVisible()
+  // Every cookie: cookies tagged later join it by themselves.
+  await page.getByRole('checkbox', { name: /every cookie/i }).click()
+  await expect(page.getByRole('checkbox', { name: /every cookie/i })).toBeChecked()
+  await expect(page.getByText('No cookies are in a category yet.', { exact: false })).toBeVisible()
   // Voting waits until it has cookies.
   await page.getByRole('button', { name: 'Next: Voting →' }).click()
   await expect(
