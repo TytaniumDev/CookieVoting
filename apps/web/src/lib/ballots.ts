@@ -36,7 +36,8 @@ export async function submitBallot(
 
 /**
  * Replaces one category's picks on a ballot already sent. Rules allow it only while the
- * event is `voting`, so it fails with `permission-denied` once results open.
+ * event is `voting` and the picks aren't locked, so it fails with `permission-denied`
+ * once results open.
  */
 export async function updateBallotCategory(
   eventId: string,
@@ -51,4 +52,20 @@ export async function updateBallotCategory(
     'updatedAt',
     serverTimestamp(),
   )
+}
+
+/**
+ * Locks a sent ballot's picks, so the voter can see who made what before results open
+ * (owner, 2026-12-13). Rules then refuse changes to the picks, and allow reading
+ * `whoMadeWhat`. Locking twice is refused, so a ballot already locked counts as done.
+ */
+export async function lockBallot(eventId: string, uid: string): Promise<void> {
+  const ref = doc(db, paths.ballot(eventId, uid))
+  try {
+    await updateDoc(ref, { lockedAt: serverTimestamp() })
+  } catch (e) {
+    if ((e as { code?: string }).code !== 'permission-denied') throw e
+    const ballot = await getDocFromServer(ref)
+    if (!(ballot.data() as Ballot | undefined)?.lockedAt) throw e
+  }
 }

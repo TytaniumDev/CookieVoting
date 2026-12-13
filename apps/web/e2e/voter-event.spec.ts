@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { giveMedal } from './ballot.ts'
+import { giveMedal, voteEverywhere } from './ballot.ts'
 
 // Data comes from firebase/scripts/seed.ts. Each test gets a fresh browser context, so
 // a fresh anonymous voter.
@@ -196,6 +196,41 @@ test('a voter changes a category from the waiting room', async ({ page }) => {
   await page.getByRole('button', { name: 'Change Trees' }).click()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Your picks' })).toBeVisible()
+})
+
+test('seeing who made what locks the picks first', async ({ page }) => {
+  await page.goto('/event/bake-off-2025')
+  await voteEverywhere(
+    page,
+    ['Gingerbread People', 'Stars', 'Candy Canes', 'Stockings', 'Trees', 'Cats'],
+    [1, 2, 3],
+  )
+  await expect(page.getByRole('heading', { name: 'Your picks' })).toBeVisible()
+
+  // A warning first; Not yet leaves the picks open to change.
+  await page.getByRole('button', { name: 'See who made what' }).click()
+  await expect(page.getByRole('heading', { name: 'Lock in your picks?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Not yet' }).click()
+  await expect(page.getByRole('button', { name: 'Change Stars' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'See who made what' }).click()
+  await page.getByRole('button', { name: 'Lock my picks' }).click()
+  await expect(page.getByRole('heading', { name: 'Who made what' })).toBeVisible()
+  const bakers = page.getByRole('region', { name: 'Bakers' })
+  await expect(bakers.getByText('Ann', { exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Stars' })).toBeVisible()
+  // No votes or points before results open.
+  await expect(page.getByText(/\d+ pts?\b/)).toBeHidden()
+
+  // Back to the waiting room: the picks are locked in, even after a reload.
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Your picks' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText(/Locked in/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Change Stars' })).toBeHidden()
+  // Looking again doesn't ask again.
+  await page.getByRole('button', { name: 'See who made what' }).click()
+  await expect(page.getByRole('heading', { name: 'Who made what' })).toBeVisible()
 })
 
 test('voting carries on after results open', async ({ page }) => {

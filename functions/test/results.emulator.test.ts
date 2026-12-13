@@ -1,5 +1,5 @@
 // Runs against the emulators with the functions loaded (npm run test:emulators).
-import { paths, type ResultsDoc } from '@cookie-voting/shared'
+import { paths, type ResultsDoc, type WhoMadeWhatDoc } from '@cookie-voting/shared'
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -133,6 +133,18 @@ describe('results triggers', () => {
 })
 
 describe('recomputeResults', () => {
+  it('writes who made what, with no votes in it', async () => {
+    await castBallot('v1', ['c1', 'c2', 'c3'])
+    await recomputeResults(db, eventId)
+    const doc = (await db.doc(paths.whoMadeWhat(eventId)).get()).data() as
+      WhoMadeWhatDoc<Timestamp> | undefined
+    expect(doc).toMatchObject({
+      bakers: { ann: 'Ann', bob: 'Bob' },
+      cookieBakers: { c1: 'ann', c2: 'bob', c3: 'bob' },
+    })
+    expect(Object.keys(doc ?? {}).sort()).toEqual(['bakers', 'cookieBakers', 'updatedAt'])
+  })
+
   it("doesn't let concurrent recomputes regress the ballot count", async () => {
     const voters = Array.from({ length: 12 }, (_, i) => `v${i}`)
     // Interleave ballots with recomputes started directly (on top of the triggers).

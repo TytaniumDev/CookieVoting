@@ -42,3 +42,13 @@ export const BelowThePodium: Story = {
 export const LongName: Story = {
   args: { title: 'Grandma Josephine Bartholomew-Applebaum', subtitle: 'Cookie #12' },
 }
+
+/** Who made what, before results open: no place and no points. */
+export const NameOnly: Story = {
+  args: { rank: undefined, tied: undefined, points: undefined, subtitle: undefined },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Carmen')).toBeVisible()
+    await expect(canvas.queryByRole('img', { name: /place/ })).toBeNull()
+    await expect(canvas.queryByText(/pts?$/)).toBeNull()
+  },
+}
