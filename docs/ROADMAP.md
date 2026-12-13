@@ -1080,6 +1080,15 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Tests: shared + web units, stories, rules (`who made what`, `locking picks`), functions
   emulator test, E2E `seeing who made what locks the picks first`.
 - Deferred: existing events get the doc on their next recompute (any vote or edit).
+
+### Session — 2026-12-13 (Skip button and big photos in who made what)
+
+- Owner asked for the bonus page's Skip button not to use the main colour: it's now the new
+  `outline` Button variant (takes the page's text colour), and turns green once a pick is made.
+- Who made what: tapping a baker shows all their cookies big with their categories, and
+  tapping a cookie in a category shows it big, in the new `CookiePhotos` sheet (on
+  `BottomSheet`, so Back, swipe and the backdrop close it). Still no votes or points.
+- Tests: `CookiePhotos` and `WhoMadeWhat` `TapToEnlarge` stories, Button `Outline` story.
 - Open idea: an "every cookie" bonus category that picks up cookies tagged later
   (Select all only covers cookies tagged so far).
 

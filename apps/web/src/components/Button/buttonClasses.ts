@@ -1,9 +1,11 @@
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
 export type ButtonSize = 'md' | 'lg'
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-on-primary shadow-card hover:bg-primary-hover',
   secondary: 'bg-secondary text-on-secondary shadow-card hover:bg-secondary-hover',
+  // Takes the text colour around it, so it suits any page colour, e.g. Skip on the gold page.
+  outline: 'bg-transparent text-current ring-2 ring-current ring-inset hover:bg-current/10',
   ghost: 'bg-transparent text-primary hover:bg-surface-muted',
   danger: 'bg-danger text-on-danger shadow-card hover:bg-danger-hover',
 }

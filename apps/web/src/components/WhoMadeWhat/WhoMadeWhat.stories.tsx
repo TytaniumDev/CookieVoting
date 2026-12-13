@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 import { WhoMadeWhat } from './WhoMadeWhat.tsx'
 
 const photo = { url: '/plates/4-cookies_stars.jpg', width: 2048, height: 1536 }
@@ -42,9 +42,13 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     const bakers = canvas.getByRole('region', { name: 'Bakers' })
     const names = within(bakers)
-      .getAllByRole('listitem')
+      .getAllByRole('button')
       .map((row) => row.textContent)
-    await expect(names).toEqual(['Ann1 cookie', 'Carmen2 cookies', 'Dev1 cookie'])
+    await expect(names).toEqual([
+      expect.stringContaining('Ann1 cookie'),
+      expect.stringContaining('Carmen2 cookies'),
+      expect.stringContaining('Dev1 cookie'),
+    ])
     await expect(canvas.getByRole('region', { name: 'Stars' })).toBeVisible()
     // Bonus categories repeat cookies already listed, so they're left out.
     await expect(canvas.queryByRole('region', { name: 'Best overall' })).toBeNull()
@@ -85,5 +89,26 @@ export const ManyCookies: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('4 cookies')).toBeVisible()
+  },
+}
+
+/** Tapping a baker shows all their cookies big; tapping a cookie shows it big. */
+export const TapToEnlarge: Story = {
+  play: async ({ canvas }) => {
+    const bakers = within(canvas.getByRole('region', { name: 'Bakers' }))
+    await userEvent.click(bakers.getByRole('button', { name: /Carmen/ }))
+    const sheet = within(screen.getByRole('dialog', { name: 'Carmen' }))
+    await expect(sheet.getByRole('img', { name: "Carmen's Stars cookie" })).toBeVisible()
+    await expect(sheet.getByRole('img', { name: "Carmen's Trees cookie" })).toBeInTheDocument()
+    await userEvent.click(sheet.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Carmen' })).toBeNull())
+
+    const stars = within(canvas.getByRole('region', { name: 'Stars' }))
+    await userEvent.click(stars.getByRole('button', { name: /Ann/ }))
+    const one = within(screen.getByRole('dialog', { name: 'Ann' }))
+    await expect(one.getByText('Stars')).toBeVisible()
+    await expect(one.getByRole('img', { name: "Ann's cookie" })).toBeVisible()
+    // Still no votes, places or points.
+    await expect(screen.queryByText(/pts?\b/)).toBeNull()
   },
 }

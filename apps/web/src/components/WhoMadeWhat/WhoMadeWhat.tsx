@@ -1,7 +1,8 @@
 import type { WhoMadeWhat as WhoMadeWhatData } from '@cookie-voting/shared'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { Card } from '../Card/Card.tsx'
 import type { PhotoCookie } from '../CookieImage/CookieImage.tsx'
+import { CookiePhotos, type CookiePhotosProps } from '../CookiePhotos/CookiePhotos.tsx'
 import { CookieThumb } from '../CookieThumb/CookieThumb.tsx'
 import { StandingRow } from '../StandingRow/StandingRow.tsx'
 import { bakersWithCookies, type WhoMadeWhatCategory } from './bakersWithCookies.ts'
@@ -22,13 +23,16 @@ const thumb = (cookie: PhotoCookie) => (
 /**
  * The results page's All results without any votes (owner, 2026-12-13): a Bakers card
  * with each baker's cookies, then each category's cookies with who made them. Shown from
- * the waiting page, so people can see who made what before results open.
+ * the waiting page, so people can see who made what before results open. Tapping a baker
+ * shows all their cookies big, and tapping a cookie shows it big (owner, 2026-12-13).
  */
 export function WhoMadeWhat({ categories, whoMadeWhat }: WhoMadeWhatProps) {
   const bakersId = useId()
   const bakers = bakersWithCookies(categories, whoMadeWhat)
+  const [photos, setPhotos] = useState<CookiePhotosProps['photos']>(null)
   return (
     <div className="space-y-4">
+      <CookiePhotos photos={photos} onClose={() => setPhotos(null)} />
       <Card tone="festive">
         <section aria-labelledby={bakersId}>
           <h2 id={bakersId} className="text-2xl">
@@ -43,6 +47,17 @@ export function WhoMadeWhat({ categories, whoMadeWhat }: WhoMadeWhatProps) {
                   key={baker.bakerId}
                   title={baker.name}
                   subtitle={cookiesText(baker.cookies.length)}
+                  selectHint="See their cookies"
+                  onSelect={() =>
+                    setPhotos({
+                      title: baker.name,
+                      subtitle: cookiesText(baker.cookies.length),
+                      cookies: baker.cookies.map(({ cookie, category }) => ({
+                        cookie,
+                        caption: category,
+                      })),
+                    })
+                  }
                   image={
                     // Up to three of their cookies, overlapping, in a fixed width so the
                     // names line up; the count says how many in all.
@@ -70,7 +85,18 @@ export function WhoMadeWhat({ categories, whoMadeWhat }: WhoMadeWhatProps) {
         {categories
           .filter((category) => !category.bonus)
           .map((category) => (
-            <CategoryMakers key={category.id} category={category} whoMadeWhat={whoMadeWhat} />
+            <CategoryMakers
+              key={category.id}
+              category={category}
+              whoMadeWhat={whoMadeWhat}
+              onSelect={(cookie, baker) =>
+                setPhotos({
+                  title: baker,
+                  subtitle: category.name,
+                  cookies: [{ cookie, caption: '' }],
+                })
+              }
+            />
           ))}
       </div>
     </div>
@@ -80,9 +106,12 @@ export function WhoMadeWhat({ categories, whoMadeWhat }: WhoMadeWhatProps) {
 function CategoryMakers({
   category,
   whoMadeWhat: { bakers, cookieBakers },
+  onSelect,
 }: {
   category: WhoMadeWhatCategory
   whoMadeWhat: WhoMadeWhatData
+  /** Shows the cookie big; `baker` is their name or "No baker". */
+  onSelect: (cookie: PhotoCookie, baker: string) => void
 }) {
   const headingId = useId()
   return (
@@ -97,9 +126,15 @@ function CategoryMakers({
           <ul className="divide-y divide-border">
             {category.cookies.map((cookie) => {
               const bakerId = cookieBakers[cookie.id]
-              const name = bakerId === undefined ? undefined : bakers[bakerId]
+              const name = (bakerId === undefined ? undefined : bakers[bakerId]) ?? 'No baker'
               return (
-                <StandingRow key={cookie.id} title={name ?? 'No baker'} image={thumb(cookie)} />
+                <StandingRow
+                  key={cookie.id}
+                  title={name}
+                  image={thumb(cookie)}
+                  selectHint="See the cookie bigger"
+                  onSelect={() => onSelect(cookie, name)}
+                />
               )
             })}
           </ul>
