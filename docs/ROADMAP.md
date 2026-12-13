@@ -1031,3 +1031,10 @@ Adding admins needs no owner step: see SETUP.md §9.
   with ticks for the baker's categories event-wide. Chip ticks and suggestions on the
   other photos count the whole event too. Done banners name the baker or category.
 - Tests: `plateTagging` units, `CookieMenu` stories, E2E for the mixed photo menu.
+
+### Session — 2026-12-13 (remove the Feedback button)
+
+- Owner asked to remove the 💬 Feedback button from the app bar (and the results page's
+  phone copy). `FeedbackButton` is gone, and so are Sentry's feedback and session-replay
+  integrations, which only served it. Error reporting and tracing are unchanged.
+- Results page on phones: the vote count is now a centred heading on its own.

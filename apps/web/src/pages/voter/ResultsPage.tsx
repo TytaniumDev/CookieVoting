@@ -19,7 +19,6 @@ import { Card } from '../../components/Card/Card.tsx'
 import { CategoryResults } from '../../components/CategoryResults/CategoryResults.tsx'
 import type { PhotoCookie } from '../../components/CookieImage/CookieImage.tsx'
 import { CookieThumb } from '../../components/CookieThumb/CookieThumb.tsx'
-import { FeedbackButton } from '../../components/FeedbackButton/FeedbackButton.tsx'
 import type { OrnamentItem } from '../../components/Ornaments/Ornaments.tsx'
 import type { RevealMode } from '../../components/Ornaments/useReveal.ts'
 import { SlideShow, type Slide } from '../../components/SlideShow/SlideShow.tsx'
@@ -32,7 +31,6 @@ import {
 } from '../../components/VoteBreakdown/VoteBreakdown.tsx'
 import { useVoter } from '../../lib/auth.ts'
 import { useBallot, useCategories, useEvent, useEventPlates, useResults } from '../../lib/data.ts'
-import { monitoringEnabled } from '../../lib/monitoring.ts'
 import { useWakeLock } from '../../lib/wakeLock.ts'
 import { FESTIVE_BOTTOM, FESTIVE_SCREEN, FESTIVE_SCREEN_NO_APP_BAR } from './festiveScreen.ts'
 import { FROM_RESULTS } from './fromResults.ts'
@@ -333,7 +331,7 @@ export function ResultsPage() {
   return (
     // `data-festive` turns the page cranberry, with snow; `data-no-app-bar` drops the app
     // bar on phones (owner decision 2026-10-16), where the slides need the room and this
-    // page's own row carries the vote count and the feedback button (AppLayout).
+    // page's own heading carries the vote count (AppLayout).
     <section
       data-festive
       data-no-app-bar
@@ -341,21 +339,13 @@ export function ResultsPage() {
       className={`flex ${FESTIVE_SCREEN} ${FESTIVE_SCREEN_NO_APP_BAR} flex-col gap-1 text-on-primary [&_:focus-visible]:outline-focus-inverse`}
     >
       <AppBarTitle>{current.name}</AppBarTitle>
-      <div className="flex min-h-11 items-center justify-between gap-2 sm:min-h-0 sm:justify-center">
-        <h1
-          id="results-heading"
-          className="font-sans text-sm font-extrabold tracking-wider text-accent-subtle uppercase sm:text-center"
-        >
-          <span className="max-sm:hidden">The results are in · </span>
-          {ballotCount} {ballotCount === 1 ? 'vote' : 'votes'}
-        </h1>
-        {/* The app bar's button, which phones don't show on this page. Off in dev and tests. */}
-        {monitoringEnabled && (
-          <div className="-mr-2 sm:hidden">
-            <FeedbackButton />
-          </div>
-        )}
-      </div>
+      <h1
+        id="results-heading"
+        className="text-center font-sans text-sm font-extrabold tracking-wider text-accent-subtle uppercase"
+      >
+        <span className="max-sm:hidden">The results are in · </span>
+        {ballotCount} {ballotCount === 1 ? 'vote' : 'votes'}
+      </h1>
       {isVotingOpen(current.status) && ballot.status === 'ready' && ballot.data === null && (
         <Link
           to={`/event/${eventId}`}
