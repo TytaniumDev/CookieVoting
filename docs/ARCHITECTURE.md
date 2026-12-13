@@ -887,6 +887,16 @@ and a US map of where ballots came from (owner, 2026-12-12).
 - **Map.** `UsMap` draws us-atlas's pre-projected Albers USA states (Alaska and Hawaii
   inset) and projects pins with the matching `geoAlbersUsa` from d3-geo. Both are only in
   the war room's lazy chunk.
+- **Zoom** (owner, 2026-12-13: the map is small on phones). Two fingers pinch to zoom
+  (up to 8×) and pan; once zoomed in, one finger or the mouse drags the map, and a Zoom
+  out button goes back to fit. A trackpad pinch (Ctrl + wheel, or Safari's gesture
+  events) zooms too. While the map fits, one finger and the plain wheel scroll the page.
+  `usePanZoom` (`lib/`) uses non-passive touch events rather than pointer events, since
+  only those reliably claim a pinch from the browser's own page zoom on Android and iPhone
+  while leaving one-finger scrolling alone; the math is pure, in `lib/panZoom.ts`. The
+  zoom is an SVG `transform` on one group, so it stays sharp. Borders keep their width on
+  screen, and dots grow only with the square root of the zoom, so nearby places pull
+  apart.
 
 ## Free-tier budget (200 voters, 15 categories, 8 cookies each)
 

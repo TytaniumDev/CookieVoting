@@ -1252,3 +1252,15 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Tests: rules (viewers), emulator (`addViewer`), hook unit tests (join once, reload
   keeps the visit, not-found rejoins, hidden stops), stories (here-now dots), E2E (a
   voter's visit exists with a random id that isn't their uid).
+
+### Session — 2026-12-13 (pinch to zoom the war room map)
+
+- Owner asked to pinch and zoom the war room map on phones, where it's small.
+- New `usePanZoom` hook (`lib/usePanZoom.ts`) with pure math in `lib/panZoom.ts`; `UsMap`
+  zooms one SVG group and shows Zoom out while zoomed. See ARCHITECTURE.md → War room →
+  Zoom for the gesture rules.
+- Tests: unit (`panZoom.test.ts`), story `UsMap/PinchToZoom` (synthetic touches: one
+  finger at fit isn't claimed, a pinch zooms about its midpoint, one finger pans when
+  zoomed, Zoom out resets), E2E mobile (real CDP touches zoom the map, not the page).
+- Next time: `PlateEditor` has its own pinch and pan code (pointer events, pixel views);
+  it could move onto `panZoom.ts` if it's ever reworked.
