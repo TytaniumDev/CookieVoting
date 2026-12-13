@@ -60,6 +60,9 @@ const uiPairs: [string, string][] = [
   ['primary', 'surface-muted'],
   ['focus-inverse', 'primary'],
   ['accent', 'primary'],
+  // The gold bonus ballot: its focus ring, and the cranberry frame on the cookie on screen.
+  ['focus', 'accent'],
+  ['primary', 'accent'],
 ]
 
 describe('theme tokens', () => {

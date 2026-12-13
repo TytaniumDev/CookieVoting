@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { REVIEW } from '../../lib/ballotDraft.ts'
-import { atFromParams, paramsFor, screenFor } from './ballotScreen.ts'
+import { atFromParams, paramsFor, placesIn, screenFor, withFirstPlaces } from './ballotScreen.ts'
 
 const cookies = (...ids: string[]) => ids.map((id) => ({ id }))
 const categories = [
@@ -41,5 +41,33 @@ describe('screenFor', () => {
   it('carries on past a category an admin deleted', () => {
     expect(screenFor('deleted', categories, { stars: complete.stars })).toBe(1)
     expect(screenFor('deleted', categories, complete)).toBe(2)
+  })
+})
+
+describe('bonus categories', () => {
+  const festive = { id: 'festive', cookies: cookies('s1', 't1'), bonus: true }
+  const best = {
+    id: 'best',
+    cookies: cookies('s1', 's2', 's3', 't1', 't2'),
+    bonus: true,
+    fromFirstPlaces: true,
+  }
+
+  it('have one vote', () => {
+    expect(placesIn({ festive: ['t1', 's1'] }, festive)).toEqual(['t1'])
+  })
+
+  it('can be skipped on the way to the review', () => {
+    expect(screenFor(REVIEW, [...categories, festive], complete)).toBe(3)
+  })
+
+  it("offer Best overall only the voter's 1st places", () => {
+    const [, , shown] = withFirstPlaces([...categories, festive, best], {
+      ...complete,
+      festive: ['s1'],
+    })
+    expect(shown).toBe(festive)
+    const [, , , overall] = withFirstPlaces([...categories, festive, best], complete)
+    expect(overall?.cookies).toEqual(cookies('s1', 't2'))
   })
 })

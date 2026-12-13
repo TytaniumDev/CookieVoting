@@ -18,6 +18,8 @@ export interface VoteBreakdownProps {
     votes: PlaceVotes
     /** Voters who voted in the category, so the rest left this cookie out of their top 3. */
     voters: number
+    /** A bonus category, where each voter picks one cookie (owner, 2026-12-13). */
+    onePick?: boolean
   } | null
   onClose: () => void
 }
@@ -79,7 +81,8 @@ export function VoteBreakdown({ cookie, onClose }: VoteBreakdownProps) {
               </div>
             </div>
             <h3 className="mt-1 font-sans text-sm font-extrabold tracking-wider text-ink-muted uppercase">
-              How the {cookie.voters} {cookie.voters === 1 ? 'voter' : 'voters'} ranked it
+              How the {cookie.voters} {cookie.voters === 1 ? 'voter' : 'voters'}{' '}
+              {cookie.onePick ? 'voted' : 'ranked it'}
             </h3>
           </>
         )
@@ -87,13 +90,13 @@ export function VoteBreakdown({ cookie, onClose }: VoteBreakdownProps) {
     >
       {cookie && (
         <ul className="grid gap-2.5">
-          {PLACES.map(({ rank, points, fill }, i) => {
+          {PLACES.slice(0, cookie.onePick ? 1 : 3).map(({ rank, points, fill }, i) => {
             const n = cookie.votes[i] ?? 0
             return (
               <Row
                 key={rank}
                 badge={<RankBadge rank={rank} size="sm" />}
-                label={`${ordinal(rank)} place`}
+                label={cookie.onePick ? 'Picked it' : `${ordinal(rank)} place`}
                 count={n}
                 width={share(n)}
                 fill={fill}
@@ -110,7 +113,7 @@ export function VoteBreakdown({ cookie, onClose }: VoteBreakdownProps) {
                 –
               </span>
             }
-            label="Not in their top 3"
+            label={cookie.onePick ? 'Picked another cookie' : 'Not in their top 3'}
             count={left}
             width={share(left)}
             fill="bg-border"

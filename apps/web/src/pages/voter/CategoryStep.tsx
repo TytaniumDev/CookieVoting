@@ -31,6 +31,9 @@ function medalsLeft(left: number, total: number): string {
  * One category's ballot on the festive cranberry page: its name, the cookies to give
  * medals to, then a button that waits until every medal is given (owner decision Q3).
  * Used while voting and when changing a category from the waiting screen.
+ *
+ * A bonus category (owner, 2026-12-13) is on a gold page instead, has one vote, and can be
+ * skipped: until it's given, the button says Skip.
  */
 export function CategoryStep({
   eventName,
@@ -44,17 +47,26 @@ export function CategoryStep({
   busy = false,
 }: CategoryStepProps) {
   const left = places.filter((id) => id === null).length
+  const bonus = category.bonus === true
+  const skip = bonus && left === places.length
   return (
-    // `data-festive` turns the page cranberry, with snow (AppLayout).
+    // `data-festive` turns the page cranberry, with snow (AppLayout); `data-bonus` gold.
     <section
       data-festive
-      className={`flex ${FESTIVE_SCREEN} ${FESTIVE_BOTTOM} flex-col gap-1 text-on-primary [&_:focus-visible]:outline-focus-inverse`}
+      data-bonus={bonus || undefined}
+      className={`flex ${FESTIVE_SCREEN} ${FESTIVE_BOTTOM} flex-col gap-1 ${
+        bonus
+          ? 'text-on-accent [&_:focus-visible]:outline-focus'
+          : 'text-on-primary [&_:focus-visible]:outline-focus-inverse'
+      }`}
       aria-labelledby="category-heading"
     >
       <AppBarTitle>{eventName}</AppBarTitle>
       <div className="flex items-end gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-extrabold tracking-wider text-accent-subtle uppercase">
+          <p
+            className={`text-sm font-extrabold tracking-wider uppercase ${bonus ? '' : 'text-accent-subtle'}`}
+          >
             {eyebrow}
           </p>
           <h1 id="category-heading" className="text-3xl sm:text-4xl">
@@ -65,7 +77,7 @@ export function CategoryStep({
           <button
             type="button"
             onClick={onBack}
-            className="ml-auto min-h-11 min-w-11 shrink-0 rounded-control px-3 font-display font-semibold hover:bg-primary-hover"
+            className={`ml-auto min-h-11 min-w-11 shrink-0 rounded-control px-3 font-display font-semibold ${bonus ? 'hover:bg-accent-hover' : 'hover:bg-primary-hover'}`}
           >
             <span aria-hidden="true">←</span>
             {/* Phones need the room for the category's name. */}
@@ -85,12 +97,16 @@ export function CategoryStep({
             variant="secondary"
             size="lg"
             fullWidth
-            disabled={left > 0}
+            disabled={left > 0 && !bonus}
             loading={busy}
             onClick={onDone}
             className="disabled:bg-transparent disabled:opacity-100 disabled:shadow-none disabled:ring-2 disabled:ring-primary-hover"
           >
-            {left > 0 ? `Give out ${medalsLeft(left, places.length)} to go on` : doneLabel}
+            {skip
+              ? 'Skip'
+              : left > 0
+                ? `Give out ${medalsLeft(left, places.length)} to go on`
+                : doneLabel}
           </Button>
         }
       />

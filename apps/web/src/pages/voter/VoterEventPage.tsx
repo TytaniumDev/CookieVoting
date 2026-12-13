@@ -1,6 +1,7 @@
 import {
   cookiesByCategory,
   isBonus,
+  isFromFirstPlaces,
   stableShuffle,
   type BallotRankings,
 } from '@cookie-voting/shared'
@@ -77,7 +78,15 @@ export function VoterEventPage() {
     const cookies = byCategory.get(id) ?? []
     if (cookies.length === 0) return []
     const shuffled = stableShuffle(cookies, `${uid}:${id}`, (k) => k.id)
-    return [{ id, name, cookies: shuffled, ...(isBonus(category) && { bonus: true }) }]
+    return [
+      {
+        id,
+        name,
+        cookies: shuffled,
+        ...(isBonus(category) && { bonus: true }),
+        ...(isFromFirstPlaces(category) && { fromFirstPlaces: true }),
+      },
+    ]
   })
 
   const saved = ballot.data ?? (sent && { rankings: sent })

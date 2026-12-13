@@ -68,7 +68,7 @@ export function cookiesByCategory(
       ? [
           {
             cookies: byCategory.get(c.id)!,
-            all: c.bonus.allCookies === true,
+            all: c.bonus.allCookies === true || c.bonus.fromFirstPlaces === true,
             picked: new Set(c.bonus.cookieIds),
           },
         ]

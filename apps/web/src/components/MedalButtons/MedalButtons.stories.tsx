@@ -41,3 +41,12 @@ export const SomeGiven: Story = {
 
 /** Two cookies on the plate means two medals (`maxPicksFor`). */
 export const SmallPlate: Story = { args: { holders: [null, 2], current: 2 } }
+
+/** A bonus category has one vote: the medal is the voter's pick. */
+export const OnePick: Story = {
+  args: { holders: [null], current: 2 },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /my pick not picked yet/i }))
+    await expect(args.onAward).toHaveBeenCalledWith(1)
+  },
+}
