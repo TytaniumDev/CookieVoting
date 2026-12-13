@@ -218,7 +218,9 @@ events/{eventId}/votePins/{autoId}      written by Cloud Functions only; read: a
     location: VoteLocation | null }      // ipwho.is result: lat/long, city, region(+Code),
                                          // postalCode, country(+Code), timeZone (each optional)
 events/{eventId}/votePinMarkers/{uid}   {} written by Cloud Functions only; nobody reads it
-events/{eventId}/presence/{uid}         { lastSeen }   create/update/delete: owner; read: admin
+events/{eventId}/viewers/{randomId}     { location: VoteLocation | null, lastSeen }
+                                        created by Cloud Functions; update lastSeen only:
+                                        anyone signed in; read: admin
 ```
 
 **War room** (owner, 2026-12-12). Pins carry no uid and live apart from ballots, so a
@@ -854,11 +856,16 @@ and a US map of where ballots came from (owner, 2026-12-12).
   rate-limits keyless calls from cloud servers, and MaxMind's database needs an account. The map draws a dot per
   city (`groupSpots`) only for US pins with a city; a country-only result (its
   coordinates are the country's middle) counts under its state or country, not as a dot.
-- **Voting now.** Voter and results pages write `presence/{uid}.lastSeen` (server time)
-  on load and every 60 s while visible, and delete it when hidden, left or unmounted
-  (`usePresenceHeartbeat`). The war room listens to the collection and counts docs seen
-  in the last 2.5 min. A Firestore heartbeat was picked over Realtime Database presence:
-  no new service to enable, and well inside the free tier at this size.
+- **Voting now and "here now" dots** (owner, 2026-12-13). The first time a tab opens a
+  voter or results page, it calls the `joinWarRoom` callable, which looks its address up
+  the same way and creates `viewers/{randomId}` with the location and `lastSeen`. The
+  id goes back to the page (kept in `sessionStorage`, so a reload reuses it) and isn't
+  the voter's uid, so a visit can't be tied to a ballot. While visible, the page refreshes
+  `lastSeen` every 60 s (`useWarRoomVisit`); a visit that's gone (not-found) starts a new
+  one. The war room listens to visits seen in the last 2.5 min as of opening, and keeps
+  those still within 2.5 min of now: their count is Voting now, and their locations are
+  soft green dots under the ballot dots. Hidden pages stop refreshing and drop off. This
+  replaced a per-uid Firestore heartbeat (`presence/{uid}`), which carried no location.
 - **Map.** `UsMap` draws us-atlas's pre-projected Albers USA states (Alaska and Hawaii
   inset) and projects pins with the matching `geoAlbersUsa` from d3-geo. Both are only in
   the war room's lazy chunk.
@@ -871,7 +878,7 @@ and a US map of where ballots came from (owner, 2026-12-12).
 | Photo egress (200 voters × 15 photos) | ~1.4 GB   | 100 GB/month |
 | Hosting transfer (~300 KB gz × 200)   | ~60 MB    | 360 MB/day   |
 | Firestore reads (tally + listeners)   | ~30K      | 50K/day      |
-| Firestore writes (+ presence beats)   | ~3K       | 20K/day      |
+| Firestore writes (+ visit beats)      | ~3K       | 20K/day      |
 | Function invocations                  | ~450      | 2M/month     |
 | reCAPTCHA assessments (App Check)     | ~200–400  | 10K/month    |
 
@@ -881,9 +888,10 @@ SDK is 170 KB of it). Admins also download the tap-to-select model and runtime
 open, every open results page gets one read per recompute; late ballots are
 few, so this stays small (200 viewers × 20 late ballots = 4K reads).
 
-The war room adds about one presence write per open voter page per minute (200 voters
+The war room adds about one visit write per open voter page per minute (200 voters
 × ~10 minutes ≈ 2K writes) and the same in reads for each admin watching it, plus one
-callable and two writes per ballot.
+callable and two writes per ballot, and one callable (one ipwho.is lookup) per tab that
+opens the link.
 
 Set a Google Cloud budget alert (e.g. $1) on the Blaze project as a tripwire.
 

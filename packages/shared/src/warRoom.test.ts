@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { VoteLocation } from './documents.ts'
 import {
-  countPresent,
   groupSpots,
+  isPresent,
   mappablePoint,
   placeName,
   PRESENCE_STALE_MS,
@@ -33,13 +33,12 @@ const usOnly: VoteLocation = {
   longitude: -97.822,
 }
 
-describe('countPresent', () => {
-  it('counts pages seen recently and drops stale ones', () => {
+describe('isPresent', () => {
+  it('keeps pages seen recently and drops stale ones', () => {
     const now = 1_000_000
-    expect(
-      countPresent([now - 1000, now - PRESENCE_STALE_MS + 1, now - PRESENCE_STALE_MS], now),
-    ).toBe(2)
-    expect(countPresent([], now)).toBe(0)
+    expect(isPresent(now - 1000, now)).toBe(true)
+    expect(isPresent(now - PRESENCE_STALE_MS + 1, now)).toBe(true)
+    expect(isPresent(now - PRESENCE_STALE_MS, now)).toBe(false)
   })
 })
 

@@ -12,6 +12,11 @@ export interface UsMapProps {
   spots: readonly MapSpot[]
   /** The spot of the newest ballot: drawn gold, on top, with a ripple. */
   latestKey?: string | null
+  /**
+   * Where people have the voting page open right now (`groupSpots` of their visits): soft
+   * glowing dots under the ballot dots.
+   */
+  here?: readonly MapSpot[]
   className?: string
 }
 
@@ -24,20 +29,29 @@ function radius(count: number): number {
  * A festive map of the US with a dot for each place ballots came from, for the admin
  * war room. Dots grow with their count and pop in as they arrive.
  */
-export function UsMap({ spots, latestKey = null, className = '' }: UsMapProps) {
-  const placed = spots
-    .flatMap((spot) => {
-      if (!spot.inUs) return []
-      const point = projectPoint(spot.latitude, spot.longitude)
-      return point ? [{ spot, x: point[0], y: point[1] }] : []
-    })
+/** Spots in the US with where they land on the map. */
+function place(spots: readonly MapSpot[]) {
+  return spots.flatMap((spot) => {
+    if (!spot.inUs) return []
+    const point = projectPoint(spot.latitude, spot.longitude)
+    return point ? [{ spot, x: point[0], y: point[1] }] : []
+  })
+}
+
+export function UsMap({ spots, latestKey = null, here = [], className = '' }: UsMapProps) {
+  const visiting = place(here)
+  const watching = visiting.reduce((sum, { spot }) => sum + spot.count, 0)
+  const placed = place(spots)
     // Latest last, so it's drawn on top.
     .sort((a, b) => Number(a.spot.key === latestKey) - Number(b.spot.key === latestKey))
   const total = placed.reduce((sum, { spot }) => sum + spot.count, 0)
-  const label =
+  const ballots =
     placed.length === 0
-      ? 'Map of the US with no ballots on it yet'
-      : `Map of the US with ${total} ${total === 1 ? 'ballot' : 'ballots'} from ${placed.length} ${placed.length === 1 ? 'place' : 'places'}`
+      ? 'no ballots on it yet'
+      : `${total} ${total === 1 ? 'ballot' : 'ballots'} from ${placed.length} ${placed.length === 1 ? 'place' : 'places'}`
+  const label =
+    `Map of the US with ${ballots}` +
+    (watching > 0 ? `, and ${watching} ${watching === 1 ? 'person' : 'people'} here now` : '')
 
   return (
     <svg
@@ -53,6 +67,24 @@ export function UsMap({ spots, latestKey = null, className = '' }: UsMapProps) {
         strokeWidth={1}
         strokeLinejoin="round"
       />
+      {visiting.map(({ spot, x, y }) => (
+        <g key={`here-${spot.key}`} data-testid="map-here">
+          <title>{`${spot.name}: ${spot.count} here now`}</title>
+          <circle
+            cx={x}
+            cy={y}
+            r={radius(spot.count) + 8}
+            className="fill-success/25 motion-safe:animate-pulse"
+          />
+          <circle
+            cx={x}
+            cy={y}
+            r={radius(spot.count)}
+            className="fill-success/50 stroke-success"
+            strokeWidth={2}
+          />
+        </g>
+      ))}
       {placed.map(({ spot, x, y }) => {
         const latest = spot.key === latestKey
         const r = radius(spot.count)

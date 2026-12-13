@@ -1,11 +1,11 @@
-import { countPresent } from '@cookie-voting/shared'
+import { isPresent } from '@cookie-voting/shared'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { AppBarTitle } from '../../app/AppBarSlot.tsx'
 import { Alert } from '../../components/Alert/Alert.tsx'
 import { Spinner } from '../../components/Spinner/Spinner.tsx'
 import { WarRoom } from '../../components/WarRoom/WarRoom.tsx'
-import { useEvent, usePresence, useResults, useVotePins } from '../../lib/data.ts'
+import { useEvent, useViewers, useResults, useVotePins } from '../../lib/data.ts'
 import { useWakeLock } from '../../lib/wakeLock.ts'
 
 /** The current time, updated every `intervalMs`. */
@@ -27,13 +27,13 @@ export function WarRoomPage() {
   const event = useEvent(eventId)
   const results = useResults(eventId)
   const pins = useVotePins(eventId)
-  const presence = usePresence(eventId)
+  const viewers = useViewers(eventId)
   const now = useNow(5000)
   // It's left up on a screen to watch.
   useWakeLock()
 
   if (event.status === 'loading') return <Spinner layout="screen" label="Loading the war room" />
-  if (event.status === 'error' || pins.status === 'error' || presence.status === 'error') {
+  if (event.status === 'error' || pins.status === 'error' || viewers.status === 'error') {
     return (
       <Alert tone="danger" title="Couldn't load the war room">
         Check your connection and reload the page.
@@ -62,11 +62,10 @@ export function WarRoomPage() {
       </p>
       <WarRoom
         ballotCount={results.status === 'ready' ? (results.data?.ballotCount ?? 0) : null}
-        votingNow={
-          presence.status === 'ready'
-            ? countPresent(
-                presence.data.flatMap((p) => (p.lastSeen ? [p.lastSeen.toMillis()] : [])),
-                now.getTime(),
+        viewers={
+          viewers.status === 'ready'
+            ? viewers.data.filter(
+                (viewer) => viewer.lastSeen && isPresent(viewer.lastSeen.toMillis(), now.getTime()),
               )
             : null
         }

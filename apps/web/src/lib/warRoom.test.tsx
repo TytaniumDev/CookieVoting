@@ -1,23 +1,29 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const setDoc = vi.fn<(ref: unknown, data: unknown) => Promise<void>>(async () => {})
-const deleteDoc = vi.fn<(ref: unknown) => Promise<void>>(async () => {})
+const updateDoc = vi.fn<(ref: unknown, data: unknown) => Promise<void>>(async () => {})
+const join = vi.fn<(data: unknown) => Promise<{ data: { viewerId: string } }>>(async () => ({
+  data: { viewerId: 'visit-1' },
+}))
 
 vi.mock('./firebase.ts', () => ({
   app: {},
   db: {},
   emulatorHost: 'localhost',
-  usingEmulators: true,
+  usingEmulators: false,
 }))
 vi.mock('firebase/firestore', () => ({
   doc: (_db: unknown, path: string) => path,
   serverTimestamp: () => 'now',
-  setDoc,
-  deleteDoc,
+  updateDoc,
+}))
+vi.mock('firebase/functions', () => ({
+  getFunctions: () => ({}),
+  connectFunctionsEmulator: () => {},
+  httpsCallable: (_functions: unknown, name: string) => (name === 'joinWarRoom' ? join : null),
 }))
 
-const { usePresenceHeartbeat } = await import('./warRoom.ts')
+const { useWarRoomVisit } = await import('./warRoom.ts')
 
 let visibility: DocumentVisibilityState = 'visible'
 
@@ -25,8 +31,9 @@ beforeEach(() => {
   vi.useFakeTimers()
   visibility = 'visible'
   vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
-  setDoc.mockClear()
-  deleteDoc.mockClear()
+  sessionStorage.clear()
+  updateDoc.mockClear()
+  join.mockClear()
 })
 
 afterEach(() => {
@@ -39,37 +46,57 @@ function setVisibility(state: DocumentVisibilityState) {
   document.dispatchEvent(new Event('visibilitychange'))
 }
 
-describe('usePresenceHeartbeat', () => {
-  it('checks in at once and every minute while visible', () => {
-    renderHook(() => usePresenceHeartbeat('ev', 'u1'))
-    expect(setDoc).toHaveBeenCalledWith('events/ev/presence/u1', { lastSeen: 'now' })
-    vi.advanceTimersByTime(60_000)
-    vi.advanceTimersByTime(60_000)
-    expect(setDoc).toHaveBeenCalledTimes(3)
+describe('useWarRoomVisit', () => {
+  it("joins once on a tab's first visit, then keeps that visit fresh every minute", async () => {
+    renderHook(() => useWarRoomVisit('ev', true))
+    await vi.waitFor(() => expect(join).toHaveBeenCalledWith({ eventId: 'ev' }))
+    expect(sessionStorage.getItem('warRoomVisit/ev')).toBe('visit-1')
+    expect(updateDoc).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(updateDoc).toHaveBeenCalledWith('events/ev/viewers/visit-1', { lastSeen: 'now' })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(updateDoc).toHaveBeenCalledTimes(2)
+    expect(join).toHaveBeenCalledTimes(1)
   })
 
-  it('leaves when hidden and comes back when visible again', () => {
-    renderHook(() => usePresenceHeartbeat('ev', 'u1'))
+  it('keeps the same visit after a reload', async () => {
+    sessionStorage.setItem('warRoomVisit/ev', 'visit-9')
+    renderHook(() => useWarRoomVisit('ev', true))
+    await vi.waitFor(() =>
+      expect(updateDoc).toHaveBeenCalledWith('events/ev/viewers/visit-9', { lastSeen: 'now' }),
+    )
+    expect(join).not.toHaveBeenCalled()
+  })
+
+  it('starts a new visit when the old one is gone', async () => {
+    sessionStorage.setItem('warRoomVisit/ev', 'gone')
+    updateDoc.mockRejectedValueOnce(Object.assign(new Error('missing'), { code: 'not-found' }))
+    renderHook(() => useWarRoomVisit('ev', true))
+    await vi.waitFor(() => expect(join).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(sessionStorage.getItem('warRoomVisit/ev')).toBe('visit-1'))
+  })
+
+  it('stops while hidden and carries on when visible again', async () => {
+    sessionStorage.setItem('warRoomVisit/ev', 'visit-9')
+    renderHook(() => useWarRoomVisit('ev', true))
+    await vi.waitFor(() => expect(updateDoc).toHaveBeenCalledTimes(1))
     setVisibility('hidden')
-    expect(deleteDoc).toHaveBeenCalledWith('events/ev/presence/u1')
-    vi.advanceTimersByTime(180_000)
-    expect(setDoc).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(180_000)
+    expect(updateDoc).toHaveBeenCalledTimes(1)
     setVisibility('visible')
-    expect(setDoc).toHaveBeenCalledTimes(2)
+    await vi.waitFor(() => expect(updateDoc).toHaveBeenCalledTimes(2))
   })
 
-  it('leaves on unmount and when the page goes away', () => {
-    const { unmount } = renderHook(() => usePresenceHeartbeat('ev', 'u1'))
-    window.dispatchEvent(new Event('pagehide'))
-    expect(deleteDoc).toHaveBeenCalledTimes(1)
+  it('stops on unmount, and waits for the voter to be signed in', async () => {
+    const { unmount } = renderHook(() => useWarRoomVisit('ev', false))
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(join).not.toHaveBeenCalled()
     unmount()
-    expect(deleteDoc).toHaveBeenCalledTimes(2)
-    vi.advanceTimersByTime(120_000)
-    expect(setDoc).toHaveBeenCalledTimes(1)
-  })
-
-  it('waits for the voter to be signed in', () => {
-    renderHook(() => usePresenceHeartbeat('ev', null))
-    expect(setDoc).not.toHaveBeenCalled()
+    sessionStorage.setItem('warRoomVisit/ev', 'visit-9')
+    const signedIn = renderHook(() => useWarRoomVisit('ev', true))
+    await vi.waitFor(() => expect(updateDoc).toHaveBeenCalledTimes(1))
+    signedIn.unmount()
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(updateDoc).toHaveBeenCalledTimes(1)
   })
 })
