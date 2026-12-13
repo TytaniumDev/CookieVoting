@@ -1224,3 +1224,11 @@ Adding admins needs no owner step: see SETUP.md §9.
   problem for voters", "voter problem keeps happening (5+ in an hour)", and "pages or
   waits getting slow" on two metric monitors (spinner p75 > 3 s, LCP p75 > 4 s).
 - The slow iPhone load itself is fixed in its own PR, not here.
+- Same day, after deploy: one test vote on an iPhone emailed three alerts. The LCP p75
+  monitor fired on a single 6.9 s page load, the old high-priority alert emailed the same
+  metric issue again, and the ballot listener reported "permission denied". That page
+  signed in anonymously twice, 3 s apart, and the listener for the first account was
+  denied once the second took over; the page recovered by itself. Changes: monitors now
+  count slow loads and waits (3+ in an hour), the old alert skips `ux` and metric issues,
+  and `useBallot` retries a denied read (`lib/retryDenied.ts`). Still open: why a voter
+  page sometimes signs in anonymously twice.
