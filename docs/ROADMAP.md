@@ -1208,3 +1208,19 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Not changed: a few sessions signed in anonymously twice (second account a few seconds
   after the first, cause unknown), and a ballot read that fails still shows as loading.
   Watch COOKIE-VOTING-B after the next event; if stalls continue on iOS, look there next.
+
+### Session — 2026-12-13 (catching problems that aren't crashes)
+
+- Owner asked for monitoring that catches problems like Saturday's slow iPhone loads.
+  Before: only crashes, admin save errors and 10 s "still waiting" warnings reached
+  Sentry; failed votes, failed listener loads and admin sign-in/create/rename failures
+  were shown but not reported, traces were sampled at 10%, and the one email alert was
+  for high-priority issues (it fired for harmless view-transition AbortErrors).
+- Now: `ux`-tagged reports for failed actions, failed loads and slow waits; `ui.wait`
+  spans time every spinner and send; full tracing with web vitals; Firebase console
+  warnings as Sentry logs; view-transition AbortErrors ignored. Details in
+  ARCHITECTURE.md → Errors.
+- Sentry alerts (made in Sentry, not in code; email the owner, production only): "new
+  problem for voters", "voter problem keeps happening (5+ in an hour)", and "pages or
+  waits getting slow" on two metric monitors (spinner p75 > 3 s, LCP p75 > 4 s).
+- The slow iPhone load itself is fixed in its own PR, not here.

@@ -1,6 +1,11 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { reportLoadFailed } from './monitoring.ts'
 import { useSubscription, type Subscribe } from './useSubscription.ts'
+
+vi.mock('./monitoring.ts', () => ({
+  reportLoadFailed: vi.fn<(error: unknown, listener: string) => void>(),
+}))
 
 function fakeSource<T>() {
   const listeners = new Set<{ onData: (data: T) => void; onError: (error: Error) => void }>()
@@ -30,11 +35,13 @@ describe('useSubscription', () => {
     expect(result.current).toEqual({ status: 'ready', data: 'second' })
   })
 
-  it('reports errors', () => {
+  it('reports errors, and tells Sentry which listener failed without its id', () => {
     const source = fakeSource<string>()
-    const { result } = renderHook(() => useSubscription(source.subscribe, 'a'))
-    act(() => source.fail(new Error('denied')))
+    const { result } = renderHook(() => useSubscription(source.subscribe, 'event/abc123'))
+    const error = new Error('denied')
+    act(() => source.fail(error))
     expect(result.current).toMatchObject({ status: 'error', error: { message: 'denied' } })
+    expect(reportLoadFailed).toHaveBeenCalledWith(error, 'event')
   })
 
   it('stops listening on unmount', () => {

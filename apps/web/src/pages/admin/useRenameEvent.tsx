@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { RenameDialog } from '../../components/RenameDialog/RenameDialog.tsx'
 import type { Event } from '../../lib/data.ts'
 import { errorMessage } from '../../lib/errors.ts'
+import { reportError } from '../../lib/monitoring.ts'
 import { renameEvent } from '../../lib/mutations.ts'
 
 /** The rename pop-up for one event. Render `dialog` once; call `open` from a pencil button. */
@@ -17,6 +18,7 @@ export function useRenameEvent(event: Pick<Event, 'id' | 'name'>) {
       await renameEvent(event.id, name)
       setOpen(false)
     } catch (e) {
+      reportError(e, 'rename-event')
       setError(errorMessage(e))
     } finally {
       setBusy(false)

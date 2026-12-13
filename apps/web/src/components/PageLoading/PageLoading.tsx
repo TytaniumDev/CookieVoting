@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { reportSlow } from '../../lib/monitoring.ts'
 import { useTakingLong, TAKING_LONG_MS } from '../../lib/useTakingLong.ts'
+import { useTimedWait } from '../../lib/useTimedWait.ts'
 import { SlowNotice } from '../SlowNotice/SlowNotice.tsx'
 import { Spinner } from '../Spinner/Spinner.tsx'
 
@@ -16,7 +17,7 @@ export interface PageLoadingProps {
 /**
  * A page that is still loading: the cookie spinner in the middle of the screen. If it's
  * still there after a while (a phone's connection can stall without failing), it says
- * so and offers a reload, and tells Sentry.
+ * so and offers a reload, and tells Sentry. Sentry also gets how long every spinner showed.
  */
 export function PageLoading({
   label,
@@ -24,6 +25,7 @@ export function PageLoading({
   onReload = () => window.location.reload(),
 }: PageLoadingProps) {
   const [slow] = useTakingLong(true, slowAfterMs)
+  useTimedWait(true, label)
 
   useEffect(() => {
     if (slow) reportSlow(label)

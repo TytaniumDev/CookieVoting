@@ -19,7 +19,11 @@ vi.mock('../../lib/data.ts', () => ({
   }),
 }))
 vi.mock('../../lib/firebase.ts', () => ({ reconnectFirestore: vi.fn<() => Promise<void>>() }))
-vi.mock('../../lib/monitoring.ts', () => ({ reportSlow: vi.fn<() => void>() }))
+vi.mock('../../lib/monitoring.ts', () => ({
+  reportError: vi.fn<() => void>(),
+  reportSlow: vi.fn<() => void>(),
+  startWait: vi.fn<() => () => void>(() => () => {}),
+}))
 
 const stars: VotableCategory = {
   id: 'stars',

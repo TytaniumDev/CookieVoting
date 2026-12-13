@@ -15,8 +15,9 @@ import { submitBallot } from '../../lib/ballots.ts'
 import { recordVoteLocation } from '../../lib/warRoom.ts'
 import type { Event } from '../../lib/data.ts'
 import { reconnectFirestore } from '../../lib/firebase.ts'
-import { reportSlow } from '../../lib/monitoring.ts'
+import { reportError, reportSlow } from '../../lib/monitoring.ts'
 import { useTakingLong } from '../../lib/useTakingLong.ts'
+import { useTimedWait } from '../../lib/useTimedWait.ts'
 import {
   atFromParams,
   paramsFor,
@@ -91,6 +92,7 @@ export function BallotFlow({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [slow, restartWait] = useTakingLong(submitting)
+  useTimedWait(submitting, 'submit-ballot')
   const [reconnecting, setReconnecting] = useState(false)
   const reviewing = screen >= categories.length
 
@@ -157,6 +159,8 @@ export function BallotFlow({
       onSent(rankings)
     } catch (e) {
       const code = (e as { code?: string }).code
+      // Voting closing first is expected; anything else is a vote the voter couldn't send.
+      if (code !== 'permission-denied') reportError(e, 'submit-ballot')
       setError(
         code === 'permission-denied'
           ? 'Voting has closed, so your votes can’t be sent.'
