@@ -98,3 +98,11 @@ export interface EventResults {
   categories: CategoryResult[]
   bakers: BakerStanding[]
 }
+
+/** Which baker made each cookie, without any votes (see `WhoMadeWhatDoc`). */
+export interface WhoMadeWhat {
+  /** bakerId -> display name, for every baker on the event roster. */
+  bakers: Record<string, string>
+  /** cookieId -> bakerId, only for cookies whose baker is on the roster. */
+  cookieBakers: Record<string, string>
+}

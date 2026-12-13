@@ -197,6 +197,7 @@ with photos and a way to change a category.
 - [x] "Your picks" with cookie photos and medals (`PicksSummary`, `CookieThumb`)
 - [x] Tap a category to change it, save, and come back (`WaitingRoom`, `CategoryStep`, `updateBallotCategory`)
 - [x] Rules allow a ballot update by its owner while `voting`; results recompute on any ballot write (`onBallotWritten`)
+- [x] "See who made what" before results open, which locks the voter's picks first (2026-12-13, `WhoMadeWhat`, `lockBallot`)
 
 ---
 
@@ -1066,6 +1067,19 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Tests: shared units (picks, first places, order, tally), `ballotScreen` units, stories
   (one pick, skipped review/picks, one-pick breakdown), E2E event day votes and skips Best
   overall and checks the tally; admin E2E covers the new tick box.
+
+### Session — 2026-12-13 (See who made what)
+
+- Owner asked for a "See who made what" button on the waiting page that shows All results
+  with no vote counts, so people see who made each cookie before results open. Owner chose
+  (decision card) that looking **locks the voter's picks**, after a warning.
+- New `whoMadeWhat/live` doc written by `recomputeResults` beside the results; rules let a
+  voter read it only once their ballot has `lockedAt`, and refuse pick changes after that.
+- UI: `WhoMadeWhat` (Bakers card + category cards, no places or points), `WhoMadeWhatPage`
+  on the festive page, `StandingRow` rank/points now optional, `PicksSummary` `note`.
+- Tests: shared + web units, stories, rules (`who made what`, `locking picks`), functions
+  emulator test, E2E `seeing who made what locks the picks first`.
+- Deferred: existing events get the doc on their next recompute (any vote or edit).
 - Open idea: an "every cookie" bonus category that picks up cookies tagged later
   (Select all only covers cookies tagged so far).
 

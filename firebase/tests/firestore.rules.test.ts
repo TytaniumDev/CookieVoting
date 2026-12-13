@@ -61,6 +61,7 @@ async function seedEvent(db: TestFirestore, eventId: string, status: string) {
   })
   await setDoc(doc(db, `events/${eventId}/private/setup`), { bakerIds: ['ann'], cookieBakers: {} })
   await setDoc(doc(db, `events/${eventId}/results/live`), { ballotCount: 0 })
+  await setDoc(doc(db, `events/${eventId}/whoMadeWhat/live`), { bakers: {}, cookieBakers: {} })
 }
 
 const admin = () =>
@@ -290,6 +291,74 @@ describe('results', () => {
     await assertFails(setDoc(doc(admin(), 'events/voting-event/results/live'), { ballotCount: 99 }))
     await assertFails(
       setDoc(doc(voter(), 'events/results-event/results/live'), { ballotCount: 99 }),
+    )
+  })
+})
+
+describe('who made what', () => {
+  const path = (eventId: string) => `events/${eventId}/whoMadeWhat/live`
+  const seedBallot = (eventId: string, uid: string, locked: boolean) =>
+    env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), `events/${eventId}/ballots/${uid}`), {
+        rankings: { choc: ['c1'] },
+        submittedAt: Timestamp.now(),
+        ...(locked && { lockedAt: Timestamp.now() }),
+      }),
+    )
+
+  it('is readable before results only by voters who locked their picks', async () => {
+    await seedBallot('voting-event', 'locked', true)
+    await seedBallot('setup-event', 'locked', true)
+    await seedBallot('voting-event', 'open', false)
+    await assertSucceeds(getDoc(doc(voter('locked'), path('voting-event'))))
+    await assertSucceeds(getDoc(doc(voter('locked'), path('setup-event'))))
+    await assertFails(getDoc(doc(voter('open'), path('voting-event'))))
+    await assertFails(getDoc(doc(voter('no-ballot'), path('voting-event'))))
+    await assertFails(getDoc(doc(anonymous(), path('voting-event'))))
+  })
+
+  it('is public once results open, and always readable by admins', async () => {
+    await assertSucceeds(getDoc(doc(anonymous(), path('results-event'))))
+    await assertSucceeds(getDoc(doc(anonymous(), path('closed-event'))))
+    await assertSucceeds(getDoc(doc(admin(), path('voting-event'))))
+  })
+
+  it('is never written by clients', async () => {
+    await assertFails(setDoc(doc(admin(), path('voting-event')), { bakers: {} }))
+    await assertFails(setDoc(doc(voter(), path('voting-event')), { bakers: {} }))
+  })
+})
+
+describe('locking picks', () => {
+  const ballotPath = 'events/voting-event/ballots/voter-1'
+  beforeEach(() =>
+    env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), ballotPath), {
+        rankings: { choc: ['c1'] },
+        submittedAt: Timestamp.now(),
+      }),
+    ),
+  )
+
+  it('lets voters lock their own picks, once, without changing them', async () => {
+    await assertFails(updateDoc(doc(voter('voter-2'), ballotPath), { lockedAt: serverTimestamp() }))
+    await assertFails(
+      updateDoc(doc(voter(), ballotPath), {
+        lockedAt: serverTimestamp(),
+        'rankings.choc': ['c2'],
+      }),
+    )
+    await assertSucceeds(updateDoc(doc(voter(), ballotPath), { lockedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(voter(), ballotPath), { lockedAt: serverTimestamp() }))
+  })
+
+  it('stops picks changing once locked', async () => {
+    await assertSucceeds(updateDoc(doc(voter(), ballotPath), { lockedAt: serverTimestamp() }))
+    await assertFails(
+      updateDoc(doc(voter(), ballotPath), {
+        'rankings.choc': ['c2'],
+        updatedAt: serverTimestamp(),
+      }),
     )
   })
 })

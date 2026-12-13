@@ -1,6 +1,7 @@
 import {
   paths,
   tallyResults,
+  whoMadeWhat,
   type BakerDoc,
   type BallotDoc,
   type CategoryDoc,
@@ -16,7 +17,8 @@ type StoredResults = ResultsDoc<Timestamp>
 export type RecomputeOutcome = 'written' | 'skipped-stale'
 
 /**
- * Recomputes `events/{eventId}/results/live` from scratch.
+ * Recomputes `events/{eventId}/results/live` from scratch, and beside it
+ * `whoMadeWhat/live` (the bakers without the votes, for voters before results open).
  *
  * Every input is read in one read-only transaction, so the tally sees a consistent
  * snapshot without locking voters' ballots. Recomputes can run concurrently (one per
@@ -62,6 +64,7 @@ export async function recomputeResults(db: Firestore, eventId: string): Promise<
 
   const results = tallyResults(input)
   const resultsRef = db.doc(paths.results(eventId))
+  const whoMadeWhatRef = db.doc(paths.whoMadeWhat(eventId))
 
   return db.runTransaction(async (tx) => {
     const existing = (await tx.get(resultsRef)).data() as StoredResults | undefined
@@ -74,6 +77,7 @@ export async function recomputeResults(db: Firestore, eventId: string): Promise<
       sourceReadTime: readTime,
       updatedAt: FieldValue.serverTimestamp(),
     })
+    tx.set(whoMadeWhatRef, { ...whoMadeWhat(input), updatedAt: FieldValue.serverTimestamp() })
     return 'written'
   })
 }

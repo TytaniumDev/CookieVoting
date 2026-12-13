@@ -3,7 +3,14 @@
  * Timestamps are generic so this package stays free of Firebase SDK types: the web
  * app and Cloud Functions plug in their own SDK's `Timestamp`.
  */
-import type { BakerStanding, BallotRankings, CategoryResult, Cookie, EventStatus } from './types.ts'
+import type {
+  BakerStanding,
+  BallotRankings,
+  CategoryResult,
+  Cookie,
+  EventStatus,
+  WhoMadeWhat,
+} from './types.ts'
 
 /** Collection and document paths, so callers don't spell them out by hand. */
 export const paths = {
@@ -23,6 +30,7 @@ export const paths = {
   ballots: (eventId: string) => `events/${eventId}/ballots`,
   ballot: (eventId: string, uid: string) => `events/${eventId}/ballots/${uid}`,
   results: (eventId: string) => `events/${eventId}/results/live`,
+  whoMadeWhat: (eventId: string) => `events/${eventId}/whoMadeWhat/live`,
   platePhoto: (eventId: string, fileName: string) => `events/${eventId}/plates/${fileName}`,
 } as const
 
@@ -149,6 +157,11 @@ export interface BallotDoc<T> {
   submittedAt: T
   /** Set when the voter changes a category from the waiting screen. */
   updatedAt?: T
+  /**
+   * Set when the voter locks their picks to see who made what (owner, 2026-12-13). Rules
+   * refuse any change to the picks after that.
+   */
+  lockedAt?: T
 }
 
 /** `events/{eventId}/results/live`: written by Cloud Functions only. */
@@ -159,4 +172,13 @@ export interface ResultsDoc<T> {
   updatedAt: T
   /** Snapshot time of the data these results were computed from; newer wins. */
   sourceReadTime: T
+}
+
+/**
+ * `events/{eventId}/whoMadeWhat/live`: which baker made each cookie, with no votes or
+ * points. Written by Cloud Functions with the results; readable by anyone who has voted,
+ * even before results open (owner, 2026-12-13: "See who made what" on the waiting page).
+ */
+export interface WhoMadeWhatDoc<T> extends WhoMadeWhat {
+  updatedAt: T
 }

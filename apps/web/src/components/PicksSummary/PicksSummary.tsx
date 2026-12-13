@@ -9,6 +9,8 @@ export interface PicksSummaryProps {
   rankings: Readonly<Record<string, CategoryRanking | undefined>>
   /** Opens a category to change it; left out once picks can't change (results are open). */
   onEdit?: (categoryId: string) => void
+  /** Under the heading when the picks can't be changed, e.g. why not. */
+  note?: string
   className?: string
 }
 
@@ -16,7 +18,13 @@ export interface PicksSummaryProps {
  * A voter's sent picks, a row per category with the cookies' photos and medals. With
  * `onEdit`, tapping a row opens that category to change it; without, the rows are read-only.
  */
-export function PicksSummary({ categories, rankings, onEdit, className = '' }: PicksSummaryProps) {
+export function PicksSummary({
+  categories,
+  rankings,
+  onEdit,
+  note,
+  className = '',
+}: PicksSummaryProps) {
   return (
     <section
       aria-labelledby="picks-heading"
@@ -25,7 +33,11 @@ export function PicksSummary({ categories, rankings, onEdit, className = '' }: P
       <h2 id="picks-heading" className="text-xl">
         Your picks
       </h2>
-      {onEdit && <p className="text-sm text-ink-muted">Tap a category to change it.</p>}
+      {onEdit ? (
+        <p className="text-sm text-ink-muted">Tap a category to change it.</p>
+      ) : (
+        note && <p className="text-sm text-ink-muted">{note}</p>
+      )}
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
         {categories.map((category) => {
           // Admins can delete cookies while people vote.
