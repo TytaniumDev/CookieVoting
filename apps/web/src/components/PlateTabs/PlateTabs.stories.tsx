@@ -77,3 +77,33 @@ export const PickAPlate: Story = {
     )
   },
 }
+
+/**
+ * The Cookies step on wide screens: a column of photos down the side, without names,
+ * scrolling up and down. Narrower than `lg` it's the usual row.
+ */
+export const Rail: Story = {
+  args: {
+    rail: true,
+    plates: [...plates, ...plates.map((p) => ({ ...p, id: `${p.id}-2`, name: `${p.name} 2` }))],
+    selected: 'cats-2',
+    onDelete: fn(),
+    trailing: <PlatePhotoUpload variant="tab" onFiles={fn()} />,
+  },
+  decorators: [
+    (Story) => (
+      <div className="relative h-96 px-(--gutter) lg:w-30 lg:px-0">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ args, canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Cats 2 (to do)' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await expect(canvas.getByLabelText('Add photos')).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete Cats 2' }))
+    await expect(args.onDelete).toHaveBeenCalledWith('cats-2')
+  },
+}

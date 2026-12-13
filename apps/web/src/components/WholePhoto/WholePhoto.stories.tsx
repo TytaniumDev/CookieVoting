@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent } from 'storybook/test'
-import { WholePhoto } from './WholePhoto.tsx'
+import { WholePhoto, WholePhotoChip } from './WholePhoto.tsx'
 
 const options = (names: string[]) => names.map((name) => ({ id: name.toLowerCase(), name }))
 
@@ -54,5 +54,31 @@ export const OneBaker: Story = {
     await expect(canvas.getByLabelText('Whole photo’s baker')).toHaveValue('ann')
     await userEvent.click(canvas.getByRole('button', { name: 'Delete this photo' }))
     await expect(args.onDelete).toHaveBeenCalled()
+  },
+}
+
+/** Wide screens: one setting as the dashed chip that starts the baker or category row. */
+export const Chip: Story = {
+  render: (args) => (
+    <div className="flex gap-2">
+      <WholePhotoChip
+        kind="baker"
+        options={args.bakers}
+        value={args.baker}
+        onChange={args.onBakerChange}
+      />
+      <WholePhotoChip
+        kind="category"
+        options={args.categories}
+        value="trees"
+        onChange={args.onCategoryChange}
+      />
+    </div>
+  ),
+  play: async ({ args, canvas }) => {
+    await expect(canvas.getByText('Mixed ▾')).toBeVisible()
+    await expect(canvas.getByText('Trees ▾')).toBeVisible()
+    await userEvent.selectOptions(canvas.getByLabelText('Whole photo’s baker'), 'Bob')
+    await expect(args.onBakerChange).toHaveBeenCalledWith('bob')
   },
 }
