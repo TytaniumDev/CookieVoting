@@ -46,6 +46,20 @@
     @apply bg-primary;
   }
 
+  /* A bonus category's ballot is gold instead (owner, 2026-12-13). */
+  html:has([data-bonus]),
+  html:has([data-bonus]) body {
+    @apply bg-accent;
+  }
+
+  /*
+   * On the gold page, what is gold on the cranberry one (the cookie on screen's frame, the
+   * shown thumbnail's ring) turns cranberry, so it still stands out.
+   */
+  [data-bonus] {
+    --color-accent: var(--color-primary);
+  }
+
   body {
     @apply font-sans text-base/relaxed text-ink antialiased;
     min-height: 100dvh;

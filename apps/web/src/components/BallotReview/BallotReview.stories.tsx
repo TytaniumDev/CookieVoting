@@ -51,3 +51,17 @@ export const Ready: Story = {
 }
 
 export const Submitting: Story = { args: { submitting: true } }
+
+/** A bonus category the voter skipped: one vote, and none given. */
+export const SkippedBonus: Story = {
+  args: {
+    categories: [
+      ...categories,
+      { id: 'festive', name: 'Most festive', cookies: categories[0]!.cookies, bonus: true },
+    ],
+    rankings: { stars: ['s2', 's1', 's4'], canes: ['c5', 'c3', 'c1'], festive: [] },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Skipped')).toBeVisible()
+  },
+}

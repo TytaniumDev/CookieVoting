@@ -130,7 +130,7 @@ events/{eventId}                                                       public re
 
 events/{eventId}/categories/{categoryId}                               public read
   { name, order,                                        // legacy events: also photo, cookies
-    bonus?: { cookieIds: string[], inTotal?: boolean, allCookies?: boolean } } // set on a bonus category
+    bonus?: { cookieIds: string[], inTotal?: boolean, allCookies?: boolean, fromFirstPlaces?: boolean } } // set on a bonus category
 
 events/{eventId}/plates/{plateId}       one per photo                  public read
   { order,
@@ -172,6 +172,17 @@ Bonus categories can be made before any photos (2026-12-13); voting waits until 
 cookies. `bonus.allCookies` (an "Every cookie" tick box) puts every cookie in a normal
 category in it, including ones tagged later, and ignores `cookieIds` (kept, so turning it
 off brings the picks back).
+
+**Bonus votes (owner, 2026-12-13).** A bonus category has **one vote** (`maxPicksFor(n,
+true)`; the tally keeps only a ballot's first pick in it) and voters can **skip** it: its
+button reads Skip until a pick is given, and an empty ranking is a skip. Its ballot page is
+**gold** (`data-bonus` on the festive page; inside it `--color-accent` turns cranberry so
+the frame and current thumbnail still stand out). `bonus.fromFirstPlaces` (Best overall,
+on by default for a new bonus named "Best overall", `newBonusDetails`) offers each voter
+only the cookies they put 1st in the other categories (`firstPlaces`, `withFirstPlaces`),
+and `inDisplayOrder` always puts it last. Its stored cookies are every cookie in a normal
+category, like `allCookies`; the tally counts a pick only if it is one of that ballot's own
+1st places.
 
 ```
 
@@ -381,7 +392,8 @@ done when every photo is and every category has at least one cookie.
 
 **Bonus step** (between Cookies and Voting, optional): a chip row of the bonus
 categories and **+ Add a bonus category** (named from `BONUS_NAME_IDEAS`, renamed in
-place). The selected one shows its name, an **Include in total vote results** checkbox and
+place). The selected one shows its name, a **Pick from each voter's 1st places** checkbox
+(Best overall; hides the cookie picking), an **Include in total vote results** checkbox and
 `BonusPicker`: **Select all**, **Add all** per normal category, or a tap per cookie. The
 step is done with no bonus categories or once each has a cookie; an empty one blocks Open
 voting like an empty normal category (Q3). The Categories and Cookies steps only see the

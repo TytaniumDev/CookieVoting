@@ -1,6 +1,5 @@
 import {
   areResultsOpen,
-  maxPicksFor,
   type BallotRankings,
   type CategoryPlaces,
   type CategoryRanking,
@@ -25,6 +24,7 @@ import { reportSlow } from '../../lib/monitoring.ts'
 import { useTakingLong } from '../../lib/useTakingLong.ts'
 import type { VotableCategory } from './BallotFlow.tsx'
 import { CategoryStep } from './CategoryStep.tsx'
+import { placesIn, withFirstPlaces } from './ballotScreen.ts'
 import { cameFromResults } from './fromResults.ts'
 import { WhoMadeWhatPage } from './WhoMadeWhatPage.tsx'
 
@@ -43,15 +43,6 @@ const COPY: Record<WaitingSceneName, { title: string; text: string }> = {
   },
 }
 
-/** The voter's medals for a category from their sent ballot, minus cookies since deleted. */
-function sentPlaces(category: VotableCategory, rankings: BallotRankings): CategoryPlaces {
-  const ranking = rankings[category.id] ?? []
-  return Array.from({ length: maxPicksFor(category.cookies.length) }, (_, i) => {
-    const id = ranking[i] ?? null
-    return category.cookies.some((c) => c.id === id) ? id : null
-  })
-}
-
 /**
  * After voting, until results open (VoterEventPage then moves on to them): one of the
  * festive scenes, picked afresh on each visit, and the voter's picks. Tapping a category
@@ -68,7 +59,7 @@ function sentPlaces(category: VotableCategory, rankings: BallotRankings): Catego
  */
 export function WaitingRoom({
   event,
-  categories,
+  categories: allCategories,
   ballot,
   uid,
 }: {
@@ -90,6 +81,8 @@ export function WaitingRoom({
   // its own connection catches up, which a stalled connection on a phone can hold up.
   const [savedEdits, setSavedEdits] = useState<Record<string, CategoryRanking>>({})
   const rankings: BallotRankings = { ...ballot.rankings, ...savedEdits }
+  // Best overall offers the cookies the voter has 1st now, changes included.
+  const categories = withFirstPlaces(allCategories, rankings)
   const [slow, restartWait] = useTakingLong(saving)
   const [reconnecting, setReconnecting] = useState(false)
   // Locked this visit: the ballot listener reports it once its connection catches up.
@@ -186,7 +179,7 @@ export function WaitingRoom({
   }
 
   if (editing) {
-    const places = draft?.categoryId === editing.id ? draft.places : sentPlaces(editing, rankings)
+    const places = draft?.categoryId === editing.id ? draft.places : placesIn(rankings, editing)
     return (
       <div className="space-y-3">
         {error && (

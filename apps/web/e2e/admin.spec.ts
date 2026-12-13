@@ -180,6 +180,12 @@ test('an admin adds a bonus category before any photos', async ({ page }, testIn
 
   await page.getByRole('button', { name: '+ Add a bonus category' }).click()
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Best overall')
+  // Best overall picks from each voter's 1st places; untick it to choose its cookies.
+  const firstPlaces = page.getByRole('checkbox', { name: /1st places/ })
+  await expect(firstPlaces).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: /every cookie/i })).toBeHidden()
+  await firstPlaces.click()
+  await expect(firstPlaces).not.toBeChecked()
   await expect(page.getByText('No cookies to pick yet')).toBeVisible()
   // Every cookie: cookies tagged later join it by themselves.
   await page.getByRole('checkbox', { name: /every cookie/i }).click()
@@ -353,6 +359,9 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
   await page.getByRole('button', { name: 'Next: Bonus →' }).click()
   await page.getByRole('button', { name: '+ Add a bonus category' }).click()
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Best overall')
+  await expect(page.getByText('nothing to pick here', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: '+ Add another' }).click()
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Most festive')
   await page.getByRole('button', { name: 'Select all' }).click()
   await expect(page.getByRole('button', { name: 'Clear all' })).toBeVisible()
   // Saved to Firestore first, then shown ticked.

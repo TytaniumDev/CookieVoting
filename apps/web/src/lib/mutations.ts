@@ -2,6 +2,7 @@ import {
   isLegacyEvent,
   legacyMigration,
   mergeCookieEdits,
+  newBonusDetails,
   paths,
   removeBakerFromSetup,
   removedCookieIds,
@@ -154,7 +155,7 @@ export async function addBonusCategory(
   order: number,
 ): Promise<string> {
   const categoryRef = doc(collection(db, paths.categories(eventId)))
-  const category: CategoryDoc = { name: name.trim(), order, bonus: { cookieIds: [] } }
+  const category: CategoryDoc = { name: name.trim(), order, bonus: newBonusDetails(name) }
   const batch = writeBatch(db)
   batch.set(categoryRef, category)
   batch.update(doc(db, paths.event(eventId)), { updatedAt: serverTimestamp() })
@@ -189,6 +190,20 @@ export async function setBonusAllCookies(
 ): Promise<void> {
   await updateDoc(doc(db, paths.category(eventId, categoryId)), {
     'bonus.allCookies': allCookies,
+  })
+}
+
+/**
+ * Whether voters pick from the cookies they put 1st in the other categories, as in Best
+ * overall. Its picks are kept, so turning it off brings them back.
+ */
+export async function setBonusFromFirstPlaces(
+  eventId: string,
+  categoryId: string,
+  fromFirstPlaces: boolean,
+): Promise<void> {
+  await updateDoc(doc(db, paths.category(eventId, categoryId)), {
+    'bonus.fromFirstPlaces': fromFirstPlaces,
   })
 }
 

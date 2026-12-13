@@ -34,7 +34,7 @@ describe('buildTallyInput', () => {
     expect(input.cookieBakers).toEqual({})
   })
 
-  it('puts bonus categories last, with their picked cookies and whether they count', () => {
+  it('puts bonus categories last, Best overall-style ones after, with their cookies and whether they count', () => {
     const input = buildTallyInput({
       categories: [
         { id: 'best', data: { ...category('Best overall', 0), bonus: { cookieIds: ['a1'] } } },
@@ -43,6 +43,10 @@ describe('buildTallyInput', () => {
           data: { ...category('Most festive', 1), bonus: { cookieIds: ['a1'], inTotal: true } },
         },
         { id: 'a', data: category('Chocolate', 5) },
+        {
+          id: 'overall',
+          data: { ...category('Overall', 0), bonus: { cookieIds: [], fromFirstPlaces: true } },
+        },
       ],
       plates: [{ id: 'p1', data: plate(0, { a1: 'a' }) }],
       setup: undefined,
@@ -53,6 +57,14 @@ describe('buildTallyInput', () => {
       { id: 'a', name: 'Chocolate', cookieIds: ['a1'] },
       { id: 'best', name: 'Best overall', cookieIds: ['a1'], bonus: true, inTotal: false },
       { id: 'festive', name: 'Most festive', cookieIds: ['a1'], bonus: true, inTotal: true },
+      {
+        id: 'overall',
+        name: 'Overall',
+        cookieIds: ['a1'],
+        bonus: true,
+        inTotal: false,
+        fromFirstPlaces: true,
+      },
     ])
   })
 
