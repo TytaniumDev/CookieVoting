@@ -104,5 +104,6 @@ export function useStatusChange(eventId: string, current: EventStatus) {
     </ConfirmDialog>
   )
 
-  return { change, busy, dialog }
+  /** The status waiting for confirmation, so controls can show it while the dialog is up. */
+  return { change, busy, pending, dialog }
 }

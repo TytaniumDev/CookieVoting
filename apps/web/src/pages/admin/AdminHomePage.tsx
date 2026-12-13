@@ -18,7 +18,7 @@ import {
 } from '../../lib/data.ts'
 import { voterUrl } from '../../lib/links.ts'
 import { useRenameEvent } from './useRenameEvent.tsx'
-import { useStatusChange } from './useStatusChange.tsx'
+import { StageControl } from './StageControl.tsx'
 
 /** One dashboard row; listens to its own categories, plates and setup to show the next step. */
 function EventRow({ event }: { event: Event }) {
@@ -55,43 +55,22 @@ function EventRow({ event }: { event: Event }) {
 
 /**
  * PRD §10: while an event is live, the dashboard shows its count and link, plus the
- * Open results and Close voting buttons from the event's Voting step, so admins can
- * act without opening the event.
+ * stage slider from the event's Voting step, so admins can act without opening the event.
  */
 function LiveControls({ event }: { event: Event }) {
   const results = useResults(event.id)
-  const status = useStatusChange(event.id, event.status)
   const ballotCount = results.status === 'ready' ? (results.data?.ballotCount ?? 0) : null
-  const live = event.status === 'voting' || event.status === 'results'
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p aria-live="polite">
-          <span className="font-display text-2xl font-semibold">{ballotCount ?? '…'}</span>{' '}
-          <span className="text-ink-muted">
-            {ballotCount === 1 ? 'ballot' : 'ballots'}
-            {event.status === 'closed' ? ' in all' : ' so far'}
-          </span>
-        </p>
-        {live && (
-          <div className="flex flex-wrap gap-2">
-            {event.status === 'voting' && (
-              <Button onClick={() => status.change('results')} loading={status.busy}>
-                Open results
-              </Button>
-            )}
-            <Button
-              variant={event.status === 'results' ? 'primary' : 'secondary'}
-              onClick={() => status.change('closed')}
-              loading={event.status === 'results' && status.busy}
-            >
-              Close voting
-            </Button>
-          </div>
-        )}
-      </div>
+      <p aria-live="polite">
+        <span className="font-display text-2xl font-semibold">{ballotCount ?? '…'}</span>{' '}
+        <span className="text-ink-muted">
+          {ballotCount === 1 ? 'ballot' : 'ballots'}
+          {event.status === 'closed' ? ' in all' : ' so far'}
+        </span>
+      </p>
+      <StageControl event={event} />
       <SharePanel url={voterUrl(event.id)} title={event.name} showQrCode={false} />
-      {status.dialog}
     </div>
   )
 }

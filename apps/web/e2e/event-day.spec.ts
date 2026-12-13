@@ -5,6 +5,7 @@ import { addCategory, setWholePhotoCategory, uploadPhotos } from './categories.t
 import { expectedResults, readEvent, type StoredEvent } from './emulatorData.ts'
 import { bakerRows, cookieRows, expectPoints, openAllResults } from './resultsPage.ts'
 import { signInAs } from './signIn.ts'
+import { slideStage } from './stage.ts'
 
 // A whole event, start to finish, the way it runs on the day: an admin builds it from
 // nothing, a crowd votes on their own phones (some at the same moment), the admin opens
@@ -233,11 +234,9 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   // The admin opens results: the voter still in the waiting room moves to them by
   // themselves, and every number adds up.
   await admin.getByRole('button', { name: /^results/i }).click()
-  await admin.getByRole('button', { name: 'Open results' }).click()
-  await admin.getByRole('dialog').getByRole('button', { name: 'Open results' }).click()
+  await expect(admin.getByText('Results are hidden')).toBeVisible()
+  await slideStage(admin, admin, 'Results open', 'Open results')
   await expect(admin.getByText('Results are open')).toBeVisible()
-  // Close voting sits beside them on the Results step too (pressed later, from Voting).
-  await expect(admin.getByRole('button', { name: 'Close voting' })).toBeVisible()
   await expect(first).toHaveURL(new RegExp(`${link}/results$`), { timeout: 20_000 })
   await expectResultsMatch(first, eventId, 3)
 
@@ -284,10 +283,10 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   await late.reload()
   await expectResultsMatch(late, eventId, 4)
   await admin.getByRole('button', { name: /^results/i }).click()
+  await expect(admin.getByText('Results are open')).toBeVisible()
 
   // The admin hides results again: voters on the results page are told they're not out.
-  await admin.getByRole('button', { name: 'Hide results' }).click()
-  await admin.getByRole('dialog').getByRole('button', { name: 'Hide results' }).click()
+  await slideStage(admin, admin, 'Voting open', 'Hide results')
   await expect(first.getByRole('heading', { name: "The results aren't out yet" })).toBeVisible({
     timeout: 20_000,
   })
@@ -304,8 +303,8 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   // Then reopens it and closes it for good: results open by themselves, the voting link
   // goes straight to them with no Vote now, and results can't be hidden any more.
   await admin.getByRole('button', { name: 'Open voting' }).click()
-  await admin.getByRole('button', { name: 'Close voting' }).click()
-  await admin.getByRole('dialog').getByRole('button', { name: 'Close voting' }).click()
+  await expect(admin.getByRole('heading', { name: 'Voting is open' })).toBeVisible()
+  await slideStage(admin, admin, 'Voting closed', 'Close voting')
   await expect(admin.getByRole('heading', { name: 'Voting is closed' })).toBeVisible()
   await expect(tooLate).toHaveURL(new RegExp(`${link}/results$`), { timeout: 20_000 })
   await expectResultsMatch(tooLate, eventId, 4)
@@ -315,7 +314,12 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   })
   await admin.getByRole('button', { name: /^results/i }).click()
   await expect(admin.getByText(/reopen voting first/i)).toBeVisible()
-  await expect(admin.getByRole('button', { name: 'Hide results' })).toBeHidden()
+  // The slider can't go back to Voting open from here.
+  const stage = admin.getByRole('slider', { name: 'Event stage' })
+  await stage.focus()
+  await stage.press('Home')
+  await expect(admin.getByRole('dialog')).toBeHidden()
+  await expect(stage).toHaveAttribute('aria-valuetext', 'Voting closed')
 
   for (const page of [early, first, late, tooLate, crowd[1]!.page]) await page.context().close()
 })

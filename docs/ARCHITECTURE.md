@@ -410,10 +410,14 @@ close or reopen voting).
 `setup` (building, or voting paused) → `voting` (ballots open, results hidden) →
 `results` (results public, late voters can still vote, possibly for a day or two) →
 `closed` (voting over for good: results public, no new ballots, and the voting link
-goes straight to the results for everyone). **Close voting** is offered while voting
-or results are open and opens results too if they weren't; **Pause voting** (the old
-Close voting) goes back to `setup`. While closed, the Results step can't hide results;
-the Voting step shows the final count and **Reopen voting** (back to `results`).
+goes straight to the results for everyone). Admins move a live event between `voting`,
+`results` and `closed` with the **stage slider** (`StageSlider`, wrapped by
+`pages/admin/StageControl.tsx`) on the dashboard, Voting step and Results step: the handle
+has to be dragged (or arrowed) to a stage, tapping does nothing, then the usual
+confirmation asks (owner, 2026-12-13: buttons were too easy to press by accident). Sliding
+to Voting closed opens results too; sliding back from it reopens voting (back to
+`results`), and Voting open can't be reached from closed. **Pause voting** (a ghost
+button on the Voting step) goes back to `setup`.
 `isVotingOpen` / `areResultsOpen` are the helpers the voter pages use. While live, the event page and each dashboard row show the ballot
 count from `results/live`, the voter link (`lib/links.ts`) with Copy and the
 phone's Share sheet, and the event page adds a QR code (`qrcode-generator`, drawn
