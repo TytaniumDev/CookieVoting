@@ -228,10 +228,12 @@ test('an admin boxes the cookies on a plate', async ({ page }, testInfo) => {
   // Tap two cookies: each gets a box, whether or not tap-to-select has loaded.
   await tapOn(page, plate, [0.23, 0.28])
   await expect(boxes).toHaveCount(1, { timeout: 15_000 })
+  // Each boxed cookie shows beside the photo as voters will see it. The first preview
+  // narrows the photo, so wait for it before aiming the next tap.
+  const previews = page.getByRole('region', { name: 'Cookies as voters see them' })
+  await expect(previews.getByRole('img')).toHaveCount(1)
   await tapOn(page, plate, [0.71, 0.73])
   await expect(boxes).toHaveCount(2, { timeout: 15_000 })
-  // Each boxed cookie shows beside the photo as voters will see it.
-  const previews = page.getByRole('region', { name: 'Cookies as voters see them' })
   await expect(previews.getByRole('img')).toHaveCount(2)
   await expect(previews.getByRole('img', { name: 'Cookie 2' })).toBeVisible()
 
