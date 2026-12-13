@@ -200,7 +200,7 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   // One ballot per phone: coming back to the link shows the picks, not a new ballot.
   await first.reload()
   await expect(first.getByRole('heading', { name: 'Your picks' })).toBeVisible()
-  await expect(first.getByRole('button', { name: 'Start voting' })).toBeHidden()
+  await expect(first.getByText(/^Category \d+ of/)).toBeHidden()
 
   // Each voter saw the cookies in their own order, and the ballots say which cookie
   // each medal went to.

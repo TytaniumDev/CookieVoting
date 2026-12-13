@@ -429,10 +429,6 @@ leave the site mid-task or appear to do nothing (owner, 2026-12-08). Rules:
   that results entry with View results, so Back from the results leaves them.
 - Reload keeps the screen (it's in the address) and the ballot's picks (`ballotDraft`).
 
-Known edge: a voter who opens the ballot's start page, then the results, votes from there
-and returns to the results, finds the start page again one Back later, which sends them on
-to the results (one extra Back).
-
 ### Working across devices and admins
 
 Owner requirement (2026-10-13): take the plate photos on a phone, upload them from
@@ -477,18 +473,10 @@ builds. No user details or cookies are sent. With an auth token, the deploy buil
 uploads hidden source maps and deletes them, so they're never served. It costs
 about 10 KB gzipped on every page and fits Sentry's free plan.
 
-**Feedback** (owner decision, 2026-10-15): a 💬 _Feedback_ button in the app bar
-(`FeedbackButton`, shown only when Sentry is on) opens Sentry's feedback form, sent
-to the same project. No name or email fields (voters are anonymous). Laptops can add
-a screenshot and highlight or hide parts of it; Sentry turns screenshots off on
-phones and tablets, so instead every report carries a **session replay** of the last
-minute. Replay only buffers in memory and is sent when the form opens, never for
-errors (`beforeErrorSampling`), which keeps the free plan's 50 replays a month for
-feedback. Text and photos show in replays; typed input stays masked. The form, the
-screenshot editor and replay (~50 KB) download from Sentry's CDN after load, so the
-app bundle grows by only a few KB. Claude reads reports through the Sentry connector
-(`issue.category:feedback` in the `cookie-voting` project); they aren't copied to
-GitHub (owner: not worth the overhead).
+**Feedback** (owner decision, 2026-12-13): no in-app feedback button. The 💬 _Feedback_
+button (Sentry's feedback form plus a session replay, added 2026-10-15) was removed, with
+the feedback and replay integrations; Sentry keeps error reporting and tracing only.
+Earlier reports stay in Sentry (`issue.category:feedback` in the `cookie-voting` project).
 
 **After a deploy**, a tab opened earlier still asks for the old build's lazy chunks,
 which Hosting no longer has. Every route's `lazy` goes through `loadChunk`

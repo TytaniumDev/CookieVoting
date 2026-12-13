@@ -11,9 +11,6 @@ export interface BallotHistoryState {
   fromReview?: boolean
 }
 
-/** The ballot's start page, before the first category. */
-export const LANDING = -1
-
 /** Medals given so far, by category id. */
 export type Medals = Readonly<Record<string, CategoryPlaces>>
 
@@ -61,7 +58,8 @@ export function withFirstPlaces<T extends BallotCategory>(
 /**
  * Where the voter is on the ballot, as kept in the URL (`?category=<id>` or `?step=review`),
  * so the phone's back button steps back through the ballot instead of leaving it.
- * A category id, `REVIEW`, or null for the start page; the same values as `BallotDraft.at`.
+ * A category id, `REVIEW`, or null for the first category (the voter link itself); the same
+ * values as `BallotDraft.at`.
  */
 export function atFromParams(params: URLSearchParams): string | null {
   if (params.get('step') === 'review') return REVIEW
@@ -75,7 +73,7 @@ export function paramsFor(at: string | null): Record<string, string> {
 }
 
 /**
- * The screen to show for a place on the ballot: LANDING, a category's index, or
+ * The screen to show for a place on the ballot: a category's index (the first for null), or
  * `categories.length` for the review. The review only once every category is complete
  * (`isComplete`; bonus categories can be skipped)
  * (an admin may have added a category or removed a picked cookie since), else the first
@@ -87,7 +85,7 @@ export function screenFor(
   categories: readonly BallotCategory[],
   medals: Medals,
 ): number {
-  if (at === null) return LANDING
+  if (at === null) return 0
   const index = at === REVIEW ? -1 : categories.findIndex((c) => c.id === at)
   if (index !== -1) return index
   const incomplete = categories.findIndex((c) => !isComplete(medals, c))

@@ -24,10 +24,6 @@ test('every voter screen is accessible and fits 375 px', async ({ page }) => {
   test.skip(test.info().project.name !== 'mobile', 'One viewport is enough')
 
   await page.goto('/event/bake-off-2025')
-  await page.getByRole('button', { name: 'Start voting' }).waitFor()
-  await checkScreen(page, 'landing')
-
-  await page.getByRole('button', { name: 'Start voting' }).click()
   for (const [n, place] of [
     [1, '1st'],
     [2, '2nd'],

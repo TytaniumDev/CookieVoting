@@ -21,9 +21,9 @@ export interface BonusVote {
 export const GOLD = 'rgb(217, 171, 58)'
 
 /**
- * From the ballot's start page: gives the medals in `picks` (cookie numbers as the voter
- * sees them, 1st place first) in every category, then votes or skips in each bonus
- * category, on its gold page, and submits from the review.
+ * From the voter link (the first category): gives the medals in `picks` (cookie numbers as
+ * the voter sees them, 1st place first) in every category, then votes or skips in each
+ * bonus category, on its gold page, and submits from the review.
  */
 export async function voteEverywhere(
   page: Page,
@@ -31,9 +31,9 @@ export async function voteEverywhere(
   picks: readonly [number, number, number],
   bonuses: readonly BonusVote[] = [],
 ) {
-  await page.getByRole('button', { name: 'Start voting' }).click()
   for (const name of categories) {
-    await expect(page.getByRole('heading', { name })).toBeVisible()
+    // The ballot's own heading: arriving from the results, theirs can still be on screen.
+    await expect(page.locator('#category-heading')).toHaveText(name)
     const places: Place[] = ['1st', '2nd', '3rd']
     for (const [i, place] of places.entries()) await giveMedal(page, picks[i]!, place)
     await page.getByRole('button', { name: /next category|review my votes/i }).click()

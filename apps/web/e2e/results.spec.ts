@@ -23,9 +23,8 @@ test('a new vote shows up in the results with Borda points', async ({ page }) =>
 
   // Not voted yet: the results offer a way in.
   await page.getByRole('link', { name: /Haven’t voted yet\? Vote now/ }).click()
-  await page.getByRole('button', { name: 'Start voting' }).click()
   for (const category of ['Gingerbread', 'Mixed Shapes']) {
-    await expect(page.getByRole('heading', { name: category })).toBeVisible()
+    await expect(page.locator('#category-heading')).toHaveText(category)
     for (const [n, place] of [
       [1, '1st'],
       [2, '2nd'],
@@ -170,7 +169,7 @@ test('results say when they are not out yet', async ({ page }) => {
   await page.goto('/event/bake-off-2025/results')
   await expect(page.getByRole('heading', { name: "The results aren't out yet" })).toBeVisible()
   await page.getByRole('link', { name: 'Go vote' }).click()
-  await expect(page.getByRole('button', { name: 'Start voting' })).toBeVisible()
+  await expect(page.getByText('Category 1 of 6')).toBeVisible()
 
   await page.goto('/event/holiday-party-2026/results')
   await expect(page.getByRole('heading', { name: "The results aren't out yet" })).toBeVisible()
