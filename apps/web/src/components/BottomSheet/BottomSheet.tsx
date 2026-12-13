@@ -11,6 +11,8 @@ export interface BottomSheetProps {
   header: ReactNode
   /** Scrolls on its own when the sheet is taller than the screen. */
   children?: ReactNode
+  /** A wider card on wide screens, e.g. for a big grid of photos. Phones are unchanged. */
+  wide?: boolean
 }
 
 /**
@@ -20,7 +22,14 @@ export interface BottomSheetProps {
  * come from the browser, and the ✕, a tap on the backdrop and Back (`useBackToClose`) close it too.
  * Only `children` scroll; the header and the ✕ stay in view.
  */
-export function BottomSheet({ open, onClose, labelledBy, header, children }: BottomSheetProps) {
+export function BottomSheet({
+  open,
+  onClose,
+  labelledBy,
+  header,
+  children,
+  wide = false,
+}: BottomSheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
   useSwipeToClose(ref, onClose)
   useBackToClose(open, onClose)
@@ -42,7 +51,7 @@ export function BottomSheet({ open, onClose, labelledBy, header, children }: Bot
       }}
       // A click on the backdrop lands on the dialog itself.
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[1.5rem] bg-background p-0 text-ink shadow-raised backdrop:bg-ink/55 open:flex motion-safe:open:animate-sheet-up sm:m-auto sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:rounded-[1.5rem] sm:motion-safe:open:animate-none"
+      className={`mx-auto mt-auto mb-0 max-h-[92dvh] w-full ${wide ? 'max-w-3xl' : 'max-w-md'} flex-col overflow-hidden rounded-t-[1.5rem] bg-background p-0 text-ink shadow-raised backdrop:bg-ink/55 open:flex motion-safe:open:animate-sheet-up sm:m-auto sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:rounded-[1.5rem] sm:motion-safe:open:animate-none`}
     >
       {open && (
         <>

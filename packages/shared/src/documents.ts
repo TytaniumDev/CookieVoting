@@ -114,8 +114,9 @@ export interface BonusDetails {
   /** Its points count toward the bakers' totals, as a normal category's do. Default off. */
   inTotal?: boolean
   /**
-   * Best overall (owner, 2026-12-13): each voter picks from the cookies they put 1st in
-   * the other categories, and it's always the last vote. Its cookies are every cookie in a
+   * Best overall (owner, 2026-12-13): each voter is offered the cookies they put 1st in
+   * the other categories, or can choose their own from every cookie, and it's always the
+   * last vote. Its cookies are every cookie in a
    * normal category, as with `allCookies`; `cookieIds` is ignored. Default off.
    */
   fromFirstPlaces?: boolean

@@ -14,18 +14,23 @@ export interface BallotHistoryState {
 /** Medals given so far, by category id. */
 export type Medals = Readonly<Record<string, CategoryPlaces>>
 
-interface BallotCategory {
+export interface BallotCategory {
   id: string
   cookies: readonly Pick<Cookie, 'id'>[]
   /** One vote, and voters may skip it (owner, 2026-12-13). */
   bonus?: boolean
-  /** Voters pick from their own 1st places, as in Best overall. */
+  /** Voters are offered their own 1st places, as in Best overall. */
   fromFirstPlaces?: boolean
+  /**
+   * Set by `withFirstPlaces` on Best overall: every cookie in it, for "Choose your own",
+   * while `cookies` holds the voter's 1st places and their pick.
+   */
+  choices?: readonly Pick<Cookie, 'id'>[]
 }
 
 /**
- * A category's medals, minus cookies an admin has removed since they were given (or, in
- * Best overall, that the voter no longer has 1st). Takes medals or sent rankings.
+ * A category's medals, minus cookies an admin has removed since they were given. Takes
+ * medals or sent rankings.
  */
 export function placesIn(medals: Medals, category: BallotCategory): CategoryPlaces {
   return Array.from({ length: maxPicksFor(category.cookies.length, category.bonus) }, (_, i) => {
@@ -40,9 +45,11 @@ export function isComplete(medals: Medals, category: BallotCategory): boolean {
 }
 
 /**
- * The categories as this voter sees them: a "from 1st places" one (Best overall) has
- * only the cookies they've put 1st in the other categories so far. Others are unchanged.
- * It's always last, so a voter gets there with a 1st place in every normal category.
+ * The categories as this voter sees them: a "from 1st places" one (Best overall) offers
+ * the cookies they've put 1st in the other categories so far, then the one they chose
+ * there if they chose their own; every cookie in it moves to `choices`, for "Choose your
+ * own" (owner, 2026-12-13). Others are unchanged. It's always last, so a voter gets there
+ * with a 1st place in every normal category.
  */
 export function withFirstPlaces<T extends BallotCategory>(
   categories: readonly T[],
@@ -51,7 +58,16 @@ export function withFirstPlaces<T extends BallotCategory>(
   return categories.map((category) => {
     if (!category.fromFirstPlaces) return category
     const firsts = firstPlaces(medals, category.id)
-    return { ...category, cookies: category.cookies.filter((c) => firsts.has(c.id)) }
+    const chosen = new Set(medals[category.id]?.filter((id) => id !== null && !firsts.has(id)))
+    return {
+      ...category,
+      // Their own choice goes last, so the others don't move when it comes or goes.
+      cookies: [
+        ...category.cookies.filter((c) => firsts.has(c.id)),
+        ...category.cookies.filter((c) => chosen.has(c.id)),
+      ],
+      choices: category.cookies,
+    }
   })
 }
 

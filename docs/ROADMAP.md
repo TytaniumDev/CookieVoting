@@ -1114,6 +1114,20 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Tests: `StageSlider` stories (drag, tap does nothing, keys, closed can't go back to
   voting, disabled); E2E `slideStage` helper (`e2e/stage.ts`) used by admin and event-day.
 
+### Session — 2026-12-13 (Choose your own in Best overall)
+
+- Owner asked for a "Choose your own" option in Best overall beside the voter's 1st places,
+  opening a large grid of every cookie. It's the first tile in the cookie row (so phones see it without scrolling); the grid is
+  the new `CookieChooser` (on `BottomSheet`, now with a `wide` size). Tapping a cookie gives
+  it the vote, closes the grid and shows it big, at the end of the row.
+- `withFirstPlaces` adds the voter's own choice after their 1st places and sets `choices`
+  (every cookie); `CategoryBallot` keeps the cookie on screen by id. The tally now counts
+  any Best overall cookie, not only the ballot's own 1st places.
+- Choices made for the owner: the grid is one flat grid in the voter's shuffled order (no
+  category headings, no numbers shown); choosing the cookie that already has the vote keeps it.
+- Tests: `ballotScreen` and scoring units, `CookieChooser` and `CategoryBallot`
+  `ChooseYourOwn` stories, E2E event day has a voter choose their own.
+
 ### Session — 2026-12-13 (war room)
 
 - Owner asked for a fun "war room": live ballot count, where votes come from on a US map,

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { REVIEW } from '../../lib/ballotDraft.ts'
-import { atFromParams, paramsFor, placesIn, screenFor, withFirstPlaces } from './ballotScreen.ts'
+import {
+  atFromParams,
+  paramsFor,
+  placesIn,
+  screenFor,
+  withFirstPlaces,
+  type BallotCategory,
+} from './ballotScreen.ts'
 
 const cookies = (...ids: string[]) => ids.map((id) => ({ id }))
 const categories = [
@@ -46,7 +53,7 @@ describe('screenFor', () => {
 
 describe('bonus categories', () => {
   const festive = { id: 'festive', cookies: cookies('s1', 't1'), bonus: true }
-  const best = {
+  const best: BallotCategory = {
     id: 'best',
     cookies: cookies('s1', 's2', 's3', 't1', 't2'),
     bonus: true,
@@ -61,13 +68,25 @@ describe('bonus categories', () => {
     expect(screenFor(REVIEW, [...categories, festive], complete)).toBe(3)
   })
 
-  it("offer Best overall only the voter's 1st places", () => {
-    const [, , shown] = withFirstPlaces([...categories, festive, best], {
+  it("offer Best overall the voter's 1st places, with every cookie to choose from", () => {
+    const [, , shown] = withFirstPlaces<BallotCategory>([...categories, festive, best], {
       ...complete,
       festive: ['s1'],
     })
     expect(shown).toBe(festive)
-    const [, , , overall] = withFirstPlaces([...categories, festive, best], complete)
+    const [, , , overall] = withFirstPlaces<BallotCategory>(
+      [...categories, festive, best],
+      complete,
+    )
     expect(overall?.cookies).toEqual(cookies('s1', 't2'))
+    expect(overall?.choices).toEqual(best.cookies)
+  })
+
+  it('keep a Best overall pick the voter chose themselves', () => {
+    const medals = { ...complete, best: ['s3'] }
+    const [, , , overall] = withFirstPlaces<BallotCategory>([...categories, festive, best], medals)
+    // Last, so the 1st places don't move when it comes or goes.
+    expect(overall?.cookies).toEqual(cookies('s1', 't2', 's3'))
+    expect(placesIn(medals, overall!)).toEqual(['s3'])
   })
 })

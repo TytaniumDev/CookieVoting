@@ -15,3 +15,16 @@ export const trees: Cookie[] = [
 
 /** The trees plate's cookies, each with its photo, as ballots and results take them. */
 export const treesOnPhoto: PhotoCookie[] = trees.map((cookie) => ({ ...cookie, photo: treesPhoto }))
+
+/** Story data: the stars plate from `fixtures/plates`. */
+export const starsPhoto = { url: '/plates/4-cookies_stars.jpg', width: 2048, height: 1536 }
+
+export const stars: Cookie[] = [
+  { id: 's1', box: { x: 0.22, y: 0.09, width: 0.287, height: 0.367 } },
+  { id: 's2', box: { x: 0.56, y: 0.064, width: 0.319, height: 0.366 } },
+  { id: 's3', box: { x: 0.238, y: 0.545, width: 0.292, height: 0.383 } },
+  { id: 's4', box: { x: 0.57, y: 0.515, width: 0.31, height: 0.39 } },
+]
+
+/** The stars plate's cookies, each with its photo. */
+export const starsOnPhoto: PhotoCookie[] = stars.map((cookie) => ({ ...cookie, photo: starsPhoto }))
