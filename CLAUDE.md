@@ -129,7 +129,7 @@ Paths are under `apps/web/src/` unless stated. Routes are in `app/routes.ts`.
 and under an event: `categories/{id}` (`name`, `order`, optional `bonus`), `plates/{id}` (photo,
 `cookies[]` with boxes, `cookieCategories`), `private/setup` (admin only: `bakerIds`,
 `cookieBakers`, `plateBakers`), `ballots/{uid}` (one per voter), `results/live` and
-`whoMadeWhat/live` (written only by Cloud Functions), `votePins/{id}` (admin), `presence/{uid}`.
+`whoMadeWhat/live` (written only by Cloud Functions), `votePins/{id}` (admin), `viewers/{randomId}` (admin; "here now" visits).
 
 ### Running one test
 

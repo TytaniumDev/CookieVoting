@@ -33,8 +33,8 @@ export const paths = {
   whoMadeWhat: (eventId: string) => `events/${eventId}/whoMadeWhat/live`,
   votePins: (eventId: string) => `events/${eventId}/votePins`,
   votePinMarker: (eventId: string, uid: string) => `events/${eventId}/votePinMarkers/${uid}`,
-  presence: (eventId: string) => `events/${eventId}/presence`,
-  presenceOf: (eventId: string, uid: string) => `events/${eventId}/presence/${uid}`,
+  viewers: (eventId: string) => `events/${eventId}/viewers`,
+  viewer: (eventId: string, viewerId: string) => `events/${eventId}/viewers/${viewerId}`,
   platePhoto: (eventId: string, fileName: string) => `events/${eventId}/plates/${fileName}`,
 } as const
 
@@ -222,10 +222,13 @@ export interface VotePinDoc<T> {
 }
 
 /**
- * `events/{eventId}/presence/{uid}`: a voter page open on some device, for the war room's
- * "voting now" count. The page refreshes `lastSeen` every minute while it's visible and
- * deletes the doc when it's hidden or closed.
+ * `events/{eventId}/viewers/{viewerId}`: a voter or results page open on some device, for
+ * the war room's "Voting now" and its "here now" dots (owner, 2026-12-13). Cloud Functions
+ * create it, with a random id that only that browser knows (not the voter's uid, so it
+ * can't be tied to a ballot), and where the page's address roughly is. The page refreshes
+ * `lastSeen` every minute while it's visible; one not seen for a while has left.
  */
-export interface PresenceDoc<T> {
+export interface ViewerDoc<T> {
+  location: VoteLocation | null
   lastSeen: T
 }

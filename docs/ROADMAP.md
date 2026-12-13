@@ -225,7 +225,7 @@ Owner request (2026-12-12): a festive admin view for right after the voting link
 
 - [x] `/admin/events/:id/war-room`: Ballots in, Voting now, States, a US map with a dot per city, latest ballots, ballots by state
 - [x] `recordVoteLocation` callable: looks up the sender's address with ipwho.is (no key) and stores the full result as an anonymous pin (`votePins`), never the address, once per ballot
-- [x] "Voting now": voter pages keep `presence/{uid}.lastSeen` fresh every minute while visible
+- [x] "Voting now" and "here now" dots: each tab gets a random-id visit with its location (`joinWarRoom`) and keeps `lastSeen` fresh every minute while visible
 - [x] Links from the dashboard's live card and the Voting step
 
 ## Owner actions
@@ -1232,3 +1232,17 @@ Adding admins needs no owner step: see SETUP.md §9.
   count slow loads and waits (3+ in an hour), the old alert skips `ux` and metric issues,
   and `useBallot` retries a denied read (`lib/retryDenied.ts`). Still open: why a voter
   page sometimes signs in anonymously twice.
+
+### Session — 2026-12-13 (here now dots)
+
+- Owner asked for people with the page open to show on the map too, not only ballots.
+- New `joinWarRoom` callable: same ipwho.is lookup, creates `viewers/{randomId}`
+  `{ location, lastSeen }` and returns the id; the tab keeps it in `sessionStorage` and
+  refreshes `lastSeen` each minute while visible (`useWarRoomVisit`, replacing
+  `usePresenceHeartbeat` and `presence/{uid}`). The random id keeps visits unlinkable to
+  ballots. Rules: admins read; anyone signed in may only bump `lastSeen` to now.
+- War room: Voting now counts fresh visits; `UsMap` draws them as soft green dots under
+  the ballot dots, with a legend. `useViewers` only listens to visits seen recently.
+- Tests: rules (viewers), emulator (`addViewer`), hook unit tests (join once, reload
+  keeps the visit, not-found rejoins, hidden stops), stories (here-now dots), E2E (a
+  voter's visit exists with a random id that isn't their uid).

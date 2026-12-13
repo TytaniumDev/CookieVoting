@@ -2,6 +2,7 @@ import {
   eventPlates,
   inDisplayOrder,
   paths,
+  PRESENCE_STALE_MS,
   type EventPlate,
   type AdminDoc,
   type AdminRequestDoc,
@@ -10,8 +11,8 @@ import {
   type CategoryDoc,
   type EventDoc,
   type PlateDoc,
-  type PresenceDoc,
   type ResultsDoc,
+  type ViewerDoc,
   type VotePinDoc,
   type SetupDoc,
   type WhoMadeWhatDoc,
@@ -24,13 +25,14 @@ import {
   onSnapshot,
   orderBy,
   query,
+  Timestamp,
+  where,
   type DocumentReference,
   type FirestoreDataConverter,
   type Query,
-  type Timestamp,
   type WithFieldValue,
 } from 'firebase/firestore'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { db } from './firebase.ts'
 import { retryDenied } from './retryDenied.ts'
 import { useSubscription, type Subscribe, type Subscription } from './useSubscription.ts'
@@ -51,7 +53,7 @@ export type Ballot = BallotDoc<Timestamp>
 export type Results = ResultsDoc<Timestamp>
 export type WhoMadeWhat = WhoMadeWhatDoc<Timestamp>
 export type VotePin = WithId<VotePinDoc<Timestamp>>
-export type Presence = WithId<PresenceDoc<Timestamp>>
+export type Viewer = WithId<ViewerDoc<Timestamp>>
 
 /**
  * Types documents as the shapes in docs/ARCHITECTURE.md. Rules and Cloud Functions keep
@@ -92,8 +94,8 @@ export const refs = {
   whoMadeWhat: (eventId: string) => doc(db, paths.whoMadeWhat(eventId)),
   votePins: (eventId: string) =>
     collection(db, paths.votePins(eventId)).withConverter(converter<VotePinDoc<Timestamp>>()),
-  presence: (eventId: string) =>
-    collection(db, paths.presence(eventId)).withConverter(converter<PresenceDoc<Timestamp>>()),
+  viewers: (eventId: string) =>
+    collection(db, paths.viewers(eventId)).withConverter(converter<ViewerDoc<Timestamp>>()),
 }
 
 /** Listens to one document; `null` when it doesn't exist. */
@@ -255,9 +257,17 @@ export function useVotePins(eventId: string): Subscription<VotePin[]> {
   )
 }
 
-/** Open voter pages and when each last checked in (admin only). */
-export function usePresence(eventId: string): Subscription<Presence[]> {
-  return useSubscription(watchQuery(refs.presence(eventId)), `presence/${eventId}`)
+/**
+ * War room visits: open voter pages, where each roughly is and when it last checked in
+ * (admin only). Only visits seen in the last few minutes, as of when this started
+ * listening; the war room drops the rest as they go stale.
+ */
+export function useViewers(eventId: string): Subscription<Viewer[]> {
+  const [since] = useState(() => Timestamp.fromMillis(Date.now() - PRESENCE_STALE_MS))
+  return useSubscription(
+    watchQuery(query(refs.viewers(eventId), where('lastSeen', '>', since))),
+    `viewers/${eventId}`,
+  )
 }
 
 /**

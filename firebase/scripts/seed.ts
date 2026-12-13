@@ -13,6 +13,7 @@ import {
   type EventStatus,
   type PlateDoc,
   type SetupDoc,
+  type ViewerDoc,
   type VoteLocation,
   type VotePinDoc,
 } from '@cookie-voting/shared'
@@ -196,6 +197,30 @@ async function seedVotePins(db: Firestore, event: SeedEvent) {
       location: SEED_PLACES[v % SEED_PLACES.length] ?? null,
     }
     await db.collection(paths.votePins(event.id)).add(pin)
+  }
+  if (event.status !== 'voting') return
+  // People with the voting page open as the seed runs ("here now" on the war room map);
+  // they go stale a couple of minutes later, as if they'd closed it.
+  const here: [string, string, string, number, number][] = [
+    ['Phoenix', 'Arizona', 'AZ', 33.45, -112.07],
+    ['Boston', 'Massachusetts', 'MA', 42.36, -71.06],
+    ['Austin', 'Texas', 'TX', 30.27, -97.74],
+    ['Minneapolis', 'Minnesota', 'MN', 44.98, -93.27],
+  ]
+  for (const [city, region, regionCode, latitude, longitude] of here) {
+    const viewer: ViewerDoc<Timestamp> = {
+      lastSeen: Timestamp.now(),
+      location: {
+        city,
+        region,
+        regionCode,
+        country: 'United States',
+        countryCode: 'US',
+        latitude,
+        longitude,
+      },
+    }
+    await db.collection(paths.viewers(event.id)).add(viewer)
   }
 }
 

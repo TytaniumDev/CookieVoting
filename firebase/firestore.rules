@@ -125,15 +125,14 @@ service cloud.firestore {
         allow read: if isAdmin();
       }
 
-      // "Voting now": each open voter page keeps its own doc's `lastSeen` fresh and deletes
-      // it when hidden. Only admins can read them.
-      match /presence/{uid} {
+      // "Here now" visitors (owner, 2026-12-13): Cloud Functions create them with a random id
+      // that only the visiting page knows (not its uid); the page may only refresh
+      // `lastSeen`. Only admins can read them.
+      match /viewers/{viewerId} {
         allow read: if isAdmin();
-        allow create, update: if signedIn()
-          && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['lastSeen'])
+        allow update: if signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen'])
           && request.resource.data.lastSeen == request.time;
-        allow delete: if signedIn() && request.auth.uid == uid;
       }
 
       // Which baker made each cookie, without votes (Cloud Functions write it with the

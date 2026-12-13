@@ -396,18 +396,33 @@ describe('war room', () => {
     await assertFails(getDoc(doc(voter(), 'events/voting-event/votePinMarkers/voter-1')))
   })
 
-  it('lets a voter keep only their own presence fresh, and only admins read it', async () => {
-    const own = doc(voter(), 'events/voting-event/presence/voter-1')
-    await assertSucceeds(setDoc(own, { lastSeen: serverTimestamp() }))
-    await assertSucceeds(setDoc(own, { lastSeen: serverTimestamp() }))
-    await assertFails(setDoc(own, { lastSeen: Timestamp.fromMillis(0) }))
-    await assertFails(setDoc(own, { lastSeen: serverTimestamp(), city: 'Austin' }))
-    await assertFails(
-      setDoc(doc(voter(), 'events/voting-event/presence/voter-2'), { lastSeen: serverTimestamp() }),
+  it("lets a page refresh only its visit's lastSeen, and only admins read visits", async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'events/voting-event/viewers/v1'), {
+        location: { city: 'Austin' },
+        lastSeen: Timestamp.fromMillis(0),
+      }),
     )
-    await assertFails(getDoc(own))
-    await assertSucceeds(getDoc(doc(admin(), 'events/voting-event/presence/voter-1')))
-    await assertFails(deleteDoc(doc(voter('voter-2'), 'events/voting-event/presence/voter-1')))
-    await assertSucceeds(deleteDoc(own))
+    const visit = doc(voter(), 'events/voting-event/viewers/v1')
+    await assertSucceeds(updateDoc(visit, { lastSeen: serverTimestamp() }))
+    await assertFails(updateDoc(visit, { lastSeen: Timestamp.fromMillis(0) }))
+    await assertFails(
+      updateDoc(visit, { lastSeen: serverTimestamp(), location: { city: 'Paris' } }),
+    )
+    await assertFails(
+      updateDoc(doc(anonymous(), 'events/voting-event/viewers/v1'), {
+        lastSeen: serverTimestamp(),
+      }),
+    )
+    // Pages can't make visits (Cloud Functions do), delete them or read them.
+    await assertFails(
+      setDoc(doc(voter(), 'events/voting-event/viewers/v2'), {
+        location: null,
+        lastSeen: serverTimestamp(),
+      }),
+    )
+    await assertFails(deleteDoc(visit))
+    await assertFails(getDoc(visit))
+    await assertSucceeds(getDoc(doc(admin(), 'events/voting-event/viewers/v1')))
   })
 })

@@ -1,11 +1,12 @@
+import type { VoteLocation } from '@cookie-voting/shared'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { setGlobalOptions } from 'firebase-functions/v2'
 import { logger } from 'firebase-functions'
 import { onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore'
-import { HttpsError, onCall } from 'firebase-functions/v2/https'
+import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https'
 import { recomputeResults } from './recomputeResults.ts'
-import { clientIp, lookupLocation, recordVotePin } from './votePins.ts'
+import { addViewer, clientIp, lookupLocation, recordVotePin } from './votePins.ts'
 
 initializeApp()
 setGlobalOptions({ region: 'us-west1', maxInstances: 10 })
@@ -43,12 +44,13 @@ export const onEventStatusChanged = onDocumentUpdated('events/{eventId}', async 
 })
 
 /**
- * A voter's page calls this once their ballot is in: it looks up roughly where the
- * request came from and adds a pin to the admin war room's map. The address itself is
- * never stored, and the pin has no voter id (owner, 2026-12-12). The lookup (ipwho.is) has
- * no key; if it fails, the pin is recorded with no location.
+ * The signed-in caller, the event they name, and roughly where their request came from.
+ * The address is used for the lookup (ipwho.is, no key) and never stored; a failed lookup
+ * gives a null location.
  */
-export const recordVoteLocation = onCall(async (request) => {
+async function locateCaller(
+  request: CallableRequest<unknown>,
+): Promise<{ uid: string; eventId: string; location: VoteLocation | null }> {
   const uid = request.auth?.uid
   if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.')
   const eventId: unknown = (request.data as { eventId?: unknown } | null)?.eventId
@@ -57,9 +59,31 @@ export const recordVoteLocation = onCall(async (request) => {
   }
   const raw = request.rawRequest
   const location = await lookupLocation(clientIp(raw.headers['x-forwarded-for'], raw.ip), {
-    onError: (reason) => logger.warn('Vote location lookup failed', { reason }),
+    onError: (reason) => logger.warn('Location lookup failed', { reason }),
   })
+  return { uid, eventId, location }
+}
+
+/**
+ * A voter's page calls this once their ballot is in: it adds a pin to the admin war room's
+ * map. The pin has no voter id (owner, 2026-12-12).
+ */
+export const recordVoteLocation = onCall(async (request) => {
+  const { uid, eventId, location } = await locateCaller(request)
   const outcome = await recordVotePin(getFirestore(), eventId, uid, location)
   logger.info('recordVoteLocation', { eventId, outcome, located: location !== null })
   return { outcome }
+})
+
+/**
+ * A voter or results page calls this when it opens: it adds a "here now" visitor to the
+ * war room under a random id, which it returns for the page to keep fresh (owner,
+ * 2026-12-13). The id isn't the voter's uid, so a visit can't be tied to a ballot.
+ */
+export const joinWarRoom = onCall(async (request) => {
+  const { eventId, location } = await locateCaller(request)
+  const viewerId = await addViewer(getFirestore(), eventId, location)
+  if (viewerId === null) throw new HttpsError('not-found', 'No such event.')
+  logger.info('joinWarRoom', { eventId, located: location !== null })
+  return { viewerId }
 })
