@@ -1,5 +1,5 @@
 import { rankOf, type CategoryPlaces } from '@cookie-voting/shared'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { CookieImage, type PhotoCookie } from '../CookieImage/CookieImage.tsx'
 import { ORDINALS } from '../RankBadge/ordinals.ts'
 import { RankBadge, type Rank } from '../RankBadge/RankBadge.tsx'
@@ -11,6 +11,11 @@ export interface CookieStripProps {
   /** Index of the cookie on screen. */
   current: number
   onSelect: (index: number) => void
+  /**
+   * One more item at the start of the row, e.g. Best overall's "Choose your own": there it
+   * shows on phones without scrolling, however many cookies follow.
+   */
+  start?: ReactNode
   className?: string
 }
 
@@ -25,6 +30,7 @@ export function CookieStrip({
   places,
   current,
   onSelect,
+  start,
   className = '',
 }: CookieStripProps) {
   const row = useRef<HTMLDivElement>(null)
@@ -47,6 +53,7 @@ export function CookieStrip({
       className={`relative -mx-(--gutter) overflow-x-auto overflow-y-hidden px-(--gutter) pt-3 pb-1 [scrollbar-width:none] ${className}`}
     >
       <ul className="mx-auto flex w-max gap-2 sm:gap-3">
+        {start && <li>{start}</li>}
         {cookies.map((cookie, index) => {
           const number = index + 1
           const rank = rankOf(places, cookie.id) as Rank | null

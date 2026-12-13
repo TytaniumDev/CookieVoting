@@ -989,6 +989,18 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Note: `admin.spec.ts` "renames an event" is flaky in cloud sessions on `main` too
   (`page.reload` ERR_ABORTED).
 
+### Session — 2026-12-13 (tags outside the boxes)
+
+- Owner: the tag on a box covered the cookie, and boxes needn't show numbers. Each box is
+  now a bare outline; its baker/category tag sits centred just below it (above when
+  there's no room below on screen, inside only when neither fits), drawn over other
+  boxes. The cookie menu says "Who baked this cookie?" / "Delete this cookie".
+- Pinch zoom already worked (two fingers, trackpad pinch, wheel); added a guard that
+  cancels Safari's `gesturestart`/`gesturechange` on the photo so an iPhone zooms the
+  photo, not the page. Asked the owner which device pinch failed on.
+- Tests: `TagsOutsideTheBox` story. Locally, `admin.spec.ts` category reorder and
+  `setWholePhotoCategory` were flaky under parallel load (different ones each run).
+
 ### Session — 2026-12-13 (bonus categories before photos)
 
 - Owner asked to make bonus categories before any cookie photos are in. "+ Add a bonus
@@ -1102,17 +1114,19 @@ Adding admins needs no owner step: see SETUP.md §9.
   The Results step keeps a plain Open results button only before voting opens.
 - Tests: `StageSlider` stories (drag, tap does nothing, keys, closed can't go back to
   voting, disabled); E2E `slideStage` helper (`e2e/stage.ts`) used by admin and event-day.
+
+### Session — 2026-12-13 (Choose your own in Best overall)
+
+- Owner asked for a "Choose your own" option in Best overall beside the voter's 1st places,
+  opening a large grid of every cookie. It's the first tile in the cookie row (so phones see it without scrolling); the grid is
+  the new `CookieChooser` (on `BottomSheet`, now with a `wide` size). Tapping a cookie gives
+  it the vote, closes the grid and shows it big, at the end of the row.
+- `withFirstPlaces` adds the voter's own choice after their 1st places and sets `choices`
+  (every cookie); `CategoryBallot` keeps the cookie on screen by id. The tally now counts
+  any Best overall cookie, not only the ballot's own 1st places.
+- Choices made for the owner: the grid is one flat grid in the voter's shuffled order (no
+  category headings, no numbers shown); choosing the cookie that already has the vote keeps it.
+- Tests: `ballotScreen` and scoring units, `CookieChooser` and `CategoryBallot`
+  `ChooseYourOwn` stories, E2E event day has a voter choose their own.
 - Open idea: an "every cookie" bonus category that picks up cookies tagged later
   (Select all only covers cookies tagged so far).
-
-### Session — 2026-12-13 (tags outside the boxes)
-
-- Owner: the tag on a box covered the cookie, and boxes needn't show numbers. Each box is
-  now a bare outline; its baker/category tag sits centred just below it (above when
-  there's no room below on screen, inside only when neither fits), drawn over other
-  boxes. The cookie menu says "Who baked this cookie?" / "Delete this cookie".
-- Pinch zoom already worked (two fingers, trackpad pinch, wheel); added a guard that
-  cancels Safari's `gesturestart`/`gesturechange` on the photo so an iPhone zooms the
-  photo, not the page. Asked the owner which device pinch failed on.
-- Tests: `TagsOutsideTheBox` story. Locally, `admin.spec.ts` category reorder and
-  `setWholePhotoCategory` were flaky under parallel load (different ones each run).

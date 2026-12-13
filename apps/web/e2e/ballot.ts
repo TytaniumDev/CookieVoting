@@ -11,10 +11,13 @@ export async function giveMedal(page: Page, cookie: number, place: Place) {
     .click()
 }
 
-/** A bonus category on the ballot and the voter's one pick in it (a cookie number), or null to skip. */
+/**
+ * A bonus category on the ballot and the voter's one pick in it: a cookie number, `own`
+ * for a cookie number in Best overall's "Choose your own" grid, or null to skip.
+ */
 export interface BonusVote {
   name: string
-  pick: number | null
+  pick: number | { own: number } | null
 }
 
 /** The gold page of a bonus category (`data-bonus`), as Safari's toolbars see it. */
@@ -43,7 +46,13 @@ export async function voteEverywhere(
     await expect(page.locator('body')).toHaveCSS('background-color', GOLD)
     const next = page.getByRole('button', { name: /^(skip|next category →|review my votes)$/i })
     await expect(next).toHaveText('Skip')
-    if (pick !== null) {
+    if (typeof pick === 'object' && pick !== null) {
+      await page.getByRole('button', { name: /Choose your own/ }).click()
+      const grid = page.getByRole('dialog', { name: 'Choose your own' })
+      await grid.getByRole('button', { name: `Cookie ${pick.own}`, exact: true }).click()
+      await expect(grid).toBeHidden()
+      await expect(next).not.toHaveText('Skip')
+    } else if (pick !== null) {
       await page.getByRole('button', { name: new RegExp(`^Show cookie ${pick}\\b`) }).click()
       await page
         .getByRole('group', { name: `Give cookie ${pick} a medal` })
