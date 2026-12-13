@@ -10,9 +10,10 @@ import {
   connectFirestoreEmulator,
   disableNetwork,
   enableNetwork,
-  getFirestore,
+  initializeFirestore,
   waitForPendingWrites,
 } from 'firebase/firestore'
+import { isWebKit } from './webkit.ts'
 
 /**
  * Firebase client for the whole app.
@@ -26,6 +27,12 @@ import {
  * - **App Check** (production builds with `VITE_RECAPTCHA_SITE_KEY`): every request carries
  *   an invisible reCAPTCHA Enterprise attestation, so once the owner enforces it, scripts
  *   can't mint anonymous accounts and cast ballots outside the real page (docs/SETUP.md §7).
+ *
+ * - **Firestore on WebKit** (every iPhone and iPad browser, and Safari on a Mac) uses long
+ *   polling instead of a streamed connection. Recent Safari holds back the end of a
+ *   streamed answer until the next keep-alive, up to 30 s later, so listeners got their
+ *   data late or not at all (firebase-js-sdk#9789; Sentry COOKIE-VOTING-B, 2026-12-12:
+ *   every stuck voter page was on iOS). Other browsers keep the default.
  *
  * Uses top-level await so importers get ready-to-use services. Storage lives in
  * `storage.ts` so voters, who never upload, don't download its SDK.
@@ -64,7 +71,10 @@ if (!usingEmulators && recaptchaSiteKey) {
 export const auth = initializeAuth(app, {
   persistence: [indexedDBLocalPersistence, browserLocalPersistence],
 })
-export const db = getFirestore(app)
+export const db = initializeFirestore(
+  app,
+  isWebKit(navigator.userAgent) ? { experimentalForceLongPolling: true } : {},
+)
 
 /**
  * Drops Firestore's connection and opens a fresh one. Phones (iOS especially) can leave a

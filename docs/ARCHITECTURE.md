@@ -714,7 +714,11 @@ runs past 10 s (`useTakingLong`), the page says so and offers a retry
 (`SlowNotice`: reconnect Firestore for a send, which resends the queued write;
 reload for a load, `PageLoading`) and logs a Sentry warning. A resend whose
 first try already landed is refused by the rules, so `submitBallot` then reads
-the ballot back and counts it as sent. The waiting room moves to `/event/:id/results` when `status`
+the ballot back and counts it as sent. On WebKit (every iPhone and iPad browser, and Safari on
+a Mac) Firestore uses long polling instead of a streamed connection (`lib/firebase.ts`,
+`lib/webkit.ts`): recent Safari holds back the end of a streamed answer until the next
+keep-alive, up to 30 s later (firebase-js-sdk#9789), and on the first real event night
+(2026-12-12) every voter page stuck loading was on iOS while Android had none. The waiting room moves to `/event/:id/results` when `status`
 becomes `results`. Voting stays open while results show, with a banner linking
 to them. A late voter, who sends their ballot while results show, lands on the
 waiting room's thank-you and their picks (read-only, since ballots can't change
