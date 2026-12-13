@@ -177,7 +177,13 @@ off brings the picks back).
 
 events/{eventId}/ballots/{uid}          one per voter   create, update while voting: owner; read: owner/admin
   { rankings: { [categoryId]: cookieId[] },             // [1st, 2nd, 3rd]
-    submittedAt }
+    submittedAt, updatedAt?,
+    lockedAt? }                                          // picks locked to see who made what
+
+events/{eventId}/whoMadeWhat/live       written by Cloud Functions only, with the results
+  { bakers: { [bakerId]: name },                         read: admin always; voters who locked
+    cookieBakers: { [cookieId]: bakerId },               their picks; public once results open
+    updatedAt }
 
 events/{eventId}/results/live           written by Cloud Functions only
   { ballotCount, updatedAt,                              read: admin always,
@@ -233,7 +239,13 @@ Firestore rules (`firebase/firestore.rules`, tested in `firebase/tests/`):
   status is `voting` (owner decision, 2026-10-14: change a category from the
   waiting screen), keeping `submittedAt` and setting `updatedAt == request.time`.
   No delete, so there is one ballot per anonymous user. Readable by its owner
-  (to detect "already voted") and by admins.
+  (to detect "already voted") and by admins. The owner may also **lock** it once,
+  at any status: an update that only adds `lockedAt == request.time` (owner
+  decision, 2026-12-13). A locked ballot's picks can't be updated again.
+- `events/*/whoMadeWhat/*`: no client writes. Readable by admins, by everyone once
+  results open, and before that by a signed-in voter whose own ballot has
+  `lockedAt` (one extra `get` per read). Baker names stay hidden from anyone who
+  could still change their picks.
 - `events/*/results/*`: no client writes. Readable by admins, and by everyone
   once the event status is `results` or `closed`.
 
@@ -693,6 +705,20 @@ yet" and can be voted in the same way. Changes are only possible while the
 event is `voting`; once results open the voter is on the results page, and
 while an admin has voting closed the picks are read-only and the page says
 voting is paused.
+
+**See who made what (owner, 2026-12-13).** Before results open, a button between the
+scene and the picks opens (`?who`) the results page's All results without any votes:
+`WhoMadeWhat` lists the bakers (by name, up to three overlapping cookie photos and a
+count) and then each normal category's cookies, in the voter's own order, with their
+baker; bonus categories are left out since their cookies repeat. `StandingRow` takes no
+rank or points there. The first time, a `ConfirmDialog` warns that looking locks the
+picks (owner's choice, so nobody re-votes for a friend); confirming calls `lockBallot`,
+which sets `lockedAt`. The rules then refuse pick changes and allow reading
+`whoMadeWhat/live` (`useWhoMadeWhat`, listened to only while the list is on screen).
+`recomputeResults` writes that doc in the same transaction as the results, from the same
+input (`whoMadeWhat` in `packages/shared`), so it follows every roster and tag change.
+An event whose results haven't been recomputed since this shipped shows "not listed
+yet" until its next change or vote.
 
 ### Results page
 

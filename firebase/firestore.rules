@@ -1,7 +1,8 @@
 rules_version = '2';
 
 // Security model: docs/ARCHITECTURE.md → Security model.
-// Public documents hold only what a voter needs; ballots and baker identities stay private.
+// Public documents hold only what a voter needs; ballots stay private, and baker identities
+// stay private until the reader has locked their picks (whoMadeWhat).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -95,19 +96,37 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['rankings', 'submittedAt'])
           && request.resource.data.rankings is map
           && request.resource.data.submittedAt == request.time;
-        // Voters can change their picks from the waiting screen until results open.
+        // Voters can change their picks from the waiting screen until results open, or
+        // until they lock them to see who made what (owner, 2026-12-13).
         allow update: if signedIn()
           && request.auth.uid == uid
           && eventStatus(eventId) == 'voting'
+          && !('lockedAt' in resource.data)
           && request.resource.data.keys().hasOnly(['rankings', 'submittedAt', 'updatedAt'])
           && request.resource.data.rankings is map
           && request.resource.data.submittedAt == resource.data.submittedAt
           && request.resource.data.updatedAt == request.time;
+        // Locking adds `lockedAt` and changes nothing else; it can't be undone.
+        allow update: if signedIn()
+          && request.auth.uid == uid
+          && !('lockedAt' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lockedAt'])
+          && request.resource.data.lockedAt == request.time;
       }
 
       // Written only by Cloud Functions (Admin SDK bypasses rules).
       match /results/{docId} {
         allow read: if isAdmin() || eventStatus(eventId) in ['results', 'closed'];
+      }
+
+      // Which baker made each cookie, without votes (Cloud Functions write it with the
+      // results). Before results open, only voters who have locked their picks may read it
+      // (owner, 2026-12-13), so nobody changes a vote after seeing who made what.
+      match /whoMadeWhat/{docId} {
+        allow read: if isAdmin()
+          || eventStatus(eventId) in ['results', 'closed']
+          || (signedIn()
+              && 'lockedAt' in get(/databases/$(database)/documents/events/$(eventId)/ballots/$(request.auth.uid)).data);
       }
     }
 

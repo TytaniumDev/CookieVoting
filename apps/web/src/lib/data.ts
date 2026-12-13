@@ -12,6 +12,7 @@ import {
   type PlateDoc,
   type ResultsDoc,
   type SetupDoc,
+  type WhoMadeWhatDoc,
 } from '@cookie-voting/shared'
 import {
   collection,
@@ -45,6 +46,7 @@ export type Baker = WithId<BakerDoc<Timestamp>>
 export type Setup = SetupDoc
 export type Ballot = BallotDoc<Timestamp>
 export type Results = ResultsDoc<Timestamp>
+export type WhoMadeWhat = WhoMadeWhatDoc<Timestamp>
 
 /**
  * Types documents as the shapes in docs/ARCHITECTURE.md. Rules and Cloud Functions keep
@@ -82,6 +84,7 @@ export const refs = {
   setup: (eventId: string) => doc(db, paths.setup(eventId)),
   ballot: (eventId: string, uid: string) => doc(db, paths.ballot(eventId, uid)),
   results: (eventId: string) => doc(db, paths.results(eventId)),
+  whoMadeWhat: (eventId: string) => doc(db, paths.whoMadeWhat(eventId)),
 }
 
 /** Listens to one document; `null` when it doesn't exist. */
@@ -218,6 +221,17 @@ export function useResults(eventId: string | null): Subscription<Results | null>
   return useSubscription(
     eventId === null ? null : watchDoc(refs.results(eventId) as DocumentReference<Results>),
     `results/${eventId}`,
+  )
+}
+
+/**
+ * Which baker made each cookie, without votes. Readable by anyone who has voted (and by
+ * everyone once results open): pass `null` until then, and while it isn't on screen.
+ */
+export function useWhoMadeWhat(eventId: string | null): Subscription<WhoMadeWhat | null> {
+  return useSubscription(
+    eventId === null ? null : watchDoc(refs.whoMadeWhat(eventId) as DocumentReference<WhoMadeWhat>),
+    `whoMadeWhat/${eventId}`,
   )
 }
 
