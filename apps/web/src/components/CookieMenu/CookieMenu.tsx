@@ -19,9 +19,9 @@ export interface CookieMenuChoice {
 }
 
 export interface CookieMenuProps {
-  /** Names the cookie, e.g. "Cookie 2". */
+  /** Names the cookie, e.g. "This cookie". */
   title: string
-  /** The menu's heading and name: what it asks, e.g. "Who baked cookie 2?". */
+  /** The menu's heading and name: what it asks, e.g. "Who baked this cookie?". */
   heading: string
   /** One list per thing to pick: its baker, its category, or both on a mixed photo. */
   choices: readonly CookieMenuChoice[]

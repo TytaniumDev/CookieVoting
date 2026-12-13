@@ -995,3 +995,15 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Tests: E2E adds a bonus category on a new event with no photos.
 - Open idea: an "every cookie" bonus category that picks up cookies tagged later
   (Select all only covers cookies tagged so far).
+
+### Session — 2026-12-13 (tags outside the boxes)
+
+- Owner: the tag on a box covered the cookie, and boxes needn't show numbers. Each box is
+  now a bare outline; its baker/category tag sits centred just below it (above when
+  there's no room below on screen, inside only when neither fits), drawn over other
+  boxes. The cookie menu says "Who baked this cookie?" / "Delete this cookie".
+- Pinch zoom already worked (two fingers, trackpad pinch, wheel); added a guard that
+  cancels Safari's `gesturestart`/`gesturechange` on the photo so an iPhone zooms the
+  photo, not the page. Asked the owner which device pinch failed on.
+- Tests: `TagsOutsideTheBox` story. Locally, `admin.spec.ts` category reorder and
+  `setWholePhotoCategory` were flaky under parallel load (different ones each run).

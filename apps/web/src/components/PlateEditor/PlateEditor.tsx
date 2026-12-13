@@ -47,8 +47,8 @@ export interface PlateEditorProps {
   tapToSelect?: TapToSelect
   /**
    * A name tag for each cookie by id, e.g. its baker and category. A cookie without
-   * one, or whose tag has `needs`, is marked as still to do. Without `tags`, boxes show
-   * only their numbers.
+   * one, or whose tag has `needs`, is marked as still to do. Tags sit just outside
+   * their boxes so they never cover the cookie. Without `tags`, boxes are bare outlines.
    */
   tags?: Readonly<Record<string, CookieTag>>
   /**
@@ -80,8 +80,6 @@ export interface CookieTag {
 }
 
 export interface MenuActions {
-  /** The cookie's number on the plate, from 1. */
-  number: number
   close: () => void
   remove: () => void
 }
@@ -121,6 +119,21 @@ const CORNERS: Corner[] = ['nw', 'ne', 'sw', 'se']
 const MENU_WIDTH = 224
 
 const percent = (n: number) => `${n * 100}%`
+
+/** A cookie's label's height on screen plus its gap from the box, in CSS pixels. */
+const LABEL_ROOM = 30
+
+/**
+ * Where a box's label goes: under the box, so it never covers the cookie; above it when
+ * there's no room below on screen; inside its bottom edge when there's room for neither.
+ */
+type LabelPlace = 'below' | 'above' | 'inside'
+
+const LABEL_PLACES: Record<LabelPlace, string> = {
+  below: 'top-full mt-[calc(4px*var(--inv))] [&>span]:origin-top',
+  above: 'bottom-full mb-[calc(4px*var(--inv))] [&>span]:origin-bottom',
+  inside: 'bottom-0 [&>span]:origin-bottom',
+}
 
 const TAP_HINTS: Record<TapToSelect['status'], string | null> = {
   loading: 'Getting tap-to-select ready. Taps add a box to fit meanwhile.',
@@ -465,6 +478,12 @@ export function PlateEditor({
       })
     }
     el.addEventListener('wheel', onWheel, { passive: false })
+    // Safari's own pinch events would zoom the whole page on an iPhone; the pointer
+    // events above do the zooming, so cancel them.
+    const noPageZoom = (e: Event) => e.preventDefault()
+    for (const type of ['gesturestart', 'gesturechange']) {
+      el.addEventListener(type, noPageZoom, { passive: false })
+    }
     // The menu is placed in viewport pixels, so it needs the photo's size on screen.
     const observer = new ResizeObserver(([entry]) => {
       if (entry) setSize({ width: entry.contentRect.width, height: entry.contentRect.height })
@@ -472,6 +491,9 @@ export function PlateEditor({
     observer.observe(el)
     return () => {
       el.removeEventListener('wheel', onWheel)
+      for (const type of ['gesturestart', 'gesturechange']) {
+        el.removeEventListener(type, noPageZoom)
+      }
       observer.disconnect()
     }
   }, [])
@@ -509,9 +531,18 @@ export function PlateEditor({
       : { left: x, top: clamp(bottom, 0, size.height) + 4 }
   }
 
+  function labelPlace(box: Box): LabelPlace {
+    if (size.height === 0) return 'below'
+    const top = view.y + box.y * size.height * view.scale
+    const bottom = view.y + (box.y + box.height) * size.height * view.scale
+    if (bottom + LABEL_ROOM <= size.height) return 'below'
+    if (top - LABEL_ROOM >= 0) return 'above'
+    return 'inside'
+  }
+
   const stageStyle = {
     transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
-    // Handles, numbers and outlines stay the same size on screen at any zoom.
+    // Handles, labels and outlines stay the same size on screen at any zoom.
     '--inv': 1 / view.scale,
   } as CSSProperties
 
@@ -586,26 +617,23 @@ export function PlateEditor({
                     boxShadow: '0 0 0 calc(1px * var(--inv)) var(--color-ink)',
                   }}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`absolute top-0 left-0 grid size-7 origin-top-left scale-(--inv) place-items-center rounded-br-control font-display text-sm font-bold ${
-                      isSelected ? 'bg-snow text-ink' : 'bg-accent text-on-accent'
-                    }`}
-                  >
-                    {index + 1}
-                  </span>
+                  {/* Above every other box's outline: tags sit outside their own box. */}
                   {tags && (
                     <span
                       aria-hidden="true"
-                      className={`absolute bottom-0 left-0 origin-bottom-left scale-(--inv) rounded-tr-control px-1.5 text-sm font-bold whitespace-nowrap ${
-                        isSelected
-                          ? 'bg-snow text-ink'
-                          : needsTag
-                            ? 'bg-warning-subtle text-on-warning-subtle'
-                            : 'bg-accent text-on-accent'
-                      }`}
+                      className={`absolute inset-x-0 z-[5] flex justify-center ${LABEL_PLACES[labelPlace(cookie.box)]}`}
                     >
-                      {tag?.name || tag?.prompt || '?'}
+                      <span
+                        className={`scale-(--inv) rounded-control px-1.5 py-0.5 text-sm font-bold whitespace-nowrap shadow-card ${
+                          isSelected
+                            ? 'bg-snow text-ink'
+                            : needsTag
+                              ? 'bg-warning-subtle text-on-warning-subtle'
+                              : 'bg-accent text-on-accent'
+                        }`}
+                      >
+                        {tag?.name || tag?.prompt || '?'}
+                      </span>
                     </span>
                   )}
                 </button>
@@ -668,7 +696,6 @@ export function PlateEditor({
         {menuCookie && (
           <div className="absolute z-30" style={menuPosition(menuCookie.box)}>
             {renderMenu?.(menuCookie, {
-              number: shown.indexOf(menuCookie) + 1,
               close: () => setMenuId(null),
               remove: () => remove(menuCookie.id),
             })}

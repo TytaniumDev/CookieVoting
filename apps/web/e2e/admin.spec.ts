@@ -332,7 +332,7 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
 
   // Reassigning: tap a box, pick another baker; Ann is next again until she's tagged.
   await plate.getByRole('button', { name: 'Cookie 1, Ann' }).click()
-  const menu = page.getByRole('dialog', { name: 'Who baked cookie 1?' })
+  const menu = page.getByRole('dialog', { name: 'Who baked this cookie?' })
   await expect(menu.getByRole('button', { name: 'Ann' })).toHaveAttribute('aria-pressed', 'true')
   await menu.getByRole('button', { name: 'Bob' }).click()
   await expect(plate.getByRole('button', { name: 'Cookie 1, Bob' })).toBeVisible()
@@ -412,7 +412,7 @@ test("one baker's photo asks for each cookie's category", async ({ page }, testI
   // Moving a cookie to another category is its menu.
   await plate.getByRole('button', { name: 'Cookie 1, Trees' }).click()
   await page
-    .getByRole('dialog', { name: 'Which category is cookie 1?' })
+    .getByRole('dialog', { name: 'Which category is this cookie?' })
     .getByRole('button', { name: 'Stars' })
     .click()
   await expect(plate.getByRole('button', { name: 'Cookie 1, Stars' })).toBeVisible()
