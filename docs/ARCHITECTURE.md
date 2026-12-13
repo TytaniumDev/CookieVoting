@@ -529,10 +529,15 @@ navigation is traced (`tracesSampleRate: 1`; a few hundred voters a year is far 
 the free span quota), with web vitals, and Firebase's console warnings and errors are sent
 as Sentry logs beside the trace. React Router's skipped view transitions (AbortError) are
 ignored as harmless. Sentry alerts email the owner, production only: a new or returning
-`ux` issue; any `ux` issue 5+ times in an hour; 3+ `ui.wait` spans over 3 s, or 3+ page
-loads with LCP over 4 s, in an hour. They count slow ones rather than use a p75, because
+`ux` issue; any `ux` issue 5+ times in an hour; 3+ `ui.wait` spans over 5 s, or 3+ page
+loads with LCP over 6 s, in an hour. They count slow ones rather than use a p75, because
 outside events an hour often has one visit, and one slow phone shouldn't email anyone
-(2026-12-13). The project's older "high priority issues" alert skips `ux` and metric
+(2026-12-13). The limits sit above a normal first visit: a new voter's page waits about
+3 s for App Check's reCAPTCHA token before Firebase sends anything, so the event spinner
+runs 4–4.5 s and LCP lands near 6 s, while a return visit with a cached token takes
+0.5 s. `index.html` preconnects to the reCAPTCHA, App Check and Firestore hosts to trim
+the connection setup; the rest is reCAPTCHA's own scoring (owner decision, 2026-12-13:
+keep App Check enforced and alert only past these limits). The project's older "high priority issues" alert skips `ux` and metric
 issues, so each problem sends one email, not two. The voter's ballot listener retries a
 denied read (`retryDenied`): one came just after a voter's anonymous account changed.
 

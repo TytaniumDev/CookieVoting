@@ -25,6 +25,16 @@
       name="description"
       content="Taste the cookies, rank your top three and crown the best baker."
     />
+    <!--
+      Open connections early to the hosts a first visit waits on: the reCAPTCHA script, the
+      App Check token exchange and Firestore. Nothing in Firebase can start before App Check
+      has a token, so a new voter waits about 3 s on it (Sentry traces, 2026-12-13); most of
+      that is reCAPTCHA's own scoring, but this saves the connection setup.
+    -->
+    <link rel="preconnect" href="https://www.google.com" />
+    <link rel="preconnect" href="https://www.gstatic.com" />
+    <link rel="preconnect" href="https://content-firebaseappcheck.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
     <title>Cookie Voting</title>
     <!--
       Link previews (iMessage, Signal, WhatsApp, Slack…). Their crawlers don't run

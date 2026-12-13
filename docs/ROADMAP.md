@@ -1232,6 +1232,12 @@ Adding admins needs no owner step: see SETUP.md §9.
   count slow loads and waits (3+ in an hour), the old alert skips `ux` and metric issues,
   and `useBallot` retries a denied read (`lib/retryDenied.ts`). Still open: why a voter
   page sometimes signs in anonymously twice.
+- Later that morning, both monitors fired on real first visits (three Android, one iPhone):
+  the event spinner ran 4–4.8 s and LCP 5–9 s. Traces show about 3 s waiting for App
+  Check's reCAPTCHA token before Auth or Firestore send anything; return visits take
+  0.5 s. Owner chose to keep App Check enforced: `index.html` now preconnects to the
+  reCAPTCHA, App Check and Firestore hosts, and the monitors alert past 5 s (spinner) and
+  6 s (LCP) instead of 3 s and 4 s.
 
 ### Session — 2026-12-13 (here now dots)
 
