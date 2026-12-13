@@ -24,7 +24,8 @@ const SAVE_DELAY_MS = 800
 /**
  * Bonus categories (owner, 2026-12-12): extra prizes such as Best overall, voted on with
  * cookies that are already in a normal category, so a cookie can be in several. Optional:
- * with none, voting has just the normal categories.
+ * with none, voting has just the normal categories. They can be added before any photos
+ * are in, and get their cookies once the cookies are tagged.
  */
 export function BonusStep({
   eventId,
@@ -91,13 +92,6 @@ export function BonusStep({
         </p>
       </div>
 
-      {groups.length === 0 && (
-        <Alert tone="info" title="No cookies in a category yet">
-          Bonus categories pick from cookies that are already in a category.{' '}
-          <Link to="?step=cookies">Tag the cookies</Link> first.
-        </Alert>
-      )}
-
       {bonuses.length > 0 && (
         <TagChips
           label="Bonus categories"
@@ -139,13 +133,22 @@ export function BonusStep({
               </span>
             </span>
           </label>
-          <BonusPicker
-            groups={groups}
-            picked={new Set(selected.bonus?.cookieIds ?? [])}
-            onChange={(ids, picked) =>
-              void run(() => setBonusCookies(eventId, selected.id, ids, picked))
-            }
-          />
+          {groups.length === 0 ? (
+            // Admins can name the prizes before any photos are in (owner, 2026-12-13);
+            // voting stays shut until each one has cookies (see `setupProgress`).
+            <Alert tone="info" title="No cookies to pick yet">
+              Once cookies are <Link to="?step=cookies">tagged with a category</Link>, come back to
+              pick this one's. Voting opens once it has some.
+            </Alert>
+          ) : (
+            <BonusPicker
+              groups={groups}
+              picked={new Set(selected.bonus?.cookieIds ?? [])}
+              onChange={(ids, picked) =>
+                void run(() => setBonusCookies(eventId, selected.id, ids, picked))
+              }
+            />
+          )}
           <Button
             variant="ghost"
             className="-ms-4 text-danger"
@@ -157,7 +160,7 @@ export function BonusStep({
       )}
 
       <div className="flex flex-wrap justify-between gap-2">
-        <Button variant="secondary" loading={adding} onClick={add} disabled={groups.length === 0}>
+        <Button variant="secondary" loading={adding} onClick={add}>
           {bonuses.length === 0 ? '+ Add a bonus category' : '+ Add another'}
         </Button>
         <Button onClick={() => setSearchParams({ step: 'voting' })}>Next: Voting →</Button>

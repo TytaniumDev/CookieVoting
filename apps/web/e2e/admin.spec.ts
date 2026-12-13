@@ -170,6 +170,24 @@ async function dragBy(page: Page, target: Locator, dx: number, dy: number) {
   await page.mouse.up()
 }
 
+test('an admin adds a bonus category before any photos', async ({ page }, testInfo) => {
+  const eventName = `E2E Early bonus ${testInfo.project.name} ${Date.now()}`
+  await signInAs(page, 'admin@example.com')
+  await page.getByRole('link', { name: 'New event' }).click()
+  await page.getByLabel('Event name').fill(eventName)
+  await page.getByRole('button', { name: 'Create event' }).click()
+  await page.getByRole('button', { name: /^bonus/i }).click()
+
+  await page.getByRole('button', { name: '+ Add a bonus category' }).click()
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Best overall')
+  await expect(page.getByText('No cookies to pick yet')).toBeVisible()
+  // Voting waits until it has cookies.
+  await page.getByRole('button', { name: 'Next: Voting →' }).click()
+  await expect(
+    page.getByText(/Pick cookies for every bonus category \(Best overall has none\)/),
+  ).toBeVisible()
+})
+
 test('an admin uploads an iPhone HEIC photo', async ({ page }, testInfo) => {
   // Chromium can't open HEIC itself, so this goes through the libheif fallback.
   await signInAs(page, 'admin@example.com')

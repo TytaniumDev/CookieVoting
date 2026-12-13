@@ -215,6 +215,7 @@ with photos and a way to change a category.
 - [x] Optional Bonus step between Cookies and Voting (`BonusStep`, `BonusPicker`): Select all, Add all per category, tap per cookie
 - [x] "Include in total vote results" per bonus category (off by default); tally and `bakerCookies` respect it
 - [x] Voters see bonus categories last ("⭐ Bonus · Category N of M"); results tabs marked ⭐
+- [x] Bonus categories can be added before any photos; they get cookies once cookies are tagged (voting waits)
 
 ## Owner actions
 
@@ -985,3 +986,12 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Deferred: reordering bonus categories (creation order for now); seed data has none.
 - Note: `admin.spec.ts` "renames an event" is flaky in cloud sessions on `main` too
   (`page.reload` ERR_ABORTED).
+
+### Session — 2026-12-13 (bonus categories before photos)
+
+- Owner asked to make bonus categories before any cookie photos are in. "+ Add a bonus
+  category" is no longer disabled; with no tagged cookies its card says to come back once
+  cookies are tagged. Voting already waits for every bonus category to have cookies.
+- Tests: E2E adds a bonus category on a new event with no photos.
+- Open idea: an "every cookie" bonus category that picks up cookies tagged later
+  (Select all only covers cookies tagged so far).
