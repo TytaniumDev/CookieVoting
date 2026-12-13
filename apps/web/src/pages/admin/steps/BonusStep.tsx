@@ -14,6 +14,7 @@ import {
   addBonusCategory,
   deleteCategory,
   renameCategory,
+  setBonusAllCookies,
   setBonusCookies,
   setBonusInTotal,
 } from '../../../lib/mutations.ts'
@@ -60,6 +61,8 @@ export function BonusStep({
       },
     ]
   })
+  const allCookies = selected?.bonus?.allCookies === true
+  const allCount = groups.reduce((n, g) => n + g.cookies.length, 0)
   const ballotCount = results.status === 'ready' ? (results.data?.ballotCount ?? 0) : 0
 
   async function run(action: () => Promise<unknown>) {
@@ -116,29 +119,30 @@ export function BonusStep({
               .map((c) => c.name)}
             onSave={(name) => void run(() => renameCategory(eventId, selected.id, name))}
           />
-          <label className="flex min-h-11 items-start gap-3">
-            <input
-              type="checkbox"
-              className="mt-1 size-5 shrink-0 accent-primary"
-              checked={selected.bonus?.inTotal === true}
-              onChange={(e) =>
-                void run(() => setBonusInTotal(eventId, selected.id, e.target.checked))
-              }
-            />
-            <span>
-              <span className="block font-bold">Include in total vote results</span>
-              <span className="block text-sm text-ink-muted">
-                Its points add to each baker's total on the leaderboard. Off: it's a prize of its
-                own.
-              </span>
-            </span>
-          </label>
-          {groups.length === 0 ? (
+          <BonusOption
+            label="Include in total vote results"
+            hint="Its points add to each baker's total on the leaderboard. Off: it's a prize of its own."
+            checked={selected.bonus?.inTotal === true}
+            onChange={(on) => void run(() => setBonusInTotal(eventId, selected.id, on))}
+          />
+          <BonusOption
+            label="Every cookie"
+            hint="Every cookie in a category is in it, including ones tagged later. Off: you pick them."
+            checked={allCookies}
+            onChange={(on) => void run(() => setBonusAllCookies(eventId, selected.id, on))}
+          />
+          {allCookies ? (
+            <p className="font-bold text-ink-muted" aria-live="polite">
+              {allCount === 0
+                ? 'No cookies are in a category yet. They join as they’re tagged.'
+                : `All ${allCount} ${allCount === 1 ? 'cookie' : 'cookies'} in, and any tagged later.`}
+            </p>
+          ) : groups.length === 0 ? (
             // Admins can name the prizes before any photos are in (owner, 2026-12-13);
             // voting stays shut until each one has cookies (see `setupProgress`).
             <Alert tone="info" title="No cookies to pick yet">
               Once cookies are <Link to="?step=cookies">tagged with a category</Link>, come back to
-              pick this one's. Voting opens once it has some.
+              pick this one's, or tick Every cookie. Voting opens once it has some.
             </Alert>
           ) : (
             <BonusPicker
@@ -246,5 +250,33 @@ function BonusName({
         if (!valid) setDraft(saved)
       }}
     />
+  )
+}
+
+/** A tick box with a bold label and a hint under it. */
+function BonusOption({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  label: string
+  hint: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <label className="flex min-h-11 items-start gap-3">
+      <input
+        type="checkbox"
+        className="mt-1 size-5 shrink-0 accent-primary"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span>
+        <span className="block font-bold">{label}</span>
+        <span className="block text-sm text-ink-muted">{hint}</span>
+      </span>
+    </label>
   )
 }
