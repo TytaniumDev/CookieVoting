@@ -8,7 +8,7 @@ import type { CategoryPlaces } from '@cookie-voting/shared'
 export interface BallotDraft {
   /** Medals given so far, by category id. */
   medals: Readonly<Record<string, CategoryPlaces>>
-  /** Where the voter was: a category id, `REVIEW`, or null for the start page. */
+  /** Where the voter was: a category id, `REVIEW`, or null for the first category. */
   at: string | null
 }
 

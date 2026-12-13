@@ -108,7 +108,7 @@ Everything else reads or writes Firebase, so this comes first.
 | PRD  | Requirement                                                       | Status                                             |
 | ---- | ----------------------------------------------------------------- | -------------------------------------------------- |
 | §4.2 | Anonymous sign-in on load; one ballot per anonymous user          | ✅                                                 |
-| §7.1 | Landing: event name, ordered categories, "Start Voting"           | ✅                                                 |
+| §7.1 | Landing: event name, ordered categories, "Start Voting"           | Dropped (owner, 2026-12-12): link opens on cat. 1  |
 | §7.1 | Already voted → waiting or results by status                      | ✅                                                 |
 | §7.2 | One category at a time, "Category 2 of 5", Back and Next          | ✅                                                 |
 | §7.2 | One cookie at a time, as big as fits; swipe or arrows (Spotlight) | ✅ `CookieCarousel` + `CookieStrip` (phase 16)     |
