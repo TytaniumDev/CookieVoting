@@ -1042,3 +1042,10 @@ Adding admins needs no owner step: see SETUP.md §9.
   voter reaches the results after voting. The Back edge noted in
   ARCHITECTURE.md (start page one Back later) is gone.
 - Tests: `ballotScreen` units, routes test, E2E specs updated (no Start voting click).
+
+### Session — 2026-12-13 (remove the Feedback button)
+
+- Owner asked to remove the 💬 Feedback button from the app bar (and the results page's
+  phone copy). `FeedbackButton` is gone, and so are Sentry's feedback and session-replay
+  integrations, which only served it. Error reporting and tracing are unchanged.
+- Results page on phones: the vote count is now a centred heading on its own.
