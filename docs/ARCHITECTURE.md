@@ -726,6 +726,15 @@ the voting page while voting is open. Once voting is `closed`, `/event/:id` send
 everyone, voted or not, straight to the results (owner decision, 2026-12-11) and
 the Vote now link goes away.
 
+Landing page (owner decision, 2026-12-13): while results are open and voting isn't
+closed, someone without a ballot who opens the vote link sees `VoteOrResults`: **Vote**
+(the ballot, as before) or **Continue to results**, which warns that voting is then off
+on this device. Confirming stores `lib/skippedVoting.ts` in localStorage (per event and
+voter), sends the link straight to the results and hides their Vote now link. It's a
+device-level promise like one-ballot-per-browser, not a rules-enforced lock. Coming from
+the results' Vote now link skips the landing page; while voting is `voting` the link
+still opens on category 1.
+
 The waiting room (owner decision, 2026-10-14) shows one of three festive scenes
 (`WaitingScene`: dancing snowman, snow globe, oven), picked at random on each
 visit; tapping the scene makes the character react, with no hint. Under it,

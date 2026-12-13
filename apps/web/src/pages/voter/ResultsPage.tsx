@@ -29,6 +29,7 @@ import {
   VoteBreakdown,
   type VoteBreakdownProps,
 } from '../../components/VoteBreakdown/VoteBreakdown.tsx'
+import { hasSkippedVoting } from '../../lib/skippedVoting.ts'
 import { useVoter } from '../../lib/auth.ts'
 import { useBallot, useCategories, useEvent, useEventPlates, useResults } from '../../lib/data.ts'
 import { usePresenceHeartbeat } from '../../lib/warRoom.ts'
@@ -350,16 +351,19 @@ export function ResultsPage() {
         <span className="max-sm:hidden">The results are in · </span>
         {ballotCount} {ballotCount === 1 ? 'vote' : 'votes'}
       </h1>
-      {isVotingOpen(current.status) && ballot.status === 'ready' && ballot.data === null && (
-        <Link
-          to={`/event/${eventId}`}
-          state={FROM_RESULTS}
-          viewTransition
-          className="my-1 inline-flex min-h-11 items-center gap-1 self-center rounded-full bg-accent px-4 font-display font-semibold text-on-accent shadow-card transition-colors hover:bg-accent-hover"
-        >
-          Haven’t voted yet? Vote now <span aria-hidden="true">›</span>
-        </Link>
-      )}
+      {isVotingOpen(current.status) &&
+        ballot.status === 'ready' &&
+        ballot.data === null &&
+        !(voter.status === 'ready' && hasSkippedVoting(eventId, voter.data.uid)) && (
+          <Link
+            to={`/event/${eventId}`}
+            state={FROM_RESULTS}
+            viewTransition
+            className="my-1 inline-flex min-h-11 items-center gap-1 self-center rounded-full bg-accent px-4 font-display font-semibold text-on-accent shadow-card transition-colors hover:bg-accent-hover"
+          >
+            Haven’t voted yet? Vote now <span aria-hidden="true">›</span>
+          </Link>
+        )}
       <SlideShow
         label="Results"
         slides={slides}
