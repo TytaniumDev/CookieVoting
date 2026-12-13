@@ -91,6 +91,8 @@ export function CategoryStep({
         cookies={category.cookies}
         places={places}
         onChange={onChange}
+        choices={category.choices}
+        choicesHint={`Any cookie can be your ${category.name}.`}
         className="min-h-0 flex-1"
         footer={
           // Skip is the quiet choice, so it's an outline rather than green (owner, 2026-12-13).

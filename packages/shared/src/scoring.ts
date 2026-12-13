@@ -1,4 +1,4 @@
-import { firstPlaces, maxPicksFor, MAX_PICKS } from './ballot.ts'
+import { maxPicksFor, MAX_PICKS } from './ballot.ts'
 import type {
   BakerStanding,
   BallotRankings,
@@ -66,11 +66,9 @@ function tallyCategory(
   const maxPicks = maxPicksFor(MAX_PICKS, category.bonus === true)
   let ballotCount = 0
   for (const ballot of ballots) {
-    // Best overall: only a cookie this voter put 1st somewhere else counts.
-    const valid = category.fromFirstPlaces
-      ? new Set([...firstPlaces(ballot, category.id)].filter((id) => validIds.has(id)))
-      : validIds
-    const picks = sanitizeRanking(ballot[category.id], valid, maxPicks)
+    // Best overall offers the voter's 1st places first, but any of its cookies counts:
+    // voters can choose their own from all of them (owner, 2026-12-13).
+    const picks = sanitizeRanking(ballot[category.id], validIds, maxPicks)
     if (picks.length > 0) ballotCount++
     picks.forEach((cookieId, position) => {
       const tally = byCookie.get(cookieId)!

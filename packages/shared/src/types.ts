@@ -42,7 +42,10 @@ export interface TallyCategory {
   bonus?: boolean
   /** False when its points don't count toward the baker leaderboard (default true). */
   inTotal?: boolean
-  /** Voters pick from the cookies they put 1st in the other categories (Best overall). */
+  /**
+   * Best overall: voters are offered the cookies they put 1st in the other categories, or
+   * choose their own from all of `cookieIds`; either counts.
+   */
   fromFirstPlaces?: boolean
 }
 

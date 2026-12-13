@@ -278,20 +278,22 @@ describe('tallyResults with a "from 1st places" category (Best overall)', () => 
     bakers: {},
     ballots: [
       { sugar: ['s1', 's2'], trees: ['t2', 't1'], best: ['t2'] },
-      // Not one of this voter's 1st places, so it doesn't count.
+      // Not one of this voter's 1st places: chosen from every cookie, and it counts.
       { sugar: ['s1', 's2'], trees: ['t2', 't1'], best: ['s2'] },
+      // Not a cookie in the event, so it doesn't count.
+      { sugar: ['s1', 's2'], trees: ['t2', 't1'], best: ['gone'] },
       // Skipped.
       { sugar: ['s2', 's1'], trees: ['t1', 't2'], best: [] },
     ],
   }
 
-  it('counts only a cookie the voter put 1st in another category', () => {
+  it("counts any of its cookies, not only the voter's own 1st places", () => {
     const best = tallyResults(input).categories[2]!
-    expect(best.ballotCount).toBe(1)
+    expect(best.ballotCount).toBe(2)
     expect(best.standings.map((s) => [s.cookieId, s.points])).toEqual([
+      ['s2', 3],
       ['t2', 3],
       ['s1', 0],
-      ['s2', 0],
       ['t1', 0],
     ])
   })

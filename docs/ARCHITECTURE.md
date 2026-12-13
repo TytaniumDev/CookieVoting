@@ -179,10 +179,12 @@ button reads Skip until a pick is given, and an empty ranking is a skip. Its bal
 **gold** (`data-bonus` on the festive page; inside it `--color-accent` turns cranberry so
 the frame and current thumbnail still stand out). `bonus.fromFirstPlaces` (Best overall,
 on by default for a new bonus named "Best overall", `newBonusDetails`) offers each voter
-only the cookies they put 1st in the other categories (`firstPlaces`, `withFirstPlaces`),
-and `inDisplayOrder` always puts it last. Its stored cookies are every cookie in a normal
-category, like `allCookies`; the tally counts a pick only if it is one of that ballot's own
-1st places.
+the cookies they put 1st in the other categories (`firstPlaces`, `withFirstPlaces`), and
+`inDisplayOrder` always puts it last. Its stored cookies are every cookie in a normal
+category, like `allCookies`. Since 2026-12-13 its row of cookies starts with **Choose your
+own**, which opens every one of them in a big grid (`CookieChooser`, the category's
+`choices`); the cookie chosen gets the vote and joins the end of the row. So the tally
+counts any of its cookies, not only the ballot's own 1st places.
 
 ```
 

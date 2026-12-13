@@ -35,9 +35,9 @@ const CATEGORIES = [
   },
 ] as const
 const NAMES = CATEGORIES.map((c) => c.name)
-/** The bonus category: voters pick one of their own 1st places, or skip it. */
+/** The bonus category: voters pick one of their own 1st places, choose their own, or skip it. */
 const BEST = 'Best overall'
-const best = (pick: number | null): BonusVote[] => [{ name: BEST, pick }]
+const best = (pick: BonusVote['pick']): BonusVote[] => [{ name: BEST, pick }]
 
 /** A voter's medals: cookie numbers as that voter sees them, 1st place first. */
 type Picks = [number, number, number]
@@ -113,9 +113,15 @@ async function setUpEvent(admin: Page, eventName: string): Promise<string> {
 
 /**
  * Each voter's cookies come in their own shuffled order, and their ballot records it.
- * Best overall holds one of the voter's own 1st places, or nothing if they skipped it.
+ * Best overall holds one of the voter's own 1st places, the cookie they chose themselves, or
+ * nothing if they skipped it.
  */
-function expectShuffledPicks(event: StoredEvent, uid: string, picks: Picks, bestPick: boolean) {
+function expectShuffledPicks(
+  event: StoredEvent,
+  uid: string,
+  picks: Picks,
+  bestPick: BonusVote['pick'],
+) {
   const ballot = event.ballots[uid]!
   const firsts = new Set<string>()
   for (const category of event.categories) {
@@ -126,8 +132,13 @@ function expectShuffledPicks(event: StoredEvent, uid: string, picks: Picks, best
   }
   const overall = event.categories.find((c) => c.fromFirstPlaces)!
   const pick = ballot[overall.id] ?? []
-  expect(pick).toHaveLength(bestPick ? 1 : 0)
-  for (const id of pick) expect(firsts).toContain(id)
+  expect(pick).toHaveLength(bestPick === null ? 0 : 1)
+  if (typeof bestPick === 'number') expect(firsts).toContain(pick[0])
+  // "Choose your own" shows every cookie, in this voter's own order.
+  if (typeof bestPick === 'object' && bestPick !== null) {
+    const seen = stableShuffle(overall.cookieIds, `${uid}:${overall.id}`, (id) => id)
+    expect(pick).toEqual([seen[bestPick.own - 1]])
+  }
 }
 
 /** Every number on All results matches a tally of the stored ballots. */
@@ -184,8 +195,9 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   await expect(admin.getByText(/1\s*ballot so far/)).toBeVisible()
 
   // Two more vote at the same moment, as a crowd at a table would.
-  const crowd: { page: Page; picks: Picks; bestPick: number | null }[] = [
-    { page: early, picks: [3, 1, 2], bestPick: 2 },
+  const crowd: { page: Page; picks: Picks; bestPick: BonusVote['pick'] }[] = [
+    // Chooses their own Best overall from every cookie.
+    { page: early, picks: [3, 1, 2], bestPick: { own: 5 } },
     { page: await newVoter(browser, testInfo), picks: [2, 3, 1], bestPick: null },
   ]
   await Promise.all(
@@ -214,7 +226,7 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   ]) {
     const uid = await voterUid(page)
     picksByUid.set(uid, picks)
-    expectShuffledPicks(stored, uid, picks, bestPick !== null)
+    expectShuffledPicks(stored, uid, picks, bestPick)
   }
   expect(new Set(picksByUid.keys())).toEqual(new Set(uids))
 
