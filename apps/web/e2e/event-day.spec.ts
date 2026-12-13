@@ -1,6 +1,6 @@
 import { stableShuffle } from '@cookie-voting/shared'
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test'
-import { voteEverywhere, voterUid } from './ballot.ts'
+import { voteEverywhere, voterUid, type BonusVote } from './ballot.ts'
 import { addCategory, setWholePhotoCategory, uploadPhotos } from './categories.ts'
 import { expectedResults, readEvent, type StoredEvent } from './emulatorData.ts'
 import { bakerRows, cookieRows, expectPoints, openAllResults } from './resultsPage.ts'
@@ -35,6 +35,9 @@ const CATEGORIES = [
   },
 ] as const
 const NAMES = CATEGORIES.map((c) => c.name)
+/** The bonus category: voters pick one of their own 1st places, or skip it. */
+const BEST = 'Best overall'
+const best = (pick: number | null): BonusVote[] => [{ name: BEST, pick }]
 
 /** A voter's medals: cookie numbers as that voter sees them, 1st place first. */
 type Picks = [number, number, number]
@@ -96,6 +99,10 @@ async function setUpEvent(admin: Page, eventName: string): Promise<string> {
     await expect(admin.getByText(new RegExp(`everyone has a ${name} cookie`, 'i'))).toBeVisible()
   }
   await admin.getByRole('button', { name: 'Next: Bonus →' }).click()
+  // Best overall picks from each voter's 1st places by itself; nothing to choose.
+  await admin.getByRole('button', { name: '+ Add a bonus category' }).click()
+  await expect(admin.getByRole('textbox', { name: 'Name' })).toHaveValue(BEST)
+  await expect(admin.getByRole('checkbox', { name: /1st places/ })).toBeChecked()
   await admin.getByRole('button', { name: 'Next: Voting →' }).click()
 
   await admin.getByRole('button', { name: 'Open voting' }).click()
@@ -104,12 +111,23 @@ async function setUpEvent(admin: Page, eventName: string): Promise<string> {
   return admin.url().match(/events\/([^/?]+)/)![1]!
 }
 
-/** Each voter's cookies come in their own shuffled order, and their ballot records it. */
-function expectShuffledPicks(event: StoredEvent, uid: string, picks: Picks) {
+/**
+ * Each voter's cookies come in their own shuffled order, and their ballot records it.
+ * Best overall holds one of the voter's own 1st places, or nothing if they skipped it.
+ */
+function expectShuffledPicks(event: StoredEvent, uid: string, picks: Picks, bestPick: boolean) {
+  const ballot = event.ballots[uid]!
+  const firsts = new Set<string>()
   for (const category of event.categories) {
+    if (category.bonus) continue
     const seen = stableShuffle(category.cookieIds, `${uid}:${category.id}`, (id) => id)
-    expect(event.ballots[uid]?.[category.id]).toEqual(picks.map((n) => seen[n - 1]))
+    expect(ballot[category.id]).toEqual(picks.map((n) => seen[n - 1]))
+    firsts.add(seen[picks[0] - 1]!)
   }
+  const overall = event.categories.find((c) => c.fromFirstPlaces)!
+  const pick = ballot[overall.id] ?? []
+  expect(pick).toHaveLength(bestPick ? 1 : 0)
+  for (const id of pick) expect(firsts).toContain(id)
 }
 
 /** Every number on All results matches a tally of the stored ballots. */
@@ -125,7 +143,13 @@ async function expectResultsMatch(page: Page, eventId: string, ballots: number) 
   })
   await openAllResults(page)
   for (const category of expected.categories) {
-    await expect(cookieRows(page, category.name)).toHaveCount(BAKERS.length)
+    await expect(cookieRows(page, category.name)).toHaveCount(category.standings.length)
+    if (category.bonus) {
+      // One vote, 3 points, from each voter who didn't skip it; bakers' totals leave it out.
+      const voted = Object.values(event.ballots).filter((b) => b[category.categoryId]?.length)
+      expect(category.standings.reduce((sum, s) => sum + s.points, 0)).toBe(3 * voted.length)
+      continue
+    }
     for (const standing of category.standings) {
       await expectPoints(cookieRows(page, category.name), standing.bakerName!, standing.points)
     }
@@ -155,19 +179,19 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   const first = await newVoter(browser, testInfo)
   const firstPicks: Picks = [1, 2, 3]
   await first.goto(link)
-  await voteEverywhere(first, NAMES, firstPicks)
+  await voteEverywhere(first, NAMES, firstPicks, best(1))
   await expect(first.getByRole('heading', { name: 'Your picks' })).toBeVisible()
   await expect(admin.getByText(/1\s*ballot so far/)).toBeVisible()
 
   // Two more vote at the same moment, as a crowd at a table would.
-  const crowd: { page: Page; picks: Picks }[] = [
-    { page: early, picks: [3, 1, 2] },
-    { page: await newVoter(browser, testInfo), picks: [2, 3, 1] },
+  const crowd: { page: Page; picks: Picks; bestPick: number | null }[] = [
+    { page: early, picks: [3, 1, 2], bestPick: 2 },
+    { page: await newVoter(browser, testInfo), picks: [2, 3, 1], bestPick: null },
   ]
   await Promise.all(
-    crowd.map(async ({ page, picks }) => {
+    crowd.map(async ({ page, picks, bestPick }) => {
       await page.goto(link)
-      await voteEverywhere(page, NAMES, picks)
+      await voteEverywhere(page, NAMES, picks, best(bestPick))
       await expect(page.getByRole('heading', { name: 'Your picks' })).toBeVisible()
     }),
   )
@@ -184,10 +208,13 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   const uids = Object.keys(stored.ballots)
   expect(uids).toHaveLength(3)
   const picksByUid = new Map<string, Picks>()
-  for (const { page, picks } of [{ page: first, picks: firstPicks }, ...crowd]) {
+  for (const { page, picks, bestPick } of [
+    { page: first, picks: firstPicks, bestPick: 1 },
+    ...crowd,
+  ]) {
     const uid = await voterUid(page)
     picksByUid.set(uid, picks)
-    expectShuffledPicks(stored, uid, picks)
+    expectShuffledPicks(stored, uid, picks, bestPick !== null)
   }
   expect(new Set(picksByUid.keys())).toEqual(new Set(uids))
 
@@ -207,7 +234,7 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   const late = await newVoter(browser, testInfo)
   await late.goto(`${link}/results`)
   await late.getByRole('link', { name: /Haven’t voted yet\? Vote now/ }).click()
-  await voteEverywhere(late, NAMES, [3, 2, 1])
+  await voteEverywhere(late, NAMES, [3, 2, 1], best(2))
   await expect(late.getByRole('heading', { name: 'Thanks for voting!' })).toBeVisible()
   await expect(late.getByRole('heading', { name: 'Your picks' })).toBeVisible()
   await late.getByRole('link', { name: 'View results' }).click()

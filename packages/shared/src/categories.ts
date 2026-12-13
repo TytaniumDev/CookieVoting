@@ -41,7 +41,12 @@ export function suggestCategoryNames(
 export interface CategoryKey {
   id: string
   /** Set on a bonus category (see `CategoryDoc.bonus`). */
-  bonus?: { cookieIds: readonly string[]; inTotal?: boolean; allCookies?: boolean } | null
+  bonus?: {
+    cookieIds: readonly string[]
+    inTotal?: boolean
+    allCookies?: boolean
+    fromFirstPlaces?: boolean
+  } | null
 }
 
 /** Whether a category is a bonus one: an extra prize picked from already-tagged cookies. */
@@ -49,23 +54,51 @@ export function isBonus(category: Pick<CategoryKey, 'bonus'>): boolean {
   return category.bonus !== undefined && category.bonus !== null
 }
 
-/** Categories as voters and admins see them: the normal ones by `order`, then the bonus ones. */
+/** Whether voters pick from their own 1st places in it, as in Best overall (`BonusDetails`). */
+export function isFromFirstPlaces(category: Pick<CategoryKey, 'bonus'>): boolean {
+  return category.bonus?.fromFirstPlaces === true
+}
+
+/** Normal categories 0, bonus ones 1, then "from 1st places" ones 2: always the last vote. */
+function group(category: Pick<CategoryKey, 'bonus'>): number {
+  return isFromFirstPlaces(category) ? 2 : Number(isBonus(category))
+}
+
+/**
+ * Categories as voters and admins see them: the normal ones by `order`, then the bonus
+ * ones, with any "from 1st places" one (Best overall) last.
+ */
 export function inDisplayOrder<T extends Pick<CategoryKey, 'bonus'> & { order: number }>(
   categories: readonly T[],
 ): T[] {
-  return [...categories].sort(
-    (a, b) => Number(isBonus(a)) - Number(isBonus(b)) || a.order - b.order,
-  )
+  return [...categories].sort((a, b) => group(a) - group(b) || a.order - b.order)
 }
+
+/** The bonus category that picks from each voter's 1st places by default. */
+export const BEST_OVERALL = 'Best overall'
 
 /** Names offered for a new bonus category, in this order. */
 export const BONUS_NAME_IDEAS = [
-  'Best overall',
+  BEST_OVERALL,
   'Most festive',
   'Best decorated',
   'Most creative',
   'Best tasting',
 ] as const
+
+/**
+ * A new bonus category's details: no cookies yet, and Best overall picks from each
+ * voter's 1st places (owner, 2026-12-13). Admins can change either afterwards.
+ */
+export function newBonusDetails(name: string): {
+  cookieIds: string[]
+  fromFirstPlaces?: true
+} {
+  return {
+    cookieIds: [],
+    ...(normalise(name) === normalise(BEST_OVERALL) && { fromFirstPlaces: true as const }),
+  }
+}
 
 /**
  * The name a new bonus category starts with: the first idea this event doesn't use yet,

@@ -3,9 +3,32 @@ import type { CategoryRanking } from './types.ts'
 /** Voters rank up to this many cookies per category. */
 export const MAX_PICKS = 3
 
-/** How many cookies a voter can rank in a category with `cookieCount` cookies. */
-export function maxPicksFor(cookieCount: number): number {
-  return Math.max(0, Math.min(MAX_PICKS, cookieCount))
+/** Bonus categories get one vote each (owner, 2026-12-13). */
+export const BONUS_PICKS = 1
+
+/**
+ * How many cookies a voter can rank in a category with `cookieCount` cookies: up to
+ * three, or one in a bonus category.
+ */
+export function maxPicksFor(cookieCount: number, bonus = false): number {
+  return Math.max(0, Math.min(bonus ? BONUS_PICKS : MAX_PICKS, cookieCount))
+}
+
+/**
+ * The cookies a voter put 1st in every category but `exceptId`: the choice they get in a
+ * "from 1st places" bonus category such as Best overall. Takes rankings or medals in
+ * progress (null for a medal not given yet).
+ */
+export function firstPlaces(
+  rankings: Readonly<Record<string, readonly (string | null)[] | undefined>>,
+  exceptId: string,
+): Set<string> {
+  const ids = new Set<string>()
+  for (const [categoryId, ranking] of Object.entries(rankings)) {
+    const first = ranking?.[0]
+    if (categoryId !== exceptId && typeof first === 'string') ids.add(first)
+  }
+  return ids
 }
 
 /**

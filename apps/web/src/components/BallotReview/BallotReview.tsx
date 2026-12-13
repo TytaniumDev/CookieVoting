@@ -8,6 +8,8 @@ export interface BallotReviewCategory {
   id: string
   name: string
   cookies: readonly PhotoCookie[]
+  /** A bonus category, which voters may skip. */
+  bonus?: boolean
 }
 
 export interface BallotReviewProps {
@@ -42,7 +44,8 @@ export function BallotReview({
                   Change<span className="sr-only"> {category.name}</span>
                 </Button>
               </div>
-              <ol className="mt-2 flex gap-3">
+              {ranking.length === 0 && <p className="text-ink-muted">Skipped</p>}
+              <ol className="mt-2 flex gap-3 empty:hidden">
                 {ranking.map((cookieId, pick) => {
                   const number = category.cookies.findIndex((c) => c.id === cookieId) + 1
                   const cookie = category.cookies[number - 1]

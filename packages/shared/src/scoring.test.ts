@@ -156,9 +156,10 @@ describe('tallyResults with bonus categories', () => {
   it('ranks a bonus category but leaves its points out of the bakers’ totals', () => {
     const results = tallyResults(input)
     expect(results.categories[1]).toMatchObject({ bonus: true, inTotal: false })
+    // One vote in a bonus category: a second pick doesn't count.
     expect(results.categories[1]!.standings.map((s) => [s.cookieId, s.points])).toEqual([
       ['s2', 3],
-      ['s1', 2],
+      ['s1', 0],
     ])
     expect(results.bakers.map((b) => [b.bakerId, b.points])).toEqual([
       ['ann', 3],
@@ -174,8 +175,8 @@ describe('tallyResults with bonus categories', () => {
     })
     expect(results.categories[1]).not.toHaveProperty('inTotal')
     expect(results.bakers.map((b) => [b.bakerId, b.points])).toEqual([
-      ['ann', 5],
       ['bob', 5],
+      ['ann', 3],
     ])
     expect(bakerCookies(results.categories, 'bob').map((c) => c.categoryId)).toEqual([
       'best',
@@ -257,5 +258,41 @@ describe('bakerCookies', () => {
 
   it('is empty for a baker with no cookies', () => {
     expect(bakerCookies(categories, 'nobody')).toEqual([])
+  })
+})
+
+describe('tallyResults with a "from 1st places" category (Best overall)', () => {
+  const input: TallyInput = {
+    categories: [
+      { id: 'sugar', name: 'Sugar', cookieIds: ['s1', 's2'] },
+      { id: 'trees', name: 'Trees', cookieIds: ['t1', 't2'] },
+      {
+        id: 'best',
+        name: 'Best overall',
+        cookieIds: ['s1', 's2', 't1', 't2'],
+        bonus: true,
+        fromFirstPlaces: true,
+      },
+    ],
+    cookieBakers: {},
+    bakers: {},
+    ballots: [
+      { sugar: ['s1', 's2'], trees: ['t2', 't1'], best: ['t2'] },
+      // Not one of this voter's 1st places, so it doesn't count.
+      { sugar: ['s1', 's2'], trees: ['t2', 't1'], best: ['s2'] },
+      // Skipped.
+      { sugar: ['s2', 's1'], trees: ['t1', 't2'], best: [] },
+    ],
+  }
+
+  it('counts only a cookie the voter put 1st in another category', () => {
+    const best = tallyResults(input).categories[2]!
+    expect(best.ballotCount).toBe(1)
+    expect(best.standings.map((s) => [s.cookieId, s.points])).toEqual([
+      ['t2', 3],
+      ['s1', 0],
+      ['s2', 0],
+      ['t1', 0],
+    ])
   })
 })

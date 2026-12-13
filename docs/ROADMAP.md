@@ -1031,3 +1031,20 @@ Adding admins needs no owner step: see SETUP.md §9.
   with ticks for the baker's categories event-wide. Chip ticks and suggestions on the
   other photos count the whole event too. Done banners name the baker or category.
 - Tests: `plateTagging` units, `CookieMenu` stories, E2E for the mixed photo menu.
+
+### Session — 2026-12-13 (bonus categories on the ballot)
+
+- Owner asked: Best overall shows each voter their 1st place picks and is always the last
+  vote; bonus categories are optional (the button says Skip), have a single vote, and sit
+  on a gold page.
+- New `bonus.fromFirstPlaces` (tick box "Pick from each voter's 1st places", on by default
+  for a new "Best overall"); `withFirstPlaces` narrows its cookies per voter, the tally only
+  counts a pick that is one of that ballot's 1st places. `maxPicksFor(n, bonus)` gives bonus
+  categories one pick; `isComplete` lets them be skipped. `MedalButtons` says "My pick" with
+  one medal; review and picks say "Skipped"; `VoteBreakdown` shows one place for bonuses.
+- Choices made for the owner: Best overall's choices include 1st picks from earlier bonus
+  categories too; Best overall can be skipped like other bonuses; existing bonus
+  categories named Best overall need the new tick box ticked by hand.
+- Tests: shared units (picks, first places, order, tally), `ballotScreen` units, stories
+  (one pick, skipped review/picks, one-pick breakdown), E2E event day votes and skips Best
+  overall and checks the tally; admin E2E covers the new tick box.

@@ -11,14 +11,25 @@ export async function giveMedal(page: Page, cookie: number, place: Place) {
     .click()
 }
 
+/** A bonus category on the ballot and the voter's one pick in it (a cookie number), or null to skip. */
+export interface BonusVote {
+  name: string
+  pick: number | null
+}
+
+/** The gold page of a bonus category (`data-bonus`), as Safari's toolbars see it. */
+export const GOLD = 'rgb(217, 171, 58)'
+
 /**
  * From the ballot's start page: gives the medals in `picks` (cookie numbers as the voter
- * sees them, 1st place first) in every category, then submits from the review.
+ * sees them, 1st place first) in every category, then votes or skips in each bonus
+ * category, on its gold page, and submits from the review.
  */
 export async function voteEverywhere(
   page: Page,
   categories: readonly string[],
   picks: readonly [number, number, number],
+  bonuses: readonly BonusVote[] = [],
 ) {
   await page.getByRole('button', { name: 'Start voting' }).click()
   for (const name of categories) {
@@ -26,6 +37,21 @@ export async function voteEverywhere(
     const places: Place[] = ['1st', '2nd', '3rd']
     for (const [i, place] of places.entries()) await giveMedal(page, picks[i]!, place)
     await page.getByRole('button', { name: /next category|review my votes/i }).click()
+  }
+  for (const { name, pick } of bonuses) {
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+    await expect(page.locator('body')).toHaveCSS('background-color', GOLD)
+    const next = page.getByRole('button', { name: /^(skip|next category →|review my votes)$/i })
+    await expect(next).toHaveText('Skip')
+    if (pick !== null) {
+      await page.getByRole('button', { name: new RegExp(`^Show cookie ${pick}\\b`) }).click()
+      await page
+        .getByRole('group', { name: `Give cookie ${pick} a medal` })
+        .getByRole('button', { name: /^My pick/ })
+        .click()
+      await expect(next).not.toHaveText('Skip')
+    }
+    await next.click()
   }
   await expect(page.getByRole('heading', { name: 'Check your votes' })).toBeVisible()
   await page.getByRole('button', { name: 'Submit my votes' }).click()

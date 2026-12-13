@@ -70,3 +70,25 @@ export const ReadOnly: Story = {
     await expect(canvas.queryByText('Tap a category to change it.')).toBeNull()
   },
 }
+
+/** A bonus category the voter skipped, and one they picked in (one vote). */
+export const Bonus: Story = {
+  args: {
+    categories: [
+      ...categories,
+      { id: 'festive', name: 'Most festive', cookies: categories[0]!.cookies, bonus: true },
+      { id: 'overall', name: 'Best overall', cookies: categories[1]!.cookies, bonus: true },
+    ],
+    rankings: {
+      stars: ['s2', 's1', 's4'],
+      canes: ['c5', 'c3', 'c1'],
+      trees: ['t6', 't2', 't3'],
+      festive: [],
+      overall: ['c5'],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Skipped')).toBeVisible()
+    await expect(canvas.getAllByRole('img', { name: '1st place' })).toHaveLength(4)
+  },
+}

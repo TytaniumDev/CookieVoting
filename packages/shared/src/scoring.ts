@@ -1,4 +1,4 @@
-import { MAX_PICKS } from './ballot.ts'
+import { firstPlaces, maxPicksFor, MAX_PICKS } from './ballot.ts'
 import type {
   BakerStanding,
   BallotRankings,
@@ -31,13 +31,17 @@ export function competitionRanks<T>(sorted: readonly T[], score: (item: T) => nu
 /**
  * Reduces a submitted ranking to the picks that count. Ballots are untrusted
  * input, so unknown cookies are dropped, duplicates keep their first position,
- * and anything past the maximum number of picks is ignored.
+ * and anything past the maximum number of picks (`maxPicks`) is ignored.
  */
-export function sanitizeRanking(ranking: unknown, validCookieIds: ReadonlySet<string>): string[] {
+export function sanitizeRanking(
+  ranking: unknown,
+  validCookieIds: ReadonlySet<string>,
+  maxPicks = MAX_PICKS,
+): string[] {
   if (!Array.isArray(ranking)) return []
   const picks: string[] = []
   for (const cookieId of ranking) {
-    if (picks.length >= MAX_PICKS) break
+    if (picks.length >= maxPicks) break
     if (typeof cookieId !== 'string') continue
     if (!validCookieIds.has(cookieId) || picks.includes(cookieId)) continue
     picks.push(cookieId)
@@ -58,9 +62,15 @@ function tallyCategory(
     category.cookieIds.map((id) => [id, { points: 0, votes: [0, 0, 0] } as CookieTally]),
   )
   const validIds = new Set(category.cookieIds)
+  // A bonus category has one vote (owner, 2026-12-13).
+  const maxPicks = maxPicksFor(MAX_PICKS, category.bonus === true)
   let ballotCount = 0
   for (const ballot of ballots) {
-    const picks = sanitizeRanking(ballot[category.id], validIds)
+    // Best overall: only a cookie this voter put 1st somewhere else counts.
+    const valid = category.fromFirstPlaces
+      ? new Set([...firstPlaces(ballot, category.id)].filter((id) => validIds.has(id)))
+      : validIds
+    const picks = sanitizeRanking(ballot[category.id], valid, maxPicks)
     if (picks.length > 0) ballotCount++
     picks.forEach((cookieId, position) => {
       const tally = byCookie.get(cookieId)!

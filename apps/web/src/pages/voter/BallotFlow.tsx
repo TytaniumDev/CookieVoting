@@ -24,6 +24,7 @@ import {
   paramsFor,
   placesIn,
   screenFor,
+  withFirstPlaces,
   type BallotHistoryState,
   type Medals,
 } from './ballotScreen.ts'
@@ -34,19 +35,28 @@ export interface VotableCategory {
   id: string
   name: string
   cookies: readonly PhotoCookie[]
-  /** A bonus category: its cookies are also in a normal category the voter has seen. */
+  /**
+   * A bonus category: its cookies are also in a normal category the voter has seen. It
+   * has one vote and can be skipped (owner, 2026-12-13).
+   */
   bonus?: boolean
+  /**
+   * Best overall: voters pick from the cookies they put 1st in the other categories
+   * (`withFirstPlaces` narrows `cookies` to those). Always last.
+   */
+  fromFirstPlaces?: boolean
 }
 
 /**
  * Landing → one category at a time → review → submit (PRD §7). Each screen is its own
  * history entry (`ballotScreen.ts`), so the phone's back button steps back through the
  * ballot. Picks are kept on the device until submit (`ballotDraft.ts`), so a reload
- * carries on where the voter was. Every category needs all its picks (owner decision Q3).
+ * carries on where the voter was. Every category needs all its picks (owner decision Q3),
+ * except bonus categories, which can be skipped.
  */
 export function BallotFlow({
   event,
-  categories,
+  categories: allCategories,
   uid,
   onSubmit,
   onSent,
@@ -61,6 +71,7 @@ export function BallotFlow({
 }) {
   const [draft] = useState(() => loadBallotDraft(event.id, uid))
   const [medals, setMedals] = useState<Medals>(draft?.medals ?? {})
+  const categories = withFirstPlaces(allCategories, medals)
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()

@@ -17,7 +17,8 @@ const onClasses: Record<Rank, string> = {
 }
 
 /**
- * One button per medal for the cookie on screen. Each says where its medal is: not
+ * One button per medal for the cookie on screen. With one medal (a bonus category, or a
+ * category of one cookie) it's the voter's pick rather than a place. Each says where its medal is: not
  * given yet, on another cookie (tapping moves it here), or on this one (tapping takes
  * it back). Phones stack the medal, its name and the words; wider screens put the medal
  * beside its name, with the words on their own full-width row underneath.
@@ -39,19 +40,28 @@ export function MedalButtons({ current, holders, onAward, className = '' }: Meda
             aria-pressed={on}
             onClick={() => onAward(place)}
             className={`grid min-h-19 content-center items-center justify-items-center gap-1 rounded-card px-1 py-2 leading-tight shadow-card transition-[transform,background-color] active:scale-95 sm:min-h-16 sm:grid-cols-[auto_auto] sm:justify-center sm:gap-x-2 sm:px-2 ${
-              on ? onClasses[place] : 'bg-surface text-ink hover:bg-accent-subtle'
+              on
+                ? // On the gold bonus page, a gold button needs a frame to stand out.
+                  `${onClasses[place]} in-data-bonus:ring-4 in-data-bonus:ring-primary`
+                : 'bg-surface text-ink hover:bg-accent-subtle'
             }`}
           >
             <span aria-hidden="true" className="grid">
               <RankBadge rank={place} />
             </span>
             <span className="font-display text-base font-semibold whitespace-nowrap">
-              {ORDINALS[place]} place
+              {holders.length === 1 ? 'My pick' : `${ORDINALS[place]} place`}
             </span>
             <span
               className={`text-center text-xs font-bold sm:col-span-2 ${on ? '' : 'text-ink-muted'}`}
             >
-              {on ? 'Tap to take back' : holder === null ? 'Not given yet' : 'On another cookie'}
+              {on
+                ? 'Tap to take back'
+                : holder !== null
+                  ? 'On another cookie'
+                  : holders.length === 1
+                    ? 'Not picked yet'
+                    : 'Not given yet'}
             </span>
           </button>
         )

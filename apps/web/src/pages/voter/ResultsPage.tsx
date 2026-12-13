@@ -296,6 +296,7 @@ export function ResultsPage() {
       points: standing.points,
       votes: standing.votes,
       voters: category.ballotCount ?? ballotCount,
+      ...(category.bonus && { onePick: true }),
     }
   }
 
