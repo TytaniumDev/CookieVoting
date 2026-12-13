@@ -1128,5 +1128,3 @@ Adding admins needs no owner step: see SETUP.md §9.
   category headings, no numbers shown); choosing the cookie that already has the vote keeps it.
 - Tests: `ballotScreen` and scoring units, `CookieChooser` and `CategoryBallot`
   `ChooseYourOwn` stories, E2E event day has a voter choose their own.
-- Open idea: an "every cookie" bonus category that picks up cookies tagged later
-  (Select all only covers cookies tagged so far).
