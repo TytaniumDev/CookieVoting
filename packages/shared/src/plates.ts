@@ -53,7 +53,8 @@ export function eventPlates(
 /**
  * Each category's cookies, in plate order and then reading order on each plate. A normal
  * category has the cookies tagged with it; a bonus one has the cookies picked for it,
- * which are also in a normal category. Cookies tagged with a category that no longer
+ * which are also in a normal category, or every cookie in a normal category when it's
+ * set to `allCookies`. Cookies tagged with a category that no longer
  * exists, and picks of cookies that have since been deleted, are left out.
  */
 export function cookiesByCategory(
@@ -63,16 +64,25 @@ export function cookiesByCategory(
   const byCategory = new Map(categories.map((c) => [c.id, [] as PlacedCookie[]]))
   const normal = new Set(categories.filter((c) => !isBonus(c)).map((c) => c.id))
   const bonus = categories.flatMap((c) =>
-    c.bonus ? [{ cookies: byCategory.get(c.id)!, picked: new Set(c.bonus.cookieIds) }] : [],
+    c.bonus
+      ? [
+          {
+            cookies: byCategory.get(c.id)!,
+            all: c.bonus.allCookies === true,
+            picked: new Set(c.bonus.cookieIds),
+          },
+        ]
+      : [],
   )
   for (const plate of plates) {
     for (const cookie of plate.cookies) {
       const placed = { ...cookie, plateId: plate.id, photo: plate.photo }
       const categoryId = plate.cookieCategories[cookie.id]
-      if (categoryId !== undefined && normal.has(categoryId)) {
-        byCategory.get(categoryId)!.push(placed)
+      const inNormal = categoryId !== undefined && normal.has(categoryId)
+      if (inNormal) byCategory.get(categoryId)!.push(placed)
+      for (const { cookies, all, picked } of bonus) {
+        if (all ? inNormal : picked.has(cookie.id)) cookies.push(placed)
       }
-      for (const { cookies, picked } of bonus) if (picked.has(cookie.id)) cookies.push(placed)
     }
   }
   return byCategory

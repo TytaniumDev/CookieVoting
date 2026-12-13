@@ -87,6 +87,20 @@ describe('cookiesByCategory', () => {
     expect(byCategory.get('trees')?.map((c) => c.id)).toEqual(['a', 'c'])
   })
 
+  it('gives an every-cookie bonus category each cookie in a normal category', () => {
+    const plates = eventPlates(
+      [plate('p1', 0, { a: 'trees', b: 'gone' }), plate('p2', 1, { c: 'stars' })],
+      [],
+    )
+    const byCategory = cookiesByCategory(plates, [
+      { id: 'trees' },
+      { id: 'stars' },
+      { id: 'best', bonus: { cookieIds: ['b'], allCookies: true } },
+    ])
+    // Untagged cookies and earlier picks are left out; cookies tagged later come in.
+    expect(byCategory.get('best')?.map((c) => c.id)).toEqual(['a', 'c'])
+  })
+
   it('never puts a cookie in a bonus category by its tag', () => {
     const plates = eventPlates([plate('p1', 0, { a: 'best' })], [])
     const byCategory = cookiesByCategory(plates, [{ id: 'best', bonus: { cookieIds: [] } }])
