@@ -216,11 +216,10 @@ green on every merge, at <https://tytaniumdev.github.io/CookieVoting/>.
 ## 6. Error reporting with Sentry
 
 **Done by 2026-10-15:** the secrets below are in Doppler and synced to GitHub;
-errors and in-app feedback reach the Sentry project `cookie-voting` (org
+errors reach the Sentry project `cookie-voting` (org
 `tytaniumdev`).
 
-The web app reports errors (crashes, failed saves and uploads) and the in-app
-Feedback button's reports to Sentry. It's off in a build without these GitHub
+The web app reports errors (crashes, failed saves and uploads) to Sentry. It's off in a build without these GitHub
 Actions secrets; the owner keeps them in Doppler and syncs them to the repo.
 
 | Secret              | Where it comes from                                                  | Needed for            |
