@@ -405,13 +405,21 @@ test("one baker's photo asks for each cookie's category", async ({ page }, testI
   await addCategory(page, 'Trees')
   await addCategory(page, 'Stars')
 
-  // A mixed photo has no chips: tap a cookie, then pick its baker, then its category
-  // (owner decision 2026-12-13).
+  // A mixed photo has no chips to tag with: tap a cookie, then pick its baker, then its
+  // category (owner decision 2026-12-13). Wide screens still show how far tagging has got:
+  // every baker's cookie count, and the categories of the selected baker.
+  const wide = testInfo.project.name === 'desktop'
   await page.getByRole('button', { name: /^cookies/i }).click()
   await uploadPhotos(page, ['4-cookies_stars.jpg'])
   await expect(page.getByText('Tap a cookie to tag it')).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Bakers' })).toBeHidden()
-  await expect(page.getByRole('group', { name: 'Categories' })).toBeHidden()
+  const bakers = page.getByRole('group', { name: 'Bakers' })
+  if (wide) {
+    await expect(bakers.getByRole('button', { name: 'Ann (0 cookies)' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Ann’s categories' })).toBeVisible()
+  } else {
+    await expect(bakers).toBeHidden()
+    await expect(page.getByRole('group', { name: 'Categories' })).toBeHidden()
+  }
 
   const plate = page.getByRole('group', { name: 'Photo 1 plate' })
   await expect(plate.locator('img')).toHaveJSProperty('complete', true)
@@ -426,13 +434,14 @@ test("one baker's photo asks for each cookie's category", async ({ page }, testI
     .click()
   await expect(menu).toBeHidden()
   await expect(plate.getByRole('button', { name: 'Cookie 1, Ann · Trees' })).toBeVisible()
+  if (wide) await expect(bakers.getByRole('button', { name: 'Ann (1 cookie)' })).toBeVisible()
 
   // Saying it's all Ann's leaves only the categories, ticking the ones she already has.
   await page.getByLabel('Whole photo’s baker').selectOption({ label: 'Ann' })
-  await expect(page.getByRole('group', { name: 'Bakers' })).toBeHidden()
+  if (!wide) await expect(bakers).toBeHidden()
   await expect(
     page
-      .getByRole('group', { name: 'Categories' })
+      .getByRole('group', { name: wide ? 'Ann’s categories' : 'Categories' })
       .getByRole('button', { name: /Trees \(1 cookie\)/ }),
   ).toBeVisible()
   await expect(page.getByText('Tap Ann’s Stars cookie')).toBeVisible()

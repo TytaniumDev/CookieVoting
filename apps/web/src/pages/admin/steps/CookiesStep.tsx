@@ -18,10 +18,12 @@ import {
 import { PlateTabs } from '../../../components/PlateTabs/PlateTabs.tsx'
 import { Spinner } from '../../../components/Spinner/Spinner.tsx'
 import { TagChips } from '../../../components/TagChips/TagChips.tsx'
-import { WholePhoto } from '../../../components/WholePhoto/WholePhoto.tsx'
+import { TaggingProgress } from '../../../components/TaggingProgress/TaggingProgress.tsx'
+import { WholePhoto, WholePhotoChip } from '../../../components/WholePhoto/WholePhoto.tsx'
 import { useCookieFinder } from '../../../lib/cookieFinder/useCookieFinder.ts'
 import { useBakers, type Category, type Setup } from '../../../lib/data.ts'
 import { useShowError } from '../../../lib/errors.ts'
+import { useMediaQuery, WIDE } from '../../../lib/useMediaQuery.ts'
 import {
   addPlate,
   assignBaker,
@@ -45,6 +47,11 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
  * (`plateTagging`). On a mixed photo, tapping a cookie boxes it and opens its menu to
  * pick the baker, then the category (owner decision 2026-12-13). Ticks count the whole
  * event, not just this photo. The photo only changes when the admin says so.
+ *
+ * Wide screens (owner decision 2026-12-13) put the photos in a column down the left and
+ * two centred rows over everything (`TaggingProgress`): every baker with their cookie
+ * count, and the categories the selected baker has a cookie in, so a missing cookie
+ * shows. What the whole photo is starts each row, and Delete sits on the selected photo.
  */
 export function CookiesStep({
   eventId,
@@ -61,6 +68,7 @@ export function CookiesStep({
   const showError = useShowError()
   const bakers = useBakers()
   const finder = useCookieFinder()
+  const wide = useMediaQuery(WIDE)
   const tapToSelect: TapToSelect =
     finder.status === 'ready'
       ? { status: 'ready', find: (photo, point) => finder.finder.find(photo, point) }
@@ -74,6 +82,9 @@ export function CookiesStep({
     baker: string | null
     category: string | null
   } | null>(null)
+  // The baker whose categories the wide-screen rows show on a mixed photo: the last one
+  // tapped or tagged, kept from photo to photo.
+  const [viewBaker, setViewBaker] = useState<string | null>(null)
   const [upload, setUpload] = useState<PlatePhotoUploadProps['progress']>(null)
   const [deleting, setDeleting] = useState<EventPlate | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
@@ -189,6 +200,22 @@ export function CookiesStep({
     )
   const categoryCounts = photoBaker ? categoriesOf(photoBaker) : new Map<string, number>()
 
+  // The wide-screen rows: the suggested baker on one category's photo, else the one
+  // tapped, the whole photo's, or the last one tagged, so the rows always show someone.
+  const shownBaker =
+    (askBaker && !tagging.picksFromMenu ? tagging.baker : null) ??
+    pickedHere?.baker ??
+    photoBaker ??
+    (bakerName.has(viewBaker ?? '') ? viewBaker : null) ??
+    // Nothing to go on yet: whoever baked this photo's first tagged cookie, or the first.
+    plate.cookies.map((c) => allBakers[c.id]).find((id) => id && bakerName.has(id)) ??
+    roster[0]?.id ??
+    null
+  const eventBakerCounts = countTags(eventCookieIds, allBakers)
+  const shownCategoryCounts = shownBaker ? categoriesOf(shownBaker) : new Map<string, number>()
+  // Categories are picked from chips only on one baker's photo, for that baker.
+  const picksCategory = askCategory && !tagging.picksFromMenu && shownBaker === photoBaker
+
   const tags: Record<string, CookieTag> = Object.fromEntries(
     plate.cookies.map((cookie) => {
       const baker = bakerName.get(allBakers[cookie.id] ?? '')
@@ -219,8 +246,18 @@ export function CookiesStep({
   function save(next: Cookie[], base: readonly Cookie[]) {
     void run(() => saveCookies(eventId, plate.id, base, next))
   }
-  const tagBaker = (cookieId: string, bakerId: string) =>
+  function tagBaker(cookieId: string, bakerId: string) {
+    // The rows follow the baker just tagged.
+    setViewBaker(bakerId)
+    setPicked((p) => (p ? { ...p, baker: null } : p))
     void run(() => assignBaker(eventId, cookieId, bakerId))
+  }
+  function pickBaker(baker: string) {
+    setViewBaker(baker)
+    setPicked({ plateId: plate.id, baker, category: pickedHere?.category ?? null })
+  }
+  const pickCategory = (category: string) =>
+    setPicked({ plateId: plate.id, baker: pickedHere?.baker ?? null, category })
   const tagCategory = (cookieId: string, categoryId: string) =>
     void run(() => assignCategory(eventId, plate.id, cookieId, categoryId))
 
@@ -344,121 +381,157 @@ export function CookiesStep({
     )
   }
 
+  const setCategory = (id: string | null) => {
+    setPicked(null)
+    void run(() => setPlateCategory(eventId, plate, id))
+  }
+  const setBaker = (id: string | null) => {
+    setPicked(null)
+    void run(() => setPlateBaker(eventId, plate, id))
+  }
+  const categoryOptions = categories.map((c) => ({ id: c.id, name: c.name }))
+  const showChips = !wide && !tagging.picksFromMenu
+
   return (
-    <div className="space-y-3">
+    // Wide screens: the rows over everything, then the photo column beside the photo.
+    <div className="max-lg:space-y-3 lg:grid lg:grid-cols-[7rem_minmax(0,1fr)] lg:gap-x-4 lg:gap-y-2">
       <h2 className="sr-only">Cookies</h2>
-      <PlateTabs
-        plates={plates.map((p, i) => ({
-          id: p.id,
-          name: plateName(i),
-          photo: p.photo,
-          done: plateDone(p),
-        }))}
-        selected={plate.id}
-        onSelect={goTo}
-        trailing={<PlatePhotoUpload variant="tab" progress={upload} onFiles={onFiles} />}
-      />
-      <WholePhoto
-        categories={categories.map((c) => ({ id: c.id, name: c.name }))}
-        bakers={roster}
-        category={photoCategory}
-        baker={photoBaker}
-        onCategoryChange={(id) => {
-          setPicked(null)
-          void run(() => setPlateCategory(eventId, plate, id))
-        }}
-        onBakerChange={(id) => {
-          setPicked(null)
-          void run(() => setPlateBaker(eventId, plate, id))
-        }}
-        onDelete={() => setDeleting(plate)}
-      />
-      {noCategories}
-      {roster.length === 0 && (
-        <Alert tone="warning" title="No bakers yet">
-          <Link to="?step=bakers">Add the event's bakers</Link> to tag each cookie. You can box
-          cookies meanwhile.
-        </Alert>
-      )}
-      {askCategory && !tagging.picksFromMenu && (
-        <TagChips
-          label="Categories"
-          tone="category"
-          chips={categories.map((c) => ({
+      {wide && (
+        <TaggingProgress
+          className="lg:col-span-2"
+          bakers={roster.map((b) => ({ ...b, count: eventBakerCounts.get(b.id) ?? 0 }))}
+          categories={categories.map((c) => ({
             id: c.id,
             name: c.name,
-            count: categoryCounts.get(c.id) ?? 0,
+            count: shownCategoryCounts.get(c.id) ?? 0,
           }))}
-          active={tagging.category}
-          onSelect={(category) =>
-            setPicked({ plateId: plate.id, baker: pickedHere?.baker ?? null, category })
+          baker={shownBaker}
+          onSelectBaker={pickBaker}
+          nextCategory={picksCategory ? tagging.category : null}
+          onSelectCategory={picksCategory ? pickCategory : undefined}
+          bakerLead={
+            <WholePhotoChip kind="baker" options={roster} value={photoBaker} onChange={setBaker} />
+          }
+          categoryLead={
+            <WholePhotoChip
+              kind="category"
+              options={categoryOptions}
+              value={photoCategory}
+              onChange={setCategory}
+            />
           }
         />
       )}
-      {askBaker && !tagging.picksFromMenu && (
-        <TagChips
-          label="Bakers"
-          tone="baker"
-          chips={roster.map((b) => ({ ...b, count: bakerCounts.get(b.id) ?? 0 }))}
-          active={tagging.baker}
-          onSelect={(baker) =>
-            setPicked({ plateId: plate.id, baker, category: pickedHere?.category ?? null })
-          }
-        />
-      )}
-      <div aria-live="polite" className="space-y-2 empty:hidden">
-        {warnings}
-      </div>
-      {/* Beside the photo on wide screens, so a box that cuts a cookie off shows. */}
-      <div className="lg:flex lg:gap-4">
-        <PlateEditor
-          key={plate.id}
-          photo={plate.photo}
-          cookies={plate.cookies}
-          onChange={save}
-          tapToSelect={tapToSelect}
-          label={`${name} plate`}
-          // Leaves room for the Next button under the photo.
-          spaceBelow={84}
-          banner={<div aria-live="polite">{banner}</div>}
-          tags={askBaker || askCategory ? tags : undefined}
-          onCreate={(cookie) => {
-            const category = askCategory ? tagging.category : photoCategory
-            const baker = askBaker ? tagging.baker : photoBaker
-            if (category !== null) tagCategory(cookie.id, category)
-            if (baker !== null) tagBaker(cookie.id, baker)
-            // A tapped chip is used up.
-            setPicked(null)
-            // A mixed photo, or nothing left to suggest: open its menu so the admin picks.
-            return (askBaker && baker === null) || (askCategory && category === null)
-          }}
-          renderMenu={(cookie, { close, remove }) => menuFor(cookie, close, remove)}
-          // The photo sits next to its previews, not across a gap.
-          className="lg:min-w-0 lg:flex-1 lg:*:mr-0"
-        />
-        <CookiePreviews
-          photo={plate.photo}
-          cookies={plate.cookies}
-          captions={Object.fromEntries(Object.entries(tags).map(([id, tag]) => [id, tag.name]))}
-          className="mt-3 lg:mt-0 lg:w-28 lg:shrink-0"
+      <div className="relative">
+        <PlateTabs
+          rail
+          plates={plates.map((p, i) => ({
+            id: p.id,
+            name: plateName(i),
+            photo: p.photo,
+            done: plateDone(p),
+          }))}
+          selected={plate.id}
+          onSelect={goTo}
+          onDelete={wide ? () => setDeleting(plate) : undefined}
+          trailing={<PlatePhotoUpload variant="tab" progress={upload} onFiles={onFiles} />}
         />
       </div>
-      <div className="flex justify-end">
-        {nextPlate ? (
-          <Button
-            variant={plateDone(plate) ? 'primary' : 'secondary'}
-            onClick={() => goTo(nextPlate.id)}
-          >
-            Next photo →
-          </Button>
-        ) : (
-          <Button
-            variant={plateDone(plate) ? 'primary' : 'secondary'}
-            onClick={() => setSearchParams({ step: 'bonus' })}
-          >
-            Next: Bonus →
-          </Button>
+      <div className="space-y-3">
+        {!wide && (
+          <WholePhoto
+            categories={categoryOptions}
+            bakers={roster}
+            category={photoCategory}
+            baker={photoBaker}
+            onCategoryChange={setCategory}
+            onBakerChange={setBaker}
+            onDelete={() => setDeleting(plate)}
+          />
         )}
+        <div aria-live="polite" className="space-y-2 empty:hidden">
+          {noCategories}
+          {roster.length === 0 && (
+            <Alert tone="warning" title="No bakers yet">
+              <Link to="?step=bakers">Add the event's bakers</Link> to tag each cookie. You can box
+              cookies meanwhile.
+            </Alert>
+          )}
+          {warnings}
+        </div>
+        {showChips && askCategory && (
+          <TagChips
+            label="Categories"
+            tone="category"
+            chips={categories.map((c) => ({
+              id: c.id,
+              name: c.name,
+              count: categoryCounts.get(c.id) ?? 0,
+            }))}
+            active={tagging.category}
+            onSelect={pickCategory}
+          />
+        )}
+        {showChips && askBaker && (
+          <TagChips
+            label="Bakers"
+            tone="baker"
+            chips={roster.map((b) => ({ ...b, count: bakerCounts.get(b.id) ?? 0 }))}
+            active={tagging.baker}
+            onSelect={pickBaker}
+          />
+        )}
+        {/* Beside the photo on wide screens, so a box that cuts a cookie off shows. The
+            previews are as wide as the photo column, so the photo sits in the middle. */}
+        <div className="lg:flex lg:gap-4">
+          <PlateEditor
+            key={plate.id}
+            photo={plate.photo}
+            cookies={plate.cookies}
+            onChange={save}
+            tapToSelect={tapToSelect}
+            label={`${name} plate`}
+            // Leaves room for the Next button under the photo.
+            spaceBelow={84}
+            banner={<div aria-live="polite">{banner}</div>}
+            tags={askBaker || askCategory ? tags : undefined}
+            onCreate={(cookie) => {
+              const category = askCategory ? tagging.category : photoCategory
+              const baker = askBaker ? tagging.baker : photoBaker
+              if (category !== null) tagCategory(cookie.id, category)
+              if (baker !== null) tagBaker(cookie.id, baker)
+              // A tapped chip is used up.
+              setPicked(null)
+              // A mixed photo, or nothing left to suggest: open its menu so the admin picks.
+              return (askBaker && baker === null) || (askCategory && category === null)
+            }}
+            renderMenu={(cookie, { close, remove }) => menuFor(cookie, close, remove)}
+            className="lg:min-w-0 lg:flex-1"
+          />
+          <CookiePreviews
+            photo={plate.photo}
+            cookies={plate.cookies}
+            captions={Object.fromEntries(Object.entries(tags).map(([id, tag]) => [id, tag.name]))}
+            className="mt-3 lg:mt-0 lg:w-28 lg:shrink-0"
+          />
+        </div>
+        <div className="flex justify-end">
+          {nextPlate ? (
+            <Button
+              variant={plateDone(plate) ? 'primary' : 'secondary'}
+              onClick={() => goTo(nextPlate.id)}
+            >
+              Next photo →
+            </Button>
+          ) : (
+            <Button
+              variant={plateDone(plate) ? 'primary' : 'secondary'}
+              onClick={() => setSearchParams({ step: 'bonus' })}
+            >
+              Next: Bonus →
+            </Button>
+          )}
+        </div>
       </div>
 
       <ConfirmDialog
