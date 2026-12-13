@@ -53,6 +53,15 @@ listed at the end with their reasons. The phased build plan is in
 - **Server-side AI detection (Gemini/Cloud Vision in a function):** the previous
   attempt struggled with detection quality; tap-to-select keeps a human in the
   loop at zero cost. Auto pre-outlining remains an optional later phase.
+- **A WebSocket backend for live updates (2026-12-13):** Firestore's web SDK has no
+  WebSocket transport, only a streamed fetch or long polling, which is why the
+  iOS Safari streaming bug (see Voting) hit it. Options that stream another way:
+  Firebase Realtime Database (WebSockets, same project and free tier, but a
+  different data model), Supabase and Convex (WebSockets, trade-offs above), and
+  PocketBase (server-sent events, self-hosted). Staying on Firestore with long
+  polling on WebKit, because Apple's fix ships in iOS 27.3 and a move would mean
+  rewriting rules, functions and the data layer (owner decision). Revisit the
+  long-polling switch in `lib/firebase.ts` once most iPhones run iOS 27.3.
 
 ## Firebase project and environments
 
