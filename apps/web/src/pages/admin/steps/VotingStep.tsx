@@ -6,6 +6,7 @@ import { Card } from '../../../components/Card/Card.tsx'
 import { SharePanel } from '../../../components/SharePanel/SharePanel.tsx'
 import { useResults, type Event } from '../../../lib/data.ts'
 import { voterUrl } from '../../../lib/links.ts'
+import { StageControl } from '../StageControl.tsx'
 import { useStatusChange } from '../useStatusChange.tsx'
 
 /** "Stars has none", "Stars and Trees have none" or "4 have none". */
@@ -16,9 +17,8 @@ function emptyCategories(ids: readonly string[], name: (id: string) => string): 
 }
 
 /**
- * Before voting: what's left to do. While voting: the link, the count and controls to
- * open results, close voting for good (which opens results too) or pause it. Once
- * closed: the final count and Reopen voting.
+ * Before voting: what's left to do. Once live: the link, the count, the stage slider
+ * (voting open, results open, voting closed) and Pause voting while voting is open.
  */
 export function VotingStep({
   event,
@@ -145,34 +145,19 @@ export function VotingStep({
         {closed && <p>Nobody can vote any more. The voting link goes straight to the results.</p>}
         <SharePanel url={voterUrl(event.id)} title={event.name} />
       </Card>
+      <Card className="space-y-2">
+        <StageControl event={event} />
+      </Card>
       <div className="flex flex-wrap gap-2">
-        {closed ? (
-          <>
-            <Link to={`/event/${event.id}/results`} className={buttonClasses()}>
-              See results
-            </Link>
-            <Button variant="ghost" onClick={() => status.change('results')}>
-              Reopen voting
-            </Button>
-          </>
-        ) : (
-          <>
-            {event.status === 'voting' && (
-              <Button onClick={() => status.change('results')} loading={status.busy}>
-                Open results
-              </Button>
-            )}
-            <Button
-              variant={event.status === 'results' ? 'primary' : 'secondary'}
-              onClick={() => status.change('closed')}
-              loading={event.status === 'results' && status.busy}
-            >
-              Close voting
-            </Button>
-            <Button variant="ghost" onClick={() => status.change('setup')}>
-              Pause voting
-            </Button>
-          </>
+        {event.status !== 'voting' && (
+          <Link to={`/event/${event.id}/results`} className={buttonClasses()}>
+            See results
+          </Link>
+        )}
+        {!closed && (
+          <Button variant="ghost" onClick={() => status.change('setup')}>
+            Pause voting
+          </Button>
         )}
       </div>
       {status.dialog}

@@ -10,6 +10,7 @@ import {
 } from './categories.ts'
 import { reloadWhenSaved } from './reload.ts'
 import { signInAs } from './signIn.ts'
+import { slideStage } from './stage.ts'
 
 test('people who are not admins are turned away', async ({ page }) => {
   await signInAs(page, 'grinch@example.com')
@@ -379,23 +380,18 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
   await expect(page.getByRole('img', { name: /qr code/i })).toBeVisible()
   await expect(page.getByText(/0\s*ballots so far/)).toBeVisible()
 
-  // The dashboard shows the live event with Open results and Close voting.
+  // The dashboard shows the live event with the stage slider: tapping a stage does
+  // nothing, dragging the handle opens results, then closes voting.
   await page.getByRole('link', { name: 'Cookie Voting' }).click()
   const row = page.getByRole('listitem').filter({ hasText: eventName })
-  await expect(row.getByText('Voting open')).toBeVisible()
+  await expect(row.getByText('Voting open').first()).toBeVisible()
   await expect(row.getByText(`/event/${eventId}`)).toBeVisible()
-  await expect(row.getByRole('button', { name: 'Close voting' })).toBeVisible()
-  await row.getByRole('button', { name: 'Open results' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Open results' }).click()
-  await expect(row.getByText('Results open')).toBeVisible()
-  await expect(row.getByRole('button', { name: 'Open results' })).toBeHidden()
-
-  // Close voting from the dashboard too; nothing is left to press afterwards.
-  await row.getByRole('button', { name: 'Close voting' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Close voting' }).click()
-  await expect(row.getByText('Voting closed')).toBeVisible()
+  await expect(row.getByRole('button', { name: /open results|close voting/i })).toHaveCount(0)
+  await row.getByText('Results open').click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await slideStage(page, row, 'Results open', 'Open results')
+  await slideStage(page, row, 'Voting closed', 'Close voting')
   await expect(row.getByText(/ballots in all/)).toBeVisible()
-  await expect(row.getByRole('button', { name: 'Close voting' })).toBeHidden()
 })
 
 test("one baker's photo asks for each cookie's category", async ({ page }, testInfo) => {
