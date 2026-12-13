@@ -19,11 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-deps
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
@@ -35,29 +31,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-deps
       - run: npx playwright install --with-deps chromium
       - name: Story tests (render + play functions + accessibility)
         run: npm run test:stories
 
-  e2e-tests:
-    name: End-to-end tests (Chromium, ${{ matrix.project }})
+  # Each profile's E2E run is split across two runners (Playwright --shard), each with its
+  # own emulators. The two "End-to-end tests" jobs below keep the check names that main's
+  # branch protection requires.
+  e2e-shards:
+    name: E2E (Chromium, ${{ matrix.project }}, shard ${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         project: [mobile, desktop]
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-deps
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -72,23 +64,37 @@ jobs:
         run: npm run test:e2e
         env:
           E2E_PROJECT: ${{ matrix.project }}
+          E2E_SHARD: ${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}
           path: apps/web/test-results
           retention-days: 7
+
+  e2e-tests:
+    name: End-to-end tests (Chromium, ${{ matrix.project }})
+    if: ${{ !cancelled() }}
+    needs: e2e-shards
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [mobile, desktop]
+    steps:
+      # A matrix's result covers all its shards, so a red shard turns both of these red;
+      # the shard jobs above show which profile failed.
+      - if: needs.e2e-shards.result != 'success'
+        run: |
+          echo "::error::E2E shards finished with '${{ needs.e2e-shards.result }}'."
+          exit 1
+      - run: echo "All E2E shards passed."
 
   emulator-tests:
     name: Security rules and Cloud Functions (emulators)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-deps
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -113,11 +119,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-deps
       - run: npm run build-storybook -w @cookie-voting/web
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -155,11 +157,7 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-deps
       # Sentry (docs/SETUP.md §6) and App Check (§7) are off until their secrets exist.
       - run: npm run build -w @cookie-voting/web
         env:
@@ -178,24 +176,16 @@ jobs:
           projectId: cookie-voting
           expires: 7d
 
-  deploy:
-    name: Deploy to cookie-voting
+  # Builds the production bundle while the checks run, so the deploy only has to upload it.
+  # It only builds (and uploads source maps to Sentry); nothing goes live until `deploy`.
+  build-production:
+    name: Build the production bundle
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.deploy-gate.outputs.configured == 'true'
-    needs: [check, story-tests, e2e-tests, emulator-tests, deploy-gate]
+    needs: [deploy-gate]
     runs-on: ubuntu-latest
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
-    environment:
-      name: production
-      url: https://cookie-voting.web.app
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-deps
       # Sentry (docs/SETUP.md §6) and App Check (§7) are off until their secrets exist.
       - run: npm run build -w @cookie-voting/web
         env:
@@ -206,18 +196,56 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-dist
+          path: apps/web/dist
+          retention-days: 1
+
+  deploy:
+    name: Deploy to cookie-voting
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.deploy-gate.outputs.configured == 'true'
+    needs: [check, story-tests, e2e-tests, emulator-tests, deploy-gate, build-production]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://cookie-voting.web.app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-deps
+      - uses: actions/download-artifact@v7
+        with:
+          name: web-dist
+          path: apps/web/dist
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@v2
       # --force deletes functions that aren't in this repo (including the previous
       # attempt's) and indexes that aren't in firebase/firestore.indexes.json.
       - name: Deploy rules, indexes, functions and hosting
         run: npx firebase deploy --project cookie-voting --only firestore,storage,functions,hosting --force --non-interactive
-      - name: Apply the photo bucket's CORS config
-        run: gcloud storage buckets update gs://cookie-voting.firebasestorage.app --cors-file=firebase/storage-cors.json
       # Read-only checks that the live site came up: config, sign-in, App Check, 404,
       # manifest, link previews. They never sign in or touch data (playwright.live.config.ts).
       - run: npx playwright install --with-deps chromium
       - name: Check the live site
         run: npm run test:live
+
+  # Runs beside `deploy` (same gates) so installing gcloud stays off the deploy's path.
+  storage-cors:
+    name: Apply the photo bucket's CORS config
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.deploy-gate.outputs.configured == 'true'
+    needs: [check, story-tests, e2e-tests, emulator-tests, deploy-gate]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: storage-cors-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: gcloud storage buckets update gs://cookie-voting.firebasestorage.app --cors-file=firebase/storage-cors.json

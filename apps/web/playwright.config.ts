@@ -2,12 +2,16 @@ import { defineConfig, devices } from '@playwright/test'
 
 const port = 4173
 const executablePath = process.env.CHROMIUM_PATH || undefined
+// CI splits each project across runners: E2E_SHARD="1/2" runs the first half.
+const [shardCurrent, shardTotal] = (process.env.E2E_SHARD ?? '').split('/').map(Number)
+const shard = shardCurrent && shardTotal ? { current: shardCurrent, total: shardTotal } : null
 
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  shard,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: `http://localhost:${port}`,
