@@ -93,14 +93,19 @@ export function CategoryStep({
         onChange={onChange}
         className="min-h-0 flex-1"
         footer={
+          // Skip is the quiet choice, so it's an outline rather than green (owner, 2026-12-13).
           <Button
-            variant="secondary"
+            variant={skip ? 'outline' : 'secondary'}
             size="lg"
             fullWidth
             disabled={left > 0 && !bonus}
             loading={busy}
             onClick={onDone}
-            className="disabled:bg-transparent disabled:opacity-100 disabled:shadow-none disabled:ring-2 disabled:ring-primary-hover"
+            className={
+              skip
+                ? ''
+                : 'disabled:bg-transparent disabled:opacity-100 disabled:shadow-none disabled:ring-2 disabled:ring-primary-hover'
+            }
           >
             {skip
               ? 'Skip'

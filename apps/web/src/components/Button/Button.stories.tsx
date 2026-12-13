@@ -19,6 +19,8 @@ export const Primary: Story = {
 
 export const Secondary: Story = { args: { variant: 'secondary' } }
 
+export const Outline: Story = { args: { variant: 'outline', children: 'Skip' } }
+
 export const Ghost: Story = { args: { variant: 'ghost', children: 'Back' } }
 
 export const Danger: Story = { args: { variant: 'danger', children: 'Delete category' } }
