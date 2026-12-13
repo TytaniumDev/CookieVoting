@@ -1246,3 +1246,11 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Tests: rules (viewers), emulator (`addViewer`), hook unit tests (join once, reload
   keeps the visit, not-found rejoins, hidden stops), stories (here-now dots), E2E (a
   voter's visit exists with a random id that isn't their uid).
+
+### Session — 2026-12-13 (no PR hosting previews)
+
+- Owner asked to stop the Firebase hosting preview on every PR: the link comments were
+  noise and he doesn't use them. Removed the `preview` job from CI. Nothing depended on it
+  (no test ran against the preview URL and it wasn't a required check), so every check,
+  the live deploy on `main` and the live-site checks after it are unchanged.
+- Existing preview channels weren't deleted; they expire on their own (7 days).

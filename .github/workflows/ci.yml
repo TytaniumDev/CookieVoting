@@ -128,7 +128,8 @@ jobs:
         uses: actions/deploy-pages@v5
 
   # Deploys need the FIREBASE_SERVICE_ACCOUNT secret (docs/SETUP.md §4). Until it exists,
-  # or on pull requests from forks, they're skipped with a notice instead of failing.
+  # they're skipped with a notice instead of failing. Pull requests get no deploy or
+  # hosting preview (owner decision, 2026-12-13).
   deploy-gate:
     name: Check deploy credentials
     runs-on: ubuntu-latest
@@ -145,36 +146,6 @@ jobs:
             echo "configured=false" >> "$GITHUB_OUTPUT"
             echo "::notice::FIREBASE_SERVICE_ACCOUNT isn't set, so deploys are skipped. See docs/SETUP.md §4."
           fi
-
-  preview:
-    name: Deploy a hosting preview
-    if: github.event_name == 'pull_request' && needs.deploy-gate.outputs.configured == 'true'
-    needs: [check, deploy-gate]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      checks: write
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-deps
-      # Sentry (docs/SETUP.md §6) and App Check (§7) are off until their secrets exist.
-      - run: npm run build -w @cookie-voting/web
-        env:
-          VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          VITE_SENTRY_ENVIRONMENT: preview
-          VITE_RECAPTCHA_SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
-          VITE_SENTRY_RELEASE: ${{ github.event.pull_request.head.sha }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
-          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
-      # Previews serve this PR's web app against the production project's data and rules.
-      - uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: cookie-voting
-          expires: 7d
 
   # Builds the production bundle while the checks run, so the deploy only has to upload it.
   # It only builds (and uploads source maps to Sentry); nothing goes live until `deploy`.
