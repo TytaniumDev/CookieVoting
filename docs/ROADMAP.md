@@ -219,6 +219,15 @@ with photos and a way to change a category.
 - [x] Bonus categories can be added before any photos; they get cookies once cookies are tagged (voting waits)
 - [x] "Every cookie" bonus option (`bonus.allCookies`) includes cookies tagged later
 
+## Phase 20 — War room ✅
+
+Owner request (2026-12-12): a festive admin view for right after the voting links go out.
+
+- [x] `/admin/events/:id/war-room`: Ballots in, Voting now, States, a US map with a dot per city, latest ballots, ballots by state
+- [x] `recordVoteLocation` callable: looks up the sender's address with ipwho.is (no key) and stores the full result as an anonymous pin (`votePins`), never the address, once per ballot
+- [x] "Voting now": voter pages keep `presence/{uid}.lastSeen` fresh every minute while visible
+- [x] Links from the dashboard's live card and the Voting step
+
 ## Owner actions
 
 Things only the repo owner can do, in the existing `cookie-voting` project.
@@ -1128,3 +1137,40 @@ Adding admins needs no owner step: see SETUP.md §9.
   category headings, no numbers shown); choosing the cookie that already has the vote keeps it.
 - Tests: `ballotScreen` and scoring units, `CookieChooser` and `CategoryBallot`
   `ChooseYourOwn` stories, E2E event day has a voter choose their own.
+
+### Session — 2026-12-13 (war room)
+
+- Owner asked for a fun "war room": live ballot count, where votes come from on a US map,
+  and how many people have the site open, without logging anything sensitive. Owner picked
+  city dots from the internet address and asked to store the most precise data the lookup
+  gives, and for ballots without a location to keep working.
+- Location: `recordVoteLocation` (onCall, 512 MiB) reads `X-Forwarded-For`, looks it up in a
+  bundled GeoLite2 City `.mmdb` (`maxmind` reader) and writes `votePins/{auto}` with
+  `{ createdAt, location }`, no uid; an empty `votePinMarkers/{uid}` (unreadable) makes it once
+  per ballot, and it needs a ballot. The web calls it fire-and-forget after `submitBallot`,
+  with the Functions SDK lazily imported. The deploy downloads the database when the MaxMind
+  secrets exist (SETUP.md §10); without them pins have `location: null`.
+- Voting now: Firestore heartbeat (`usePresenceHeartbeat`) rather than Realtime Database, so
+  no new service or owner step; voter and results pages, every 60 s while visible, deleted
+  when hidden; the war room counts `lastSeen` within 2.5 min.
+- UI: `UsMap` (us-atlas Albers USA outlines + d3-geo, admin chunk only, ~44 KB gz) and
+  `WarRoom` components with stories; `WarRoomPage` keeps the screen awake.
+- Tests: shared `warRoom` units, `votePins` units against MaxMind's test database
+  (`functions/test/fixtures`), emulator tests for pins, rules tests for pins/markers/presence,
+  heartbeat hook unit test, E2E `war-room.spec.ts` (seeded pins, a voter shows up in Voting
+  now, their ballot gets a pin).
+- Next: once the MaxMind key is in, check a real ballot's dot after the deploy.
+
+### Session — 2026-12-13 (war room locations without an account)
+
+- Owner didn't want a MaxMind account and picked a keyless lookup API (ipapi.co). From a
+  cloud machine ipapi.co rate-limits keyless calls on the first request (its docs ask for
+  a trial account), so the function uses ipwho.is instead (keyless, HTTPS, 1,000 lookups a
+  day per server address, commercial use allowed); owner asked on a decision card.
+- `lookupLocation` sends only the address (skips private/loopback ones, so the emulators
+  never call out), 3 s timeout, and any failure gives a pin with `location: null`.
+  `VoteLocation` lost `accuracyRadiusKm` and `metroCode`, which ipwho.is doesn't give.
+- Removed the `maxmind` dependency, its test database, the deploy download step and
+  SETUP.md §10. Nothing for the owner to set up.
+- Risk: the 1,000/day limit is per calling address, and Google's function servers share
+  addresses, so another tenant could use it up; pins then just have no location.

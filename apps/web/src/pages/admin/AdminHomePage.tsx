@@ -62,13 +62,21 @@ function LiveControls({ event }: { event: Event }) {
   const ballotCount = results.status === 'ready' ? (results.data?.ballotCount ?? 0) : null
   return (
     <div className="space-y-3">
-      <p aria-live="polite">
-        <span className="font-display text-2xl font-semibold">{ballotCount ?? '…'}</span>{' '}
-        <span className="text-ink-muted">
-          {ballotCount === 1 ? 'ballot' : 'ballots'}
-          {event.status === 'closed' ? ' in all' : ' so far'}
-        </span>
-      </p>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p aria-live="polite">
+          <span className="font-display text-2xl font-semibold">{ballotCount ?? '…'}</span>{' '}
+          <span className="text-ink-muted">
+            {ballotCount === 1 ? 'ballot' : 'ballots'}
+            {event.status === 'closed' ? ' in all' : ' so far'}
+          </span>
+        </p>
+        <Link
+          to={`/admin/events/${event.id}/war-room`}
+          className="font-bold text-primary underline"
+        >
+          War room
+        </Link>
+      </div>
       <StageControl event={event} />
       <SharePanel url={voterUrl(event.id)} title={event.name} showQrCode={false} />
     </div>

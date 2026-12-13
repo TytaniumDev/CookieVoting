@@ -119,6 +119,23 @@ service cloud.firestore {
         allow read: if isAdmin() || eventStatus(eventId) in ['results', 'closed'];
       }
 
+      // Admin war room (owner, 2026-12-12). Map pins are written by Cloud Functions only and
+      // carry no voter id; their per-voter markers (votePinMarkers) are never readable.
+      match /votePins/{pinId} {
+        allow read: if isAdmin();
+      }
+
+      // "Voting now": each open voter page keeps its own doc's `lastSeen` fresh and deletes
+      // it when hidden. Only admins can read them.
+      match /presence/{uid} {
+        allow read: if isAdmin();
+        allow create, update: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['lastSeen'])
+          && request.resource.data.lastSeen == request.time;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+
       // Which baker made each cookie, without votes (Cloud Functions write it with the
       // results). Before results open, only voters who have locked their picks may read it
       // (owner, 2026-12-13), so nobody changes a vote after seeing who made what.

@@ -10,7 +10,9 @@ import {
   type CategoryDoc,
   type EventDoc,
   type PlateDoc,
+  type PresenceDoc,
   type ResultsDoc,
+  type VotePinDoc,
   type SetupDoc,
   type WhoMadeWhatDoc,
 } from '@cookie-voting/shared'
@@ -47,6 +49,8 @@ export type Setup = SetupDoc
 export type Ballot = BallotDoc<Timestamp>
 export type Results = ResultsDoc<Timestamp>
 export type WhoMadeWhat = WhoMadeWhatDoc<Timestamp>
+export type VotePin = WithId<VotePinDoc<Timestamp>>
+export type Presence = WithId<PresenceDoc<Timestamp>>
 
 /**
  * Types documents as the shapes in docs/ARCHITECTURE.md. Rules and Cloud Functions keep
@@ -85,6 +89,10 @@ export const refs = {
   ballot: (eventId: string, uid: string) => doc(db, paths.ballot(eventId, uid)),
   results: (eventId: string) => doc(db, paths.results(eventId)),
   whoMadeWhat: (eventId: string) => doc(db, paths.whoMadeWhat(eventId)),
+  votePins: (eventId: string) =>
+    collection(db, paths.votePins(eventId)).withConverter(converter<VotePinDoc<Timestamp>>()),
+  presence: (eventId: string) =>
+    collection(db, paths.presence(eventId)).withConverter(converter<PresenceDoc<Timestamp>>()),
 }
 
 /** Listens to one document; `null` when it doesn't exist. */
@@ -233,6 +241,19 @@ export function useWhoMadeWhat(eventId: string | null): Subscription<WhoMadeWhat
     eventId === null ? null : watchDoc(refs.whoMadeWhat(eventId) as DocumentReference<WhoMadeWhat>),
     `whoMadeWhat/${eventId}`,
   )
+}
+
+/** War room map pins, oldest first (admin only). */
+export function useVotePins(eventId: string): Subscription<VotePin[]> {
+  return useSubscription(
+    watchQuery(query(refs.votePins(eventId), orderBy('createdAt'))),
+    `votePins/${eventId}`,
+  )
+}
+
+/** Open voter pages and when each last checked in (admin only). */
+export function usePresence(eventId: string): Subscription<Presence[]> {
+  return useSubscription(watchQuery(refs.presence(eventId)), `presence/${eventId}`)
 }
 
 /**

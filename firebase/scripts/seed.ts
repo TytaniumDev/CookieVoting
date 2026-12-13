@@ -13,6 +13,8 @@ import {
   type EventStatus,
   type PlateDoc,
   type SetupDoc,
+  type VoteLocation,
+  type VotePinDoc,
 } from '@cookie-voting/shared'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
@@ -155,6 +157,45 @@ async function seedEvent(db: Firestore, storage: Storage, event: SeedEvent, bake
       ]),
     )
     await db.doc(paths.ballot(event.id, `seed-voter-${v + 1}`)).set({ rankings, submittedAt: now })
+  }
+  await seedVotePins(db, event)
+}
+
+// Where the seeded ballots of a live event came from, for the war room map. The last one
+// had no location (as with a VPN or an unknown address).
+const SEED_PLACES: (VoteLocation | null)[] = [
+  ['Seattle', 'Washington', 'WA', 47.61, -122.33],
+  ['Austin', 'Texas', 'TX', 30.27, -97.74],
+  ['Chicago', 'Illinois', 'IL', 41.88, -87.63],
+  ['Austin', 'Texas', 'TX', 30.27, -97.74],
+  ['Denver', 'Colorado', 'CO', 39.74, -104.99],
+  ['Brooklyn', 'New York', 'NY', 40.68, -73.94],
+  ['Portland', 'Oregon', 'OR', 45.52, -122.68],
+  ['Atlanta', 'Georgia', 'GA', 33.75, -84.39],
+  ['Honolulu', 'Hawaii', 'HI', 21.31, -157.86],
+  ['Austin', 'Texas', 'TX', 30.27, -97.74],
+  ['Seattle', 'Washington', 'WA', 47.61, -122.33],
+].map(([city, region, regionCode, latitude, longitude]) => ({
+  city: city as string,
+  region: region as string,
+  regionCode: regionCode as string,
+  country: 'United States',
+  countryCode: 'US',
+  latitude: latitude as number,
+  longitude: longitude as number,
+}))
+SEED_PLACES.push(null)
+
+async function seedVotePins(db: Firestore, event: SeedEvent) {
+  if (event.status === 'setup') return
+  const start = Date.now() - event.ballotCount * 60_000
+  for (let v = 0; v < event.ballotCount; v++) {
+    await db.doc(paths.votePinMarker(event.id, `seed-voter-${v + 1}`)).set({})
+    const pin: VotePinDoc<Timestamp> = {
+      createdAt: Timestamp.fromMillis(start + v * 60_000),
+      location: SEED_PLACES[v % SEED_PLACES.length] ?? null,
+    }
+    await db.collection(paths.votePins(event.id)).add(pin)
   }
 }
 

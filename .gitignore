@@ -33,3 +33,4 @@ emulator-data/
 .vscode/*
 !.vscode/extensions.json
 *.sw?
+

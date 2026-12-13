@@ -362,3 +362,52 @@ describe('locking picks', () => {
     )
   })
 })
+
+describe('war room', () => {
+  it('lets only admins read vote pins, and nobody write them', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'events/voting-event/votePins/p1'), {
+        createdAt: Timestamp.now(),
+        location: null,
+      }),
+    )
+    await assertSucceeds(getDoc(doc(admin(), 'events/voting-event/votePins/p1')))
+    await assertFails(getDoc(doc(voter(), 'events/voting-event/votePins/p1')))
+    await assertFails(getDoc(doc(anonymous(), 'events/voting-event/votePins/p1')))
+    await assertFails(
+      setDoc(doc(voter(), 'events/voting-event/votePins/p2'), {
+        createdAt: serverTimestamp(),
+        location: { city: 'Fake' },
+      }),
+    )
+    await assertFails(
+      setDoc(doc(admin(), 'events/voting-event/votePins/p2'), {
+        createdAt: serverTimestamp(),
+        location: null,
+      }),
+    )
+  })
+
+  it('keeps pin markers unreadable', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'events/voting-event/votePinMarkers/voter-1'), {}),
+    )
+    await assertFails(getDoc(doc(admin(), 'events/voting-event/votePinMarkers/voter-1')))
+    await assertFails(getDoc(doc(voter(), 'events/voting-event/votePinMarkers/voter-1')))
+  })
+
+  it('lets a voter keep only their own presence fresh, and only admins read it', async () => {
+    const own = doc(voter(), 'events/voting-event/presence/voter-1')
+    await assertSucceeds(setDoc(own, { lastSeen: serverTimestamp() }))
+    await assertSucceeds(setDoc(own, { lastSeen: serverTimestamp() }))
+    await assertFails(setDoc(own, { lastSeen: Timestamp.fromMillis(0) }))
+    await assertFails(setDoc(own, { lastSeen: serverTimestamp(), city: 'Austin' }))
+    await assertFails(
+      setDoc(doc(voter(), 'events/voting-event/presence/voter-2'), { lastSeen: serverTimestamp() }),
+    )
+    await assertFails(getDoc(own))
+    await assertSucceeds(getDoc(doc(admin(), 'events/voting-event/presence/voter-1')))
+    await assertFails(deleteDoc(doc(voter('voter-2'), 'events/voting-event/presence/voter-1')))
+    await assertSucceeds(deleteDoc(own))
+  })
+})
