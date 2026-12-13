@@ -103,6 +103,63 @@ firebase/          Rules, indexes, bucket CORS, rules tests, emulator seed scrip
 fixtures/plates/   Real plate photos for detection work and E2E
 ```
 
+## Repo map (read this instead of exploring)
+
+Paths are under `apps/web/src/` unless stated. Routes are in `app/routes.ts`.
+
+| Feature                                                              | Where                                                                                                                                                                                                                                              |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin event page (stepper, stage slider)                             | `pages/admin/EventSetupPage.tsx`, `StageControl.tsx`; components `Stepper`, `StageSlider`                                                                                                                                                          |
+| Setup steps: Bakers, Categories, Cookies, Bonus, Voting, Results     | `pages/admin/steps/{Bakers,Categories,Cookies,Bonus,Voting,Results}Step.tsx`; tagging logic `steps/plateTagging.ts`                                                                                                                                |
+| Cookies step parts (photo rail, box editor, tag chips)               | components `PlateEditor`, `PlatePhotoUpload`, `PlateTabs`, `TagChips`, `WholePhoto`, `CookiePhotos`, `CookiePreviews`                                                                                                                              |
+| Admin home / new event / admins list                                 | `pages/admin/{AdminHomePage,NewEventPage,AdminsPage,AdminGate}.tsx`                                                                                                                                                                                |
+| War room (live ballots, map, voting-now)                             | `pages/admin/WarRoomPage.tsx`, components `WarRoom`, `UsMap`; `lib/warRoom.ts`; pure logic `packages/shared/src/warRoom.ts`                                                                                                                        |
+| Voter flow (link → category 1 → review → submit)                     | `pages/voter/{VoterEventPage,BallotFlow,CategoryStep}.tsx`; screen order `ballotScreen.ts`; draft in `lib/ballotDraft.ts`; write in `lib/ballots.ts`; components `CategoryBallot`, `MedalButtons`, `CookieCarousel`, `BonusPicker`, `BallotReview` |
+| Waiting page and "See who made what"                                 | `pages/voter/{WaitingRoom,WhoMadeWhatPage}.tsx`; components `WaitingScene`, `WhoMadeWhat`                                                                                                                                                          |
+| Results page (ornaments, reveal, breakdown pop-up)                   | `pages/voter/{ResultsPage,RevealSlide}.tsx`; components `Ornaments`, `CategoryResults`, `BakerLeaderboard`, `VoteBreakdown`, `SlideShow`                                                                                                           |
+| Pop-ups and Back button                                              | `lib/useBackToClose.ts`, `useSwipeToClose.ts`; components `BottomSheet`, `ConfirmDialog`                                                                                                                                                           |
+| Firestore reads (hooks) and writes                                   | `lib/data.ts` (read hooks), `lib/mutations.ts` (admin writes), `lib/useSubscription.ts`                                                                                                                                                            |
+| Pure domain logic (ballot rules, Borda, plates, categories, tallies) | `packages/shared/src/` (`ballot`, `scoring`, `plates`, `categories`, `cookies`, `whoMadeWhat`, `shuffle`, `status`, types in `types.ts`)                                                                                                           |
+| Cloud Functions (results recompute, vote pins)                       | `functions/src/index.ts` (triggers), `recomputeResults.ts`, `tallyInput.ts`, `votePins.ts`; tests `functions/test/`                                                                                                                                |
+| Firestore / Storage rules and indexes                                | `firebase/firestore.rules`, `storage.rules`, `firestore.indexes.json`; tests `firebase/tests/`                                                                                                                                                     |
+| Emulator seed data                                                   | `firebase/scripts/seed.ts`                                                                                                                                                                                                                         |
+
+**Firestore paths** (full shapes in ARCHITECTURE.md → Data model): `admins/{email}`,
+`bakers/{id}` (admin only), `events/{id}` (`name`, `status`: setup | voting | results | closed),
+and under an event: `categories/{id}` (`name`, `order`, optional `bonus`), `plates/{id}` (photo,
+`cookies[]` with boxes, `cookieCategories`), `private/setup` (admin only: `bakerIds`,
+`cookieBakers`, `plateBakers`), `ballots/{uid}` (one per voter), `results/live` and
+`whoMadeWhat/live` (written only by Cloud Functions), `votePins/{id}` (admin), `presence/{uid}`.
+
+### Running one test
+
+Run from the repo root. Don't run the whole suite locally; CI does that.
+
+```sh
+# one unit test file (or name filter)
+npm test -w @cookie-voting/web -- src/pages/voter/ballotScreen.test.ts
+npm test -w @cookie-voting/shared -- src/scoring.test.ts
+npm test -w @cookie-voting/web -- -t "part of the test name"
+
+# one component's stories (render + play fn + axe)
+CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:stories -w @cookie-voting/web -- src/components/StageSlider
+
+# one E2E spec, on the emulators with seed data (mobile or desktop profile)
+env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY -u npm_config_https_proxy \
+  CHROMIUM_PATH=/opt/pw-browsers/chromium E2E_PROJECT=desktop \
+  firebase emulators:exec --project demo-cookie-voting --only auth,firestore,storage,functions \
+  "npm run seed && npm run test:e2e -w @cookie-voting/web -- results.spec.ts"
+# (build functions first once: npm run build -w @cookie-voting/functions)
+
+# one rules or functions emulator test
+env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY -u npm_config_https_proxy \
+  firebase emulators:exec --project demo-cookie-voting --only auth,firestore,storage,functions \
+    "vitest run --config vitest.emulators.config.ts firebase/tests/firestore.rules.test.ts"
+```
+
+Before committing, run `npm run check` only if you touched shared config; otherwise
+format, lint and typecheck plus the tests above are enough, and CI runs the rest.
+
 ## Conventions
 
 - **TypeScript strict**, including `noUncheckedIndexedAccess`. Relative imports
@@ -131,8 +188,8 @@ fixtures/plates/   Real plate photos for detection work and E2E
   `-mx-(--gutter) px-(--gutter) overflow-x-auto overflow-y-hidden`, `w-max`). Sideways
   scrollers always add `overflow-y-hidden`: on their own they also pan up and down by the
   few px their content overflows, which fights swipes and pull-to-refresh on phones.
-- **Alignment checklist** (check screenshots at 375, ~1024 and ~1500 px before
-  shipping UI):
+- **Alignment checklist** (check the layout at 375, ~1024 and ~1500 px before
+  shipping UI; don't take or attach screenshots unless the owner asks, offer to instead):
   - Text of different sizes in one row shares a **baseline** (`items-baseline`), e.g.
     a title and its badge, or "Cookie Voting" and the page title in the app bar
     (`AppBarTitle`). Use `items-center` only when one side has no text (icons, photos).
