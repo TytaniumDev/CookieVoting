@@ -331,7 +331,7 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
   await expect(page.getByText('Tap Bob’s cookie')).toBeVisible()
   await tapOn(page, plate, [0.71, 0.73])
   await expect(plate.getByRole('button', { name: 'Cookie 2, Bob' })).toBeVisible()
-  await expect(page.getByText(/everyone has a cookie on this photo/i)).toBeVisible()
+  await expect(page.getByText('Everyone has a Stars cookie')).toBeVisible()
   await expect(page.getByRole('button', { name: /^cookies.*\(done\)/i })).toBeVisible()
 
   // Reassigning: tap a box, pick another baker; Ann is next again until she's tagged.
@@ -394,24 +394,40 @@ test("one baker's photo asks for each cookie's category", async ({ page }, testI
   await addCategory(page, 'Trees')
   await addCategory(page, 'Stars')
 
-  // A mixed photo asks for both; saying it's all Ann's leaves only the categories.
+  // A mixed photo has no chips: tap a cookie, then pick its baker, then its category
+  // (owner decision 2026-12-13).
   await page.getByRole('button', { name: /^cookies/i }).click()
   await uploadPhotos(page, ['4-cookies_stars.jpg'])
-  await expect(page.getByRole('group', { name: 'Bakers' })).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Categories' })).toBeVisible()
-  await page.getByLabel('Whole photo’s baker').selectOption({ label: 'Ann' })
+  await expect(page.getByText('Tap a cookie to tag it')).toBeVisible()
   await expect(page.getByRole('group', { name: 'Bakers' })).toBeHidden()
-  await expect(page.getByText('Tap Ann’s Trees cookie')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Categories' })).toBeHidden()
 
   const plate = page.getByRole('group', { name: 'Photo 1 plate' })
   await expect(plate.locator('img')).toHaveJSProperty('complete', true)
   await plate.scrollIntoViewIfNeeded()
   await tapOn(page, plate, [0.23, 0.28])
-  await expect(plate.getByRole('button', { name: 'Cookie 1, Trees' })).toBeVisible()
+  const menu = page.getByRole('dialog', { name: 'Cookie 1' })
+  await expect(menu.getByRole('group', { name: 'Which category?' })).toBeHidden()
+  await menu.getByRole('button', { name: 'Ann', exact: true }).click()
+  await menu
+    .getByRole('group', { name: 'Which category?' })
+    .getByRole('button', { name: 'Trees' })
+    .click()
+  await expect(menu).toBeHidden()
+  await expect(plate.getByRole('button', { name: 'Cookie 1, Ann · Trees' })).toBeVisible()
+
+  // Saying it's all Ann's leaves only the categories, ticking the ones she already has.
+  await page.getByLabel('Whole photo’s baker').selectOption({ label: 'Ann' })
+  await expect(page.getByRole('group', { name: 'Bakers' })).toBeHidden()
+  await expect(
+    page
+      .getByRole('group', { name: 'Categories' })
+      .getByRole('button', { name: /Trees \(1 cookie\)/ }),
+  ).toBeVisible()
   await expect(page.getByText('Tap Ann’s Stars cookie')).toBeVisible()
   await tapOn(page, plate, [0.71, 0.73])
   await expect(plate.getByRole('button', { name: /^Cookie \d, Stars$/ })).toBeVisible()
-  await expect(page.getByText(/every category has a cookie here/i)).toBeVisible()
+  await expect(page.getByText('Ann has a cookie in every category')).toBeVisible()
 
   // Moving a cookie to another category is its menu.
   await plate.getByRole('button', { name: 'Cookie 1, Trees' }).click()

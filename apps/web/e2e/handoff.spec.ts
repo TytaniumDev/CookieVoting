@@ -95,6 +95,11 @@ test('two admins on a phone and a laptop set up one event together', async ({
   await expect(laptopPlate2.locator('img')).toHaveJSProperty('complete', true)
   await laptop.getByRole('button', { name: 'Add cookie' }).focus()
   await laptop.keyboard.press('Enter')
+  // Ann already has a Stars cookie, so nobody is suggested: the menu asks.
+  await laptop
+    .getByRole('dialog', { name: /who baked/i })
+    .getByRole('button', { name: 'Ann' })
+    .click()
   await expect(laptopPlate2.getByRole('button', { name: /^cookie \d, ann$/i })).toBeVisible()
   await phone.getByRole('button', { name: /^voting/i }).click()
   await phone.getByRole('button', { name: 'Open voting' }).click()

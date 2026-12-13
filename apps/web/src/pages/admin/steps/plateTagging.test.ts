@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { plateTagging, type PlateTaggingInput } from './plateTagging.ts'
+import { countTags, plateTagging, type PlateTaggingInput } from './plateTagging.ts'
 
 const base: PlateTaggingInput = {
   rosterIds: ['ann', 'bob', 'cat'],
@@ -25,6 +25,7 @@ describe('plateTagging', () => {
     expect(tagging).toEqual({
       asksBaker: true,
       asksCategory: false,
+      picksFromMenu: false,
       baker: 'bob',
       category: 'trees',
     })
@@ -41,9 +42,33 @@ describe('plateTagging', () => {
     expect(tagging).toEqual({
       asksBaker: false,
       asksCategory: true,
+      picksFromMenu: false,
       baker: 'ann',
       category: 'stars',
     })
+  })
+
+  it("on one baker's plate, skips categories they have a cookie in on other photos", () => {
+    const tagging = plateTagging({
+      ...base,
+      photoBaker: 'ann',
+      // c1 is Ann's tree on another photo; c2 is Bob's star.
+      cookieIds: ['c1', 'c2'],
+      bakers: { c1: 'ann', c2: 'bob' },
+      categories: { c1: 'trees', c2: 'stars' },
+    })
+    expect(tagging.category).toBe('stars')
+  })
+
+  it("on one category's plate, skips bakers with a cookie in it on other photos", () => {
+    const tagging = plateTagging({
+      ...base,
+      photoCategory: 'stars',
+      cookieIds: ['c1', 'c2'],
+      bakers: { c1: 'ann', c2: 'bob' },
+      categories: { c1: 'stars', c2: 'trees' },
+    })
+    expect(tagging.baker).toBe('bob')
   })
 
   it("on one baker's plate, suggests nothing once every category has a cookie", () => {
@@ -51,24 +76,26 @@ describe('plateTagging', () => {
       ...base,
       photoBaker: 'ann',
       cookieIds: ['c1', 'c2'],
+      bakers: { c1: 'ann', c2: 'ann' },
       categories: { c1: 'trees', c2: 'stars' },
     })
     expect(tagging.category).toBeNull()
   })
 
-  it('on a mixed photo, keeps a picked category and finds who has no cookie in it', () => {
+  it('on a mixed photo, picks from the menu and suggests nothing', () => {
     const tagging = plateTagging({
       ...base,
-      cookieIds: ['c1', 'c2'],
-      bakers: { c1: 'ann', c2: 'bob' },
-      categories: { c1: 'trees', c2: 'stars' },
+      cookieIds: ['c1'],
+      bakers: { c1: 'ann' },
+      categories: { c1: 'trees' },
       pickedCategory: 'trees',
     })
     expect(tagging).toEqual({
       asksBaker: true,
       asksCategory: true,
-      baker: 'bob',
-      category: 'trees',
+      picksFromMenu: true,
+      baker: null,
+      category: null,
     })
   })
 
@@ -78,8 +105,14 @@ describe('plateTagging', () => {
   })
 
   it('suggests nothing with an empty roster or no categories', () => {
-    const tagging = plateTagging({ ...base, rosterIds: [], categoryIds: [] })
-    expect(tagging.baker).toBeNull()
+    const tagging = plateTagging({ ...base, photoBaker: 'ann', rosterIds: [], categoryIds: [] })
     expect(tagging.category).toBeNull()
+  })
+})
+
+describe('countTags', () => {
+  it('counts each tag among the cookies given', () => {
+    const counts = countTags(['c1', 'c2', 'c3'], { c1: 'trees', c2: 'trees', c4: 'stars' })
+    expect([...counts]).toEqual([['trees', 2]])
   })
 })

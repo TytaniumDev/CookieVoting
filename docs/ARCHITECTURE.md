@@ -343,12 +343,16 @@ baker is on the roster, so removing a baker unassigns their cookies.
 **Cookies step (owner decision, 2026-10-14; categories added 2026-12-12):** photos are
 uploaded here ("+ Add photos" after the photo tabs; each becomes "Photo N"), and boxing
 cookies, tagging their category and assigning bakers are one step. Under the tabs,
-`WholePhoto` sets the whole photo's category and baker (or Mixed). Only the tags not set
-for the whole photo get a chip row (`TagChips`, categories as pine squares, bakers as red
+`WholePhoto` sets the whole photo's category and baker (or Mixed). When one of them is
+set, the other gets a chip row (`TagChips`, categories as pine squares, bakers as red
 pills), and `plateTagging` (`pages/admin/steps/plateTagging.ts`) works out what the next
-tap tags: on a category photo the baker advances, on a baker photo the category advances,
-and on a mixed photo a picked category sticks while the baker advances. `CookieMenu`
-replaces the old baker menu and asks for whichever tags a cookie needs. The original
+tap tags: on a category photo the baker advances, on a baker photo the category advances.
+Ticks and suggestions count the whole event, not just this photo: on Ann's plate the
+category chips tick what Ann already has anywhere (owner decision, 2026-12-13). On a
+photo that's mixed both ways there are no chip rows: tapping a cookie boxes it and opens
+`CookieMenu`, which asks who baked it, then which category, ticking the categories that
+baker already has (owner decision, 2026-12-13). `CookieMenu` asks for whichever tags a
+cookie needs, one at a time; an answered one folds into a row with Change. The original
 baker-only behaviour, still true for the baker row: `TagChips` shows the roster (sorted by name) as one scrolling row
 above the plate with one baker highlighted; tapping a cookie boxes it
 (`PlateEditor`'s `onCreate`) and writes `cookieBakers.{cookie}` for that
