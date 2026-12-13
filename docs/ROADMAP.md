@@ -1089,3 +1089,16 @@ Adding admins needs no owner step: see SETUP.md §9.
   tapping a cookie in a category shows it big, in the new `CookiePhotos` sheet (on
   `BottomSheet`, so Back, swipe and the backdrop close it). Still no votes or points.
 - Tests: `CookiePhotos` and `WhoMadeWhat` `TapToEnlarge` stories, Button `Outline` story.
+
+### Session — 2026-12-13 (Stage slider)
+
+- Owner kept pressing Open results / Close voting by accident, and asked for a 3-step slider:
+  Voting open, Results open, Voting closed. New `StageSlider` component (drag the handle or
+  use arrow keys; tapping a stage does nothing) and `StageControl` (maps event status, keeps
+  the handle on the new stage while the confirm pop-up is up). Owner picked "drag, then
+  confirm" on a decision card.
+- Replaces the buttons on the dashboard cards, the Voting step and the Results step. Pause
+  voting stays a ghost button on the Voting step; See results shows once results are open.
+  The Results step keeps a plain Open results button only before voting opens.
+- Tests: `StageSlider` stories (drag, tap does nothing, keys, closed can't go back to
+  voting, disabled); E2E `slideStage` helper (`e2e/stage.ts`) used by admin and event-day.
