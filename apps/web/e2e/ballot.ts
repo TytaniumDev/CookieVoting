@@ -12,7 +12,7 @@ export async function giveMedal(page: Page, cookie: number, place: Place) {
 }
 
 /**
- * From the ballot's start page: gives the medals in `picks` (cookie numbers as the voter
+ * From the voter link (the first category): gives the medals in `picks` (cookie numbers as the voter
  * sees them, 1st place first) in every category, then submits from the review.
  */
 export async function voteEverywhere(
@@ -20,9 +20,9 @@ export async function voteEverywhere(
   categories: readonly string[],
   picks: readonly [number, number, number],
 ) {
-  await page.getByRole('button', { name: 'Start voting' }).click()
   for (const name of categories) {
-    await expect(page.getByRole('heading', { name })).toBeVisible()
+    // The ballot's own heading: arriving from the results, theirs can still be on screen.
+    await expect(page.locator('#category-heading')).toHaveText(name)
     const places: Place[] = ['1st', '2nd', '3rd']
     for (const [i, place] of places.entries()) await giveMedal(page, picks[i]!, place)
     await page.getByRole('button', { name: /next category|review my votes/i }).click()

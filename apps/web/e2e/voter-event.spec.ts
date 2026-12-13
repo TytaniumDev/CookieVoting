@@ -5,15 +5,13 @@ import { giveMedal } from './ballot.ts'
 // a fresh anonymous voter.
 
 test('a voter ranks every category and submits once', async ({ page }) => {
+  // The link opens straight on the first category (no start page), with no Back button.
   await page.goto('/event/bake-off-2025')
-  await expect(page.getByRole('heading', { name: 'Christmas Cookie Bake-Off 2025' })).toBeVisible()
-  // Safari 26 tints its toolbars from the page background: cream here, cranberry on the ballot.
-  const cream = 'rgb(251, 246, 238)'
+  await expect(page.getByRole('banner')).toContainText('Christmas Cookie Bake-Off 2025')
+  await expect(page.getByText('Category 1 of 6')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeHidden()
+  // Safari 26 tints its toolbars from the page background: cranberry on the ballot.
   const cranberry = 'rgb(159, 29, 43)'
-  for (const root of ['html', 'body']) {
-    await expect(page.locator(root)).toHaveCSS('background-color', cream)
-  }
-  await page.getByRole('button', { name: 'Start voting' }).click()
   for (const root of ['html', 'body']) {
     await expect(page.locator(root)).toHaveCSS('background-color', cranberry)
   }
@@ -56,12 +54,11 @@ test('a voter ranks every category and submits once', async ({ page }) => {
   // Same device later: still voted, no second ballot.
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Your picks' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Start voting' })).toBeHidden()
+  await expect(page.getByText(/^Category \d+ of/)).toBeHidden()
 })
 
 test('picks survive a reload before the ballot is sent', async ({ page }) => {
   await page.goto('/event/bake-off-2025')
-  await page.getByRole('button', { name: 'Start voting' }).click()
   await expect(page.getByRole('heading', { name: 'Gingerbread People' })).toBeVisible()
   await giveMedal(page, 1, '1st')
   await giveMedal(page, 2, '2nd')
@@ -108,7 +105,6 @@ test("the phone's Back steps back through the ballot, and a change from the revi
   page,
 }) => {
   await page.goto('/event/bake-off-2025')
-  await page.getByRole('button', { name: 'Start voting' }).click()
   const categories = ['Gingerbread People', 'Stars', 'Candy Canes', 'Stockings', 'Trees', 'Cats']
   for (const name of categories.slice(0, 2)) {
     await expect(page.getByRole('heading', { name })).toBeVisible()
@@ -123,12 +119,11 @@ test("the phone's Back steps back through the ballot, and a change from the revi
   await expect(page.getByRole('heading', { name: 'Stars' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Show cookie 1, your 1st place' })).toBeVisible()
   await page.goBack()
-  await page.goBack()
-  // …to the start page, still on the event.
-  await expect(page.getByRole('button', { name: 'Start voting' })).toBeVisible()
-  await page.goForward()
+  // …to the first category, where the ballot starts.
   await expect(page.getByRole('heading', { name: 'Gingerbread People' })).toBeVisible()
-  await page.getByRole('button', { name: 'Next category →' }).click()
+  await expect(page).toHaveURL(/\/event\/bake-off-2025$/)
+  await page.goForward()
+  await expect(page.getByRole('heading', { name: 'Stars' })).toBeVisible()
   await page.getByRole('button', { name: 'Next category →' }).click()
 
   for (const name of categories.slice(2)) {
@@ -155,7 +150,6 @@ test("the phone's Back steps back through the ballot, and a change from the revi
 
 test('a voter changes a category from the waiting room', async ({ page }) => {
   await page.goto('/event/bake-off-2025')
-  await page.getByRole('button', { name: 'Start voting' }).click()
   const categories = ['Gingerbread People', 'Stars', 'Candy Canes', 'Stockings', 'Trees', 'Cats']
   for (const name of categories) {
     await expect(page.getByRole('heading', { name })).toBeVisible()
@@ -176,12 +170,11 @@ test('a voter changes a category from the waiting room', async ({ page }) => {
   // The sent picks are there to change: move 3rd place to cookie 4.
   await expect(page.getByRole('button', { name: 'Show cookie 3, your 3rd place' })).toBeVisible()
   await giveMedal(page, 4, '3rd')
-  // Saving goes straight back to the waiting room: the ballot's start page never flashes
-  // up while the change is on its way to the server.
+  // Saving goes straight back to the waiting room: the ballot never flashes up while the
+  // change is on its way to the server.
   await page.evaluate(`
     new MutationObserver(() => {
-      const buttons = [...document.querySelectorAll('button')]
-      if (buttons.some((b) => b.textContent === 'Start voting')) {
+      if (document.body.textContent.includes('Category 1 of')) {
         document.body.dataset.flashedBallot = 'true'
       }
     }).observe(document.body, { childList: true, subtree: true })
@@ -206,16 +199,15 @@ test('a voter changes a category from the waiting room', async ({ page }) => {
 })
 
 test('voting carries on after results open', async ({ page }) => {
-  // Bake-off 2024 has results open; voting continues and the banner links to results.
+  // Bake-off 2024 has results open: someone who hasn't voted still goes straight into
+  // voting (owner, 2026-12-12), and the results offer them Vote now too.
   await page.goto('/event/bake-off-2024')
-  await expect(page.getByText('Results are open')).toBeVisible()
-  await page.getByRole('button', { name: 'Start voting' }).click()
+  await expect(page.getByText('Category 1 of 2')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Give out all 3 medals to go on' })).toBeDisabled()
 })
 
 test('scrolling the photo moves between cookies', async ({ page }) => {
   await page.goto('/event/bake-off-2025')
-  await page.getByRole('button', { name: 'Start voting' }).click()
   await expect(page.getByRole('group', { name: 'Give cookie 1 a medal' })).toBeVisible()
   // The photos are a snapping row that scrolls sideways (a swipe on phones); the
   // thumbnails and medal buttons follow it. Arrow keys scroll it the same way.
@@ -244,7 +236,6 @@ test('unknown events say so', async ({ page }) => {
 
 test('a voter gets to the waiting room even when live updates stall', async ({ page, context }) => {
   await page.goto('/event/bake-off-2025')
-  await page.getByRole('button', { name: 'Start voting' }).click()
   const categories = ['Gingerbread People', 'Stars', 'Candy Canes', 'Stockings', 'Trees', 'Cats']
   for (const name of categories) {
     await expect(page.getByRole('heading', { name })).toBeVisible()

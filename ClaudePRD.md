@@ -226,9 +226,7 @@ Replaces the two steps around it; kept above for history.
 Voters access the app at `[domain]/event/[eventId]`. Firebase Anonymous Auth is initialised on page load; the anonymous User ID is used to track submission.
 
 ### Step 1: Landing
-- Displays the event name.
-- Shows a list of all category names in order.
-- A single "Start Voting" button advances to the voting session.
+- _Owner change 2026-12-12: there is no start page. The voter link opens straight on the first category; the event name is in the app bar._
 - If the voter has already submitted for this event (User ID found in `userVotes`), they are directed to the Waiting or Results screen depending on event status.
 
 ### Step 2: Voting Session

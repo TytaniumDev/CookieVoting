@@ -1,10 +1,8 @@
 import type { BallotRankings, CategoryPlaces, CategoryRanking } from '@cookie-voting/shared'
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Alert } from '../../components/Alert/Alert.tsx'
 import { BallotReview } from '../../components/BallotReview/BallotReview.tsx'
-import { Button } from '../../components/Button/Button.tsx'
-import { Card } from '../../components/Card/Card.tsx'
 import type { PhotoCookie } from '../../components/CookieImage/CookieImage.tsx'
 import { SlowNotice } from '../../components/SlowNotice/SlowNotice.tsx'
 import {
@@ -20,7 +18,6 @@ import { reportSlow } from '../../lib/monitoring.ts'
 import { useTakingLong } from '../../lib/useTakingLong.ts'
 import {
   atFromParams,
-  LANDING,
   paramsFor,
   placesIn,
   screenFor,
@@ -39,7 +36,8 @@ export interface VotableCategory {
 }
 
 /**
- * Landing → one category at a time → review → submit (PRD §7). Each screen is its own
+ * One category at a time → review → submit (PRD §7). The voter link opens straight on the
+ * first category (owner, 2026-12-12: no start page). Each screen is its own
  * history entry (`ballotScreen.ts`), so the phone's back button steps back through the
  * ballot. Picks are kept on the device until submit (`ballotDraft.ts`), so a reload
  * carries on where the voter was. Every category needs all its picks (owner decision Q3).
@@ -88,12 +86,16 @@ export function BallotFlow({
 
   /** Moves to another screen as a new history entry, so Back returns here. */
   function setScreen(next: number, fromReview = false) {
-    const at = next === LANDING ? null : (categories[next]?.id ?? REVIEW)
+    const at = categories[next]?.id ?? REVIEW
     const state: BallotHistoryState = { depth: (history?.depth ?? 0) + 1, fromReview }
     setParams(paramsFor(at), { state, viewTransition: true })
   }
 
-  /** The ← Back button: the same as the phone's, if the previous screen is the ballot's. */
+  /**
+   * The ← Back button: the same as the phone's, if the previous screen is the ballot's.
+   * The first category has none, unless it was opened from the review.
+   */
+  const canGoBack = screen > 0 || !!history?.fromReview
   function back() {
     setResumeAt(null)
     if (history?.depth) void navigate(-1)
@@ -114,7 +116,7 @@ export function BallotFlow({
   }, [screen])
 
   const category = categories[screen]
-  const at = screen === LANDING ? null : (category?.id ?? REVIEW)
+  const at = category?.id ?? REVIEW
 
   useEffect(() => {
     saveBallotDraft(event.id, uid, { medals, at })
@@ -158,37 +160,6 @@ export function BallotFlow({
     }
   }
 
-  if (screen === LANDING) {
-    return (
-      <Card tone="festive" className="space-y-4">
-        <h1 className="text-3xl">{event.name}</h1>
-        {event.status === 'results' && (
-          <Alert title="Results are open">
-            You can still vote.{' '}
-            <Link to="results" viewTransition>
-              See the results
-            </Link>
-          </Alert>
-        )}
-        <p>
-          Pick your top {categories.some((c) => c.cookies.length >= 3) ? 3 : 'cookies'} in each of{' '}
-          {categories.length === 1 ? 'this category' : `these ${categories.length} categories`}:
-        </p>
-        <ol className="list-inside list-decimal space-y-1 font-bold">
-          {categories.map((c) => (
-            <li key={c.id}>
-              {c.name}
-              {c.bonus && <span className="font-normal text-ink-muted"> (bonus)</span>}
-            </li>
-          ))}
-        </ol>
-        <Button size="lg" fullWidth onClick={() => setScreen(0)}>
-          Start voting
-        </Button>
-      </Card>
-    )
-  }
-
   if (reviewing || !category) {
     return (
       <section className="space-y-4" aria-labelledby="review-heading">
@@ -228,7 +199,7 @@ export function BallotFlow({
       category={category}
       places={placesFor(category)}
       onChange={(next) => setMedals({ ...medals, [category.id]: next })}
-      onBack={back}
+      onBack={canGoBack ? back : undefined}
       doneLabel={
         history?.fromReview || screen === categories.length - 1
           ? 'Review my votes'

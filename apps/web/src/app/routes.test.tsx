@@ -38,10 +38,10 @@ function renderAt(path: string) {
 }
 
 describe('routes', () => {
-  it('renders the voter page for an event link', async () => {
+  it('opens the voter link on the first category', async () => {
     renderAt('/event/abc123')
-    expect(await screen.findByRole('heading', { name: 'Event abc123' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Start voting' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Stars' })).toBeInTheDocument()
+    expect(screen.getByText('Category 1 of 1')).toBeInTheDocument()
   })
 
   it('renders the results page', async () => {

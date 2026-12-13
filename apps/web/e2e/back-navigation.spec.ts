@@ -9,9 +9,9 @@ import { signInAs } from './signIn.ts'
 test('Back closes the results pop-ups one at a time, without leaving the results', async ({
   page,
 }) => {
-  // Arrive the way a voter does: the event page links to the results.
+  // A voter on the event (the ballot, as they haven't voted) opens the results.
   await page.goto('/event/bake-off-2024')
-  await page.getByRole('link', { name: 'See the results' }).click()
+  await page.goto('/event/bake-off-2024/results')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const all = await openAllResults(page)
   const dialogs = page.locator('dialog[open]')
@@ -52,7 +52,7 @@ test('Back closes the results pop-ups one at a time, without leaving the results
 
 test('after a reload with a pop-up open, Back leaves the results', async ({ page }) => {
   await page.goto('/event/bake-off-2024')
-  await page.getByRole('link', { name: 'See the results' }).click()
+  await page.goto('/event/bake-off-2024/results')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const all = await openAllResults(page)
   await all
