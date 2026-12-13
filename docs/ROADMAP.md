@@ -997,3 +997,12 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Owner then asked for an "Every cookie" option (`bonus.allCookies`): every cookie in a
   normal category is in it, including ones tagged later. Unit tests in `plates`/`setup`,
   E2E ticks it.
+
+### Session — 2026-12-13 (cookie previews beside the photo)
+
+- Owner asked to see the selected cookies cut out of the photo, ideally beside it, to
+  catch boxes that cut a cookie off. New `CookiePreviews`: each box as voters see it
+  (`CookieThumb`), captioned with its tag. A column as tall as the photo on its right from
+  `lg` up (scrolls when full; the photo hugs it), a sideways-scrolling row under the photo
+  on phones. Read-only for now.
+- Tests: stories (row, beside photo, no captions, empty); E2E checks a preview per box.
