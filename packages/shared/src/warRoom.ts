@@ -1,13 +1,13 @@
 import type { VoteLocation } from './documents.ts'
 
-/** How often an open voter page says it's still there (`PresenceDoc.lastSeen`). */
+/** How often an open voter page says it's still there (`ViewerDoc.lastSeen`). */
 export const PRESENCE_HEARTBEAT_MS = 60_000
 /** A page that hasn't checked in for this long is counted as gone. */
 export const PRESENCE_STALE_MS = 2.5 * PRESENCE_HEARTBEAT_MS
 
-/** How many `lastSeen` times (ms) are recent enough to count as open now. */
-export function countPresent(lastSeen: readonly number[], now: number): number {
-  return lastSeen.filter((t) => now - t < PRESENCE_STALE_MS).length
+/** Whether a page last seen at `lastSeen` (ms) still counts as open at `now`. */
+export function isPresent(lastSeen: number, now: number): boolean {
+  return now - lastSeen < PRESENCE_STALE_MS
 }
 
 /**

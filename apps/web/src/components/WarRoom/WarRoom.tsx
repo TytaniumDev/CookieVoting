@@ -8,11 +8,16 @@ export interface WarRoomPin {
   createdAt: Date
 }
 
+export interface WarRoomViewer {
+  id: string
+  location: VoteLocation | null
+}
+
 export interface WarRoomProps {
   /** Ballots in so far (from the live results), or null while loading. */
   ballotCount: number | null
-  /** Voter pages open right now, or null while loading. */
-  votingNow: number | null
+  /** Voter pages open right now, each with roughly where it is; null while loading. */
+  viewers: readonly WarRoomViewer[] | null
   /** Map pins, oldest first. Older ballots (and failed lookups) have none. */
   pins: readonly WarRoomPin[]
   /** The current time, for "2 min ago"; ticks in the page. */
@@ -67,9 +72,10 @@ function Stat({
  * The admin war room for right after the voting link goes out: ballots in, voter pages
  * open now, and a US map of roughly where ballots come from (owner, 2026-12-12).
  */
-export function WarRoom({ ballotCount, votingNow, pins, now }: WarRoomProps) {
+export function WarRoom({ ballotCount, viewers, pins, now }: WarRoomProps) {
   const locations = pins.map((pin) => pin.location)
   const spots = groupSpots(locations)
+  const here = groupSpots((viewers ?? []).map((viewer) => viewer.location))
   const newest = pins.length - 1
   const latestSpot = spots.find((spot) => spot.newest === newest) ?? null
   const latestPin = pins.at(-1)
@@ -84,7 +90,7 @@ export function WarRoom({ ballotCount, votingNow, pins, now }: WarRoomProps) {
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         <Stat label="Ballots in" value={ballotCount} />
-        <Stat label="Voting now" value={votingNow} live />
+        <Stat label="Voting now" value={viewers?.length ?? null} live />
         <Stat label={states === 1 ? 'State' : 'States'} value={states} />
       </div>
 
@@ -101,7 +107,20 @@ export function WarRoom({ ballotCount, votingNow, pins, now }: WarRoomProps) {
             )}
           </p>
         </div>
-        <UsMap spots={spots} latestKey={latestSpot?.key ?? null} />
+        <UsMap spots={spots} latestKey={latestSpot?.key ?? null} here={here} />
+        <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-muted">
+          <li className="flex items-center gap-2">
+            <span aria-hidden="true" className="size-3 rounded-full bg-primary ring-2 ring-snow" />
+            Ballot sent
+          </li>
+          <li className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="size-3 rounded-full bg-success/50 ring-2 ring-success"
+            />
+            Has the voting page open
+          </li>
+        </ul>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -151,7 +170,7 @@ export function WarRoom({ ballotCount, votingNow, pins, now }: WarRoomProps) {
       </div>
 
       <p className="text-sm text-ink-muted">
-        Places are rough guesses from each voter&apos;s internet address, usually the nearest city
+        Places are rough guesses from each visitor&apos;s internet address, usually the nearest city
         or the next town over. The address itself is never saved, and nothing here is linked to
         anyone&apos;s votes. Ballots sent before the war room existed aren&apos;t on the map.
         Locations from ipwho.is.

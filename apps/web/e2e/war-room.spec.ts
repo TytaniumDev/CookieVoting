@@ -40,7 +40,9 @@ test('the war room shows ballots, places and voters on the site live', async ({
   // Seattle, Austin, Chicago, Denver, Brooklyn, Portland, Atlanta, Honolulu: 8 states.
   await expect.poll(() => stat(page, 'States')).toBeGreaterThanOrEqual(8)
   await expect(
-    page.getByRole('img', { name: /^Map of the US with \d+ ballots from \d+ places$/ }),
+    page.getByRole('img', {
+      name: /^Map of the US with \d+ ballots from \d+ places(, and \d+ (person|people) here now)?$/,
+    }),
   ).toBeVisible()
   await expect(page.getByTestId('map-spot')).not.toHaveCount(0)
   await expect(page.getByText('Somewhere unknown').first()).toBeVisible()
@@ -51,6 +53,15 @@ test('the war room shows ballots, places and voters on the site live', async ({
   await voter.goto(`/event/${EVENT}`)
   await expect(voter.locator('#category-heading')).toHaveText(CATEGORIES[0]!)
   await expect.poll(() => stat(page, 'Voting now')).toBeGreaterThanOrEqual(1)
+  // Their visit has a random id of its own (not their uid), kept for the tab.
+  const visitId = () => voter.evaluate(`sessionStorage.getItem('warRoomVisit/${EVENT}')`)
+  await expect.poll(visitId).toMatch(/^\w{20}$/)
+  const visit = String(await visitId())
+  const stored = await fetch(`${emulator}/events/${EVENT}/viewers/${visit}`, {
+    headers: { Authorization: 'Bearer owner' },
+  })
+  expect(stored.status).toBe(200)
+  expect(JSON.stringify(await stored.json())).not.toContain(await voterUid(voter))
 
   // They vote: the count goes up, and their ballot gets one pin. The emulators see a local
   // address, which has no location, so it isn't on the map.

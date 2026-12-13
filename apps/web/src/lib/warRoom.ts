@@ -1,6 +1,6 @@
 import { paths, PRESENCE_HEARTBEAT_MS } from '@cookie-voting/shared'
 import type { Functions } from 'firebase/functions'
-import { deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore'
+import { doc, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { useEffect } from 'react'
 import { app, db, emulatorHost, usingEmulators } from './firebase.ts'
 
@@ -30,35 +30,95 @@ export async function recordVoteLocation(eventId: string): Promise<void> {
   }
 }
 
+const visitKey = (eventId: string) => `warRoomVisit/${eventId}`
+/** Joins in flight, by event, so a page that asks twice at once makes one visit. */
+const joining = new Map<string, Promise<string | null>>()
+
+function storedVisit(eventId: string): string | null {
+  try {
+    return sessionStorage.getItem(visitKey(eventId))
+  } catch {
+    return null
+  }
+}
+
+function storeVisit(eventId: string, viewerId: string | null): void {
+  try {
+    if (viewerId === null) sessionStorage.removeItem(visitKey(eventId))
+    else sessionStorage.setItem(visitKey(eventId), viewerId)
+  } catch {
+    // Private mode without storage: a reload just makes a new visit.
+  }
+}
+
 /**
- * Counts this page as open in the war room's "voting now" while it's visible: refreshes
- * `events/{id}/presence/{uid}` every minute, and deletes it when the page is hidden or
- * left. Pass `null` until the voter is signed in. Failures are ignored; it's just a count.
+ * Makes a new war room visit for this tab (`joinWarRoom`, which looks up roughly where it
+ * is) and remembers its id for the tab's lifetime. Null if that fails.
  */
-export function usePresenceHeartbeat(eventId: string, uid: string | null): void {
+function joinWarRoom(eventId: string): Promise<string | null> {
+  let pending = joining.get(eventId)
+  if (!pending) {
+    pending = (async () => {
+      const { httpsCallable } = await import('firebase/functions')
+      const join = httpsCallable<{ eventId: string }, { viewerId: string }>(
+        await loadFunctions(),
+        'joinWarRoom',
+      )
+      return (await join({ eventId })).data.viewerId
+    })()
+      .then((viewerId) => {
+        storeVisit(eventId, viewerId)
+        return viewerId
+      })
+      .catch(() => null)
+      .finally(() => joining.delete(eventId))
+    joining.set(eventId, pending)
+  }
+  return pending
+}
+
+/**
+ * Shows this page in the admins' war room ("Voting now", and a "here now" dot where it
+ * roughly is) while it's visible (owner, 2026-12-13). The tab's first visit asks the server
+ * to make one under a random id (not the voter's uid, so it can't be tied to their ballot);
+ * after that the page refreshes its `lastSeen` every minute, and a reload keeps the same
+ * visit. Hidden pages stop, and the war room drops them a couple of minutes later. Pass
+ * `signedIn` once the voter is signed in. Failures are ignored; it's just for fun.
+ */
+export function useWarRoomVisit(eventId: string, signedIn: boolean): void {
   useEffect(() => {
-    if (uid === null) return
-    const ref = doc(db, paths.presenceOf(eventId, uid))
+    if (!signedIn) return
     let timer: ReturnType<typeof setInterval> | undefined
-    const beat = () => void setDoc(ref, { lastSeen: serverTimestamp() }).catch(() => {})
-    const leave = () => {
+    const beat = async () => {
+      const viewerId = storedVisit(eventId)
+      if (viewerId === null) {
+        await joinWarRoom(eventId)
+        return
+      }
+      try {
+        await updateDoc(doc(db, paths.viewer(eventId, viewerId)), { lastSeen: serverTimestamp() })
+      } catch (e) {
+        // The visit is gone (another event's data was cleared, say): start a new one.
+        if ((e as { code?: string }).code !== 'not-found') return
+        storeVisit(eventId, null)
+        await joinWarRoom(eventId)
+      }
+    }
+    const stop = () => {
       clearInterval(timer)
       timer = undefined
-      void deleteDoc(ref).catch(() => {})
     }
     const update = () => {
-      if (document.visibilityState !== 'visible') return leave()
+      if (document.visibilityState !== 'visible') return stop()
       if (timer !== undefined) return
-      beat()
-      timer = setInterval(beat, PRESENCE_HEARTBEAT_MS)
+      void beat()
+      timer = setInterval(() => void beat(), PRESENCE_HEARTBEAT_MS)
     }
     update()
     document.addEventListener('visibilitychange', update)
-    window.addEventListener('pagehide', leave)
     return () => {
       document.removeEventListener('visibilitychange', update)
-      window.removeEventListener('pagehide', leave)
-      leave()
+      stop()
     }
-  }, [eventId, uid])
+  }, [eventId, signedIn])
 }

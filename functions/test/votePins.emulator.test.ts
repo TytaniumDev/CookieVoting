@@ -3,7 +3,7 @@ import { paths, type VotePinDoc } from '@cookie-voting/shared'
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { recordVotePin } from '../src/votePins.ts'
+import { addViewer, recordVotePin } from '../src/votePins.ts'
 
 let app: App
 let db: Firestore
@@ -60,5 +60,21 @@ describe('recordVotePin', () => {
   it('adds nothing for someone without a ballot', async () => {
     expect(await recordVotePin(db, eventId, 'nobody', null)).toBe('no-ballot')
     expect(await pins()).toHaveLength(0)
+  })
+})
+
+describe('addViewer', () => {
+  it('adds a visit with a random id, its location and when it was seen', async () => {
+    const location = { city: 'Milton', countryCode: 'US', latitude: 47.25, longitude: -122.31 }
+    const id = await addViewer(db, eventId, location)
+    expect(id).toMatch(/^\w{20}$/)
+    const visit = (await db.doc(paths.viewer(eventId, id!)).get()).data()
+    expect(visit?.location).toEqual(location)
+    expect(visit?.lastSeen).toBeInstanceOf(Timestamp)
+    expect(Object.keys(visit ?? {}).sort()).toEqual(['lastSeen', 'location'])
+  })
+
+  it("adds nothing for an event that doesn't exist", async () => {
+    expect(await addViewer(db, 'no-such-event', null)).toBeNull()
   })
 })

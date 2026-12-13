@@ -15,7 +15,7 @@ import { useVoter } from '../../lib/auth.ts'
 import { loadBallotDraft } from '../../lib/ballotDraft.ts'
 import { useBallot, useCategories, useEvent, useEventPlates } from '../../lib/data.ts'
 import { hasSkippedVoting, skipVoting } from '../../lib/skippedVoting.ts'
-import { usePresenceHeartbeat } from '../../lib/warRoom.ts'
+import { useWarRoomVisit } from '../../lib/warRoom.ts'
 import { BallotFlow, type VotableCategory } from './BallotFlow.tsx'
 import { cameFromResults } from './fromResults.ts'
 import { useLeaveBallotScreens } from './useLeaveBallotScreens.ts'
@@ -35,8 +35,8 @@ export function VoterEventPage() {
   const voter = useVoter()
   const uid = voter.status === 'ready' ? voter.data.uid : null
   const ballot = useBallot(eventId, uid)
-  // Counts this page in the admins' war room "voting now".
-  usePresenceHeartbeat(eventId, uid)
+  // Shows this page in the admins' war room (Voting now, a "here now" dot).
+  useWarRoomVisit(eventId, uid !== null)
   const categories = useCategories(eventId)
   const plates = useEventPlates(eventId, categories)
   // Set when this visit sends a ballot after results opened, so that late voter sees

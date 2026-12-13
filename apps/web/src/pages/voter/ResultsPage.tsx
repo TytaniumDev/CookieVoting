@@ -32,7 +32,7 @@ import {
 import { hasSkippedVoting } from '../../lib/skippedVoting.ts'
 import { useVoter } from '../../lib/auth.ts'
 import { useBallot, useCategories, useEvent, useEventPlates, useResults } from '../../lib/data.ts'
-import { usePresenceHeartbeat } from '../../lib/warRoom.ts'
+import { useWarRoomVisit } from '../../lib/warRoom.ts'
 import { useWakeLock } from '../../lib/wakeLock.ts'
 import { FESTIVE_BOTTOM, FESTIVE_SCREEN, FESTIVE_SCREEN_NO_APP_BAR } from './festiveScreen.ts'
 import { FROM_RESULTS } from './fromResults.ts'
@@ -75,8 +75,8 @@ export function ResultsPage() {
   // Same anonymous voter as the voting page, so this knows whether they've voted.
   const voter = useVoter()
   const ballot = useBallot(eventId, open && voter.status === 'ready' ? voter.data.uid : null)
-  // Counts this page in the admins' war room "voting now", like the voting page.
-  usePresenceHeartbeat(eventId, voter.status === 'ready' ? voter.data.uid : null)
+  // Shows this page in the admins' war room (Voting now, a "here now" dot), like the voting page.
+  useWarRoomVisit(eventId, voter.status === 'ready')
   const [shown, setShown] = useState(0)
   // Slides whose reveal has played (or been skipped): they stay open.
   const [finished, setFinished] = useState<ReadonlySet<string>>(new Set())

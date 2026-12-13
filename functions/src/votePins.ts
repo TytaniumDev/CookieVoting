@@ -134,3 +134,18 @@ export async function recordVotePin(
     return 'recorded'
   })
 }
+
+/**
+ * Adds a "here now" visitor to an event's war room, seen now, and returns its random id;
+ * null if the event doesn't exist. Nothing in it names the voter.
+ */
+export async function addViewer(
+  db: Firestore,
+  eventId: string,
+  location: VoteLocation | null,
+): Promise<string | null> {
+  if (!(await db.doc(paths.event(eventId)).get()).exists) return null
+  const viewer = db.collection(paths.viewers(eventId)).doc()
+  await viewer.create({ location, lastSeen: FieldValue.serverTimestamp() })
+  return viewer.id
+}
