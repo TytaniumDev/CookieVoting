@@ -5,11 +5,11 @@ export interface PlateTaggingInput {
   rosterIds: readonly string[]
   /** The event's categories, in order. */
   categoryIds: readonly string[]
-  /** The cookies on this photo. */
+  /** Every cookie on every photo of the event. */
   cookieIds: readonly string[]
-  /** cookieId -> bakerId */
+  /** cookieId -> bakerId, event-wide */
   bakers: Readonly<Record<string, string>>
-  /** cookieId -> categoryId (the photo's `cookieCategories`) */
+  /** cookieId -> categoryId, event-wide (every photo's `cookieCategories`) */
   categories: Readonly<Record<string, string>>
   /** Set when the whole photo is one baker's plate (on the roster), else null. */
   photoBaker: string | null
@@ -25,35 +25,65 @@ export interface PlateTagging {
   asksBaker: boolean
   /** Whether cookies on this photo are each put in a category (it's not one category's). */
   asksCategory: boolean
-  /** What the next tapped cookie is tagged with; null when there's nothing left to suggest. */
+  /**
+   * Whether each cookie is tagged from its menu instead of chips: on a photo that's
+   * neither one baker's nor one category's (owner decision, 2026-12-13).
+   */
+  picksFromMenu: boolean
+  /** What the next tapped cookie is tagged with; null when there's nothing to suggest. */
   baker: string | null
   category: string | null
 }
 
 /**
- * What the next tap on a photo tags a cookie with (owner decision, 2026-12-12). What the
- * whole photo is stays fixed; otherwise the chip the admin tapped wins, then what this
- * photo has no cookie of yet: the next category on one baker's plate, and on any other
- * photo the next baker without a cookie in the category being tagged.
+ * What the next tap on a photo tags a cookie with. What the whole photo is stays fixed.
+ * On one baker's plate the next category is the chip the admin tapped, else the first
+ * that baker has no cookie in anywhere in the event; on one category's plate, likewise
+ * the next baker without a cookie in it. A mixed photo suggests nothing: tapping a
+ * cookie opens its menu to pick the baker, then the category (owner decision, 2026-12-13).
  */
 export function plateTagging(input: PlateTaggingInput): PlateTagging {
   const asksBaker = input.photoBaker === null
   const asksCategory = input.photoCategory === null
+  const picksFromMenu = asksBaker && asksCategory
   const picked = (id: string | null, ids: readonly string[]) =>
     id !== null && ids.includes(id) ? id : null
 
-  const category =
-    input.photoCategory ??
-    picked(input.pickedCategory, input.categoryIds) ??
-    nextTag(input.categoryIds, input.cookieIds, input.categories)
-  const inCategory =
-    asksCategory && category !== null
-      ? input.cookieIds.filter((id) => input.categories[id] === category)
-      : input.cookieIds
-  const baker =
-    input.photoBaker ??
-    picked(input.pickedBaker, input.rosterIds) ??
-    nextTag(input.rosterIds, inCategory, input.bakers)
+  let baker = input.photoBaker
+  let category = input.photoCategory
+  if (!picksFromMenu && asksBaker) {
+    const inCategory = cookiesTagged(input.cookieIds, input.categories, input.photoCategory)
+    baker =
+      picked(input.pickedBaker, input.rosterIds) ??
+      nextTag(input.rosterIds, inCategory, input.bakers)
+  }
+  if (!picksFromMenu && asksCategory) {
+    const theirs = cookiesTagged(input.cookieIds, input.bakers, input.photoBaker)
+    category =
+      picked(input.pickedCategory, input.categoryIds) ??
+      nextTag(input.categoryIds, theirs, input.categories)
+  }
+  return { asksBaker, asksCategory, picksFromMenu, baker, category }
+}
 
-  return { asksBaker, asksCategory, baker, category }
+/** The cookies tagged `tag`. */
+export function cookiesTagged(
+  cookieIds: readonly string[],
+  tags: Readonly<Record<string, string>>,
+  tag: string | null,
+): string[] {
+  return cookieIds.filter((id) => tags[id] === tag)
+}
+
+/** How many of the cookies carry each tag. */
+export function countTags(
+  cookieIds: readonly string[],
+  tags: Readonly<Record<string, string>>,
+): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const id of cookieIds) {
+    const tag = tags[id]
+    if (tag !== undefined) counts.set(tag, (counts.get(tag) ?? 0) + 1)
+  }
+  return counts
 }

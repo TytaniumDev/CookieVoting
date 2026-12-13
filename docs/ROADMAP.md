@@ -1021,6 +1021,16 @@ Adding admins needs no owner step: see SETUP.md §9.
   `lg` up (scrolls when full; the photo hugs it), a sideways-scrolling row under the photo
   on phones. Read-only for now.
 - Tests: stories (row, beside photo, no captions, empty); E2E checks a preview per box.
+
+### Session — 2026-12-13 (tap a cookie, then pick baker and category)
+
+- Owner found the two chip rows on a mixed photo confusing and asked to tap a cookie, then
+  pick its baker and category, with categories showing what that baker already has rather
+  than what's on the tray. He chose to keep chips on one-baker/one-category photos.
+- Mixed photos: no chip rows; a new box opens `CookieMenu`, baker first, then category
+  with ticks for the baker's categories event-wide. Chip ticks and suggestions on the
+  other photos count the whole event too. Done banners name the baker or category.
+- Tests: `plateTagging` units, `CookieMenu` stories, E2E for the mixed photo menu.
 - Open idea: an "every cookie" bonus category that picks up cookies tagged later
   (Select all only covers cookies tagged so far).
 

@@ -32,7 +32,7 @@ import {
   setPlateCategory,
 } from '../../../lib/mutations.ts'
 import { storePlatePhoto } from '../../../lib/storage.ts'
-import { plateTagging } from './plateTagging.ts'
+import { countTags, cookiesTagged, plateTagging } from './plateTagging.ts'
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
 
@@ -40,9 +40,11 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
  * Upload the plate photos, then box every cookie on each and tag it with its baker and
  * category in one go. A photo can be one category's plate, one baker's plate or mixed
  * (`WholePhoto`, owner decision 2026-12-12): whatever the whole photo is, every cookie
- * gets, and the chips ask only for the rest. Tapping a cookie boxes it and tags it with
- * the highlighted chips, then the highlight moves on (`plateTagging`). The photo only
- * changes when the admin says so.
+ * gets. On one baker's or one category's plate, a chip row asks for the rest: tapping a
+ * cookie boxes it and tags it with the highlighted chip, then the highlight moves on
+ * (`plateTagging`). On a mixed photo, tapping a cookie boxes it and opens its menu to
+ * pick the baker, then the category (owner decision 2026-12-13). Ticks count the whole
+ * event, not just this photo. The photo only changes when the admin says so.
  */
 export function CookiesStep({
   eventId,
@@ -66,8 +68,7 @@ export function CookiesStep({
   // Without ?plate, open the first photo still to do and stay there: boxing its first
   // cookie mustn't send the admin to the next photo.
   const [pinnedId, setPinnedId] = useState<string | null>(null)
-  // Chips the admin tapped to go next, on this photo. A baker holds until they tag a
-  // cookie; a category holds on a mixed photo until another is tapped.
+  // The chip the admin tapped to go next, on this photo, until they tag a cookie.
   const [picked, setPicked] = useState<{
     plateId: string
     baker: string | null
@@ -141,6 +142,12 @@ export function CookiesStep({
   const hasBaker = (cookie: Cookie) => bakerName.has(allBakers[cookie.id] ?? '')
   const hasCategory = (plate: EventPlate, cookie: Cookie) =>
     categoryName.has(plate.cookieCategories[cookie.id] ?? '')
+  // Tags across the whole event, so ticks show what a baker or category already has.
+  const eventCookieIds = plates.flatMap((p) => p.cookies.map((c) => c.id))
+  const eventCategories: Record<string, string> = Object.assign(
+    {},
+    ...plates.map((p) => p.cookieCategories),
+  )
   const plateDone = (p: EventPlate) =>
     p.cookies.length > 0 && p.cookies.every((c) => hasBaker(c) && hasCategory(p, c))
 
@@ -155,13 +162,12 @@ export function CookiesStep({
   const photoBaker = photoBakerOf(plate)
   const photoCategory = photoCategoryOf(plate)
   const pickedHere = picked?.plateId === plate.id ? picked : null
-  const cookieIds = plate.cookies.map((c) => c.id)
   const tagging = plateTagging({
     rosterIds: roster.map((b) => b.id),
     categoryIds: categories.map((c) => c.id),
-    cookieIds,
+    cookieIds: eventCookieIds,
     bakers: allBakers,
-    categories: plate.cookieCategories,
+    categories: eventCategories,
     photoBaker,
     photoCategory,
     pickedBaker: pickedHere?.baker ?? null,
@@ -170,22 +176,18 @@ export function CookiesStep({
   const askBaker = tagging.asksBaker && roster.length > 0
   const askCategory = tagging.asksCategory && categories.length > 0
 
-  const count = (key: (cookie: Cookie) => string | undefined) => {
-    const counts = new Map<string, number>()
-    for (const cookie of plate.cookies) {
-      const id = key(cookie)
-      if (id !== undefined) counts.set(id, (counts.get(id) ?? 0) + 1)
-    }
-    return counts
-  }
-  // On a mixed photo, baker ticks count the highlighted category's cookies: the ones
-  // that decide who's next.
-  const bakerCounts = count((c) =>
-    !tagging.asksCategory || plate.cookieCategories[c.id] === tagging.category
-      ? allBakers[c.id]
-      : undefined,
+  // The chips tick what's already tagged anywhere in the event: on one category's plate,
+  // who has a cookie in it; on one baker's plate, which categories they have one in.
+  const bakerCounts = countTags(
+    cookiesTagged(eventCookieIds, eventCategories, photoCategory),
+    allBakers,
   )
-  const categoryCounts = count((c) => plate.cookieCategories[c.id])
+  const categoriesOf = (bakerId: string, except?: string) =>
+    countTags(
+      cookiesTagged(eventCookieIds, allBakers, bakerId).filter((id) => id !== except),
+      eventCategories,
+    )
+  const categoryCounts = photoBaker ? categoriesOf(photoBaker) : new Map<string, number>()
 
   const tags: Record<string, CookieTag> = Object.fromEntries(
     plate.cookies.map((cookie) => {
@@ -233,7 +235,7 @@ export function CookiesStep({
 
   // Warnings need reading, so they get a row; the usual prompt floats on the photo.
   const warnings = [
-    askBaker && tagging.baker === null && noBaker > 0 && (
+    !tagging.picksFromMenu && askBaker && tagging.baker === null && noBaker > 0 && (
       <Alert
         key="baker"
         tone="warning"
@@ -242,7 +244,7 @@ export function CookiesStep({
         Tap {plural(noBaker, 'it', 'each one')} to choose who baked it.
       </Alert>
     ),
-    askCategory && tagging.category === null && noCategory > 0 && (
+    !tagging.picksFromMenu && askCategory && tagging.category === null && noCategory > 0 && (
       <Alert
         key="category"
         tone="warning"
@@ -255,8 +257,21 @@ export function CookiesStep({
   const whose = tagging.baker ? `${bakerName.get(tagging.baker)}’s ` : ''
   const which = askCategory && tagging.category ? `${categoryName.get(tagging.category)} ` : ''
   const nextUp = (askBaker && tagging.baker) || (askCategory && tagging.category)
+  const allTagged = plate.cookies.length > 0 && noBaker === 0 && noCategory === 0
   const banner =
-    roster.length === 0 || categories.length === 0 || warnings.length > 0 ? null : nextUp ? (
+    roster.length === 0 ||
+    categories.length === 0 ||
+    warnings.length > 0 ? null : tagging.picksFromMenu ? (
+      allTagged ? (
+        <p className="rounded-full bg-success px-4 py-1.5 font-bold text-on-success shadow-raised">
+          <span aria-hidden="true">✓ </span>Every cookie is tagged
+        </p>
+      ) : (
+        <p className="rounded-full bg-primary px-4 py-1.5 font-bold text-on-primary shadow-raised">
+          <span aria-hidden="true">👆 </span>Tap a cookie to tag it
+        </p>
+      )
+    ) : nextUp ? (
       <p
         className={`rounded-full px-4 py-1.5 font-bold shadow-raised ${
           askBaker ? 'bg-primary text-on-primary' : 'bg-secondary text-on-secondary'
@@ -268,7 +283,9 @@ export function CookiesStep({
     ) : (askBaker || askCategory) && plate.cookies.length > 0 ? (
       <p className="rounded-full bg-success px-4 py-1.5 font-bold text-on-success shadow-raised">
         <span aria-hidden="true">✓ </span>
-        {askBaker ? 'Everyone has a cookie on this photo' : 'Every category has a cookie here'}
+        {askBaker
+          ? `Everyone has a ${categoryName.get(photoCategory ?? '')} cookie`
+          : `${bakerName.get(photoBaker ?? '')} has a cookie in every category`}
       </p>
     ) : null
 
@@ -292,9 +309,13 @@ export function CookiesStep({
       })
     }
     if (tagging.asksCategory) {
+      // Ticks show the categories this cookie's baker already has a cookie in, anywhere.
+      const bakerId = photoBaker ?? (bakerName.has(bakerOf ?? '') ? bakerOf! : null)
+      const theirs = bakerId ? categoriesOf(bakerId, cookie.id) : new Map<string, number>()
       choices.push({
         question: 'Which category?',
-        options: categories.map((c) => ({ id: c.id, name: c.name })),
+        options: categories.map((c) => ({ id: c.id, name: c.name, count: theirs.get(c.id) })),
+        caption: bakerId ? `✓ ${bakerName.get(bakerId)} has one already` : undefined,
         value: categoryName.has(categoryOf ?? '') ? categoryOf! : null,
         onChange: (id) => {
           tagCategory(cookie.id, id)
@@ -359,7 +380,7 @@ export function CookiesStep({
           cookies meanwhile.
         </Alert>
       )}
-      {askCategory && (
+      {askCategory && !tagging.picksFromMenu && (
         <TagChips
           label="Categories"
           tone="category"
@@ -374,7 +395,7 @@ export function CookiesStep({
           }
         />
       )}
-      {askBaker && (
+      {askBaker && !tagging.picksFromMenu && (
         <TagChips
           label="Bakers"
           tone="baker"
@@ -406,16 +427,9 @@ export function CookiesStep({
             const baker = askBaker ? tagging.baker : photoBaker
             if (category !== null) tagCategory(cookie.id, category)
             if (baker !== null) tagBaker(cookie.id, baker)
-            // A tapped baker chip is used up; on one baker's plate a tapped category is too,
-            // but on a mixed photo it holds for the next cookie.
-            setPicked(
-              pickedHere && {
-                ...pickedHere,
-                baker: null,
-                category: tagging.asksBaker ? pickedHere.category : null,
-              },
-            )
-            // Nothing left to suggest: open its menu so the admin picks.
+            // A tapped chip is used up.
+            setPicked(null)
+            // A mixed photo, or nothing left to suggest: open its menu so the admin picks.
             return (askBaker && baker === null) || (askCategory && category === null)
           }}
           renderMenu={(cookie, { close, remove }) => menuFor(cookie, close, remove)}
