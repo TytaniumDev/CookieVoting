@@ -1192,6 +1192,23 @@ Adding admins needs no owner step: see SETUP.md §9.
 - Phones keep the old layout (`useMediaQuery(WIDE)` picks which controls render, so
   labels aren't duplicated in the DOM).
 
+### Session — 2026-12-13 (iPhones stuck loading the voter page)
+
+- Sentry COOKIE-VOTING-B: 18 "Still waiting: Loading the event" warnings from Dec 12,
+  6:15 PM PT on, all iOS (Safari, Chrome and Firefox for iOS, one iPad); Android Chrome had
+  similar traffic and none. Breadcrumbs: App Check, sign-in and Firestore's listen requests
+  all answered 200, then nothing reached the page for 10 s.
+- Cause: a WebKit bug with streamed answers (firebase-js-sdk#9789: Safari 26.4+ holds the
+  end of a streamed answer until the next keep-alive). Firestore's browser build streams
+  with fetch by default.
+- Fix: `initializeFirestore` with `experimentalForceLongPolling` when `isWebKit(userAgent)`
+  (`lib/webkit.ts`, unit-tested). Other browsers keep the default. New E2E
+  `iphone-connection.spec.ts` runs a vote with an iPhone user agent and checks every listen
+  answer is long polling (`CI=1`).
+- Not changed: a few sessions signed in anonymously twice (second account a few seconds
+  after the first, cause unknown), and a ballot read that fails still shows as loading.
+  Watch COOKIE-VOTING-B after the next event; if stalls continue on iOS, look there next.
+
 ### Session — 2026-12-13 (catching problems that aren't crashes)
 
 - Owner asked for monitoring that catches problems like Saturday's slow iPhone loads.
