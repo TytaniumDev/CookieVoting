@@ -410,7 +410,7 @@ test("one baker's photo asks for each cookie's category", async ({ page }, testI
   await expect(plate.locator('img')).toHaveJSProperty('complete', true)
   await plate.scrollIntoViewIfNeeded()
   await tapOn(page, plate, [0.23, 0.28])
-  const menu = page.getByRole('dialog', { name: 'Cookie 1' })
+  const menu = page.getByRole('dialog', { name: 'This cookie' })
   await expect(menu.getByRole('group', { name: 'Which category?' })).toBeHidden()
   await menu.getByRole('button', { name: 'Ann', exact: true }).click()
   await menu
