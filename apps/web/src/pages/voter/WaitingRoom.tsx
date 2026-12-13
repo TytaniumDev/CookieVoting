@@ -31,15 +31,15 @@ import { WhoMadeWhatPage } from './WhoMadeWhatPage.tsx'
 const COPY: Record<WaitingSceneName, { title: string; text: string }> = {
   snowman: {
     title: 'Thanks for voting!',
-    text: 'Frosty is dancing until the results are in.',
+    text: '',
   },
   globe: {
-    title: 'Your votes are in!',
-    text: 'The snow is settling while the votes are counted.',
+    title: 'Thanks for voting!',
+    text: '',
   },
   oven: {
-    title: 'The results are baking',
-    text: 'Your votes are in. The results come out of the oven the moment they open.',
+    title: 'Thanks for voting!',
+    text: '',
   },
 }
 
@@ -258,8 +258,7 @@ export function WaitingRoom({
             <>
               <h1 className="text-3xl sm:text-4xl">{copy.title}</h1>
               <p className="text-ink-muted">
-                {copy.text} The results show here as soon as they open, so you can leave this page
-                open.
+                {copy.text} The results will show here once voting ends. Check back soon!
               </p>
             </>
           )}
