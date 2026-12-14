@@ -230,7 +230,20 @@ events/{eventId}/votePinMarkers/{uid}   {} written by Cloud Functions only; nobo
 events/{eventId}/viewers/{randomId}     { location: VoteLocation | null, lastSeen }
                                         created by Cloud Functions; update lastSeen only:
                                         anyone signed in; read: admin
+events/{eventId}/voterStats/{randomId}  VoterStatsDoc: startedAt, updatedAt, device
+                                        { kind, os, browser, installed, screenWidth },
+                                        visits, loadMs?, screenMs { [screen]: ms },
+                                        reviewEdits, sendFailures, sentAt?, sendMs?,
+                                        bonusSkipped?, choseOwn?, choseResults?,
+                                        changesAfterSending
+                                        create (voting or results) and update: anyone
+                                        signed in, shape-checked; read: admin
 ```
+
+**Voting stats** (owner, 2026-12-14: "how long it took people to vote, where we had
+dropoffs, devices used"). One anonymous record per voter and browser, keyed by a random
+id kept in `localStorage`, never the uid, so stats can't be tied to a ballot. No user
+agent or address is stored, only the coarse device fields above.
 
 **War room** (owner, 2026-12-12). Pins carry no uid and live apart from ballots, so a
 location can't be tied to anyone's picks; the voter's address is used for the lookup
@@ -281,6 +294,12 @@ Firestore rules (`firebase/firestore.rules`, tested in `firebase/tests/`):
   (to detect "already voted") and by admins. The owner may also **lock** it once,
   at any status: an update that only adds `lockedAt == request.time` (owner
   decision, 2026-12-13). A locked ballot's picks can't be updated again.
+- `events/*/voterStats/{randomId}`: anyone signed in may create one while the status
+  is `voting` or `results` (`startedAt` and `updatedAt` = server time) and update it
+  (keeping `startedAt` and `device`, `updatedAt` = server time). Fields and the device
+  map are limited to the record's own keys; counts are ints; `screenMs` has at most 60
+  screens. No delete. Admins read. Like `viewers`, only someone holding the random id
+  can find a record to update.
 - `events/*/whoMadeWhat/*`: no client writes. Readable by admins, by everyone once
   results open, and before that by a signed-in voter whose own ballot has
   `lockedAt` (one extra `get` per read). Baker names stay hidden from anyone who
@@ -867,6 +886,28 @@ A ballot pick for a cookie that has since been deleted is dropped by
 Admins watch `results/live.ballotCount` for the live vote count (one listener,
 one read per update).
 
+### Voting stats (admin)
+
+`/admin/events/:id/stats` (linked from the Voting step) shows how voting went (owner,
+2026-12-14). The owner picked Firestore records over Google Analytics, PostHog or
+Sentry because the numbers have to last a year, to compare with next December; those
+keep event data 2 to 14 months on their free plans.
+
+- **Recording** (`lib/voterStats.ts`, all fire and forget, errors swallowed). Opening the
+  ballot creates the record (with `loadMs`, time from the navigation to the first ballot
+  screen) or adds a visit. `useScreenTime` marks each ballot screen (a category's id, or
+  `review`) as seen on arrival with `increment(0)`, so a voter who closes the tab still
+  shows where they stopped, then adds the time it was on screen and visible when the
+  voter leaves it. Sending adds `sentAt`, `sendMs`, skipped bonus categories and
+  whether Best overall used "Choose your own"; a failed send, an edit from the review,
+  "Skip to results" and a change from the waiting room are counted too.
+- **Summary** (`summarizeVoterStats` in `packages/shared`): started and sent, median
+  time on screen and clock time to send, median load and send time, a funnel of every
+  screen (reached, stopped there without sending, median time), device tallies and the
+  habit counts. Medians leave out 0 ms (time never saved). Records only start with this
+  release, so earlier events show the empty state.
+- **Reads.** The page reads the records once (`getDocs`) rather than listening.
+
 ### War room (admin)
 
 `/admin/events/:id/war-room` shows Ballots in (`results/live.ballotCount`), Voting now
@@ -914,7 +955,7 @@ and a US map of where ballots came from (owner, 2026-12-12).
 | Photo egress (200 voters × 15 photos) | ~1.4 GB   | 100 GB/month |
 | Hosting transfer (~300 KB gz × 200)   | ~60 MB    | 360 MB/day   |
 | Firestore reads (tally + listeners)   | ~30K      | 50K/day      |
-| Firestore writes (+ visit beats)      | ~3K       | 20K/day      |
+| Firestore writes (+ visits, stats)    | ~10K      | 20K/day      |
 | Function invocations                  | ~450      | 2M/month     |
 | reCAPTCHA assessments (App Check)     | ~200–400  | 10K/month    |
 
@@ -928,6 +969,10 @@ The war room adds about one visit write per open voter page per minute (200 vote
 × ~10 minutes ≈ 2K writes) and the same in reads for each admin watching it, plus one
 callable and two writes per ballot, and one callable (one ipwho.is lookup) per tab that
 opens the link.
+
+Voting stats add about two writes per ballot screen per voter (arrive, leave), so
+200 voters × 17 screens ≈ 7K writes, plus one read per voter each time an admin opens
+the stats page.
 
 Set a Google Cloud budget alert (e.g. $1) on the Blaze project as a tripwire.
 

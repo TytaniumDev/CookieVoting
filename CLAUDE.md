@@ -117,6 +117,7 @@ Paths are under `apps/web/src/` unless stated. Routes are in `app/routes.ts`.
 | Voter flow (link → category 1 → review → submit)                     | `pages/voter/{VoterEventPage,BallotFlow,CategoryStep}.tsx`; screen order `ballotScreen.ts`; draft in `lib/ballotDraft.ts`; write in `lib/ballots.ts`; components `CategoryBallot`, `MedalButtons`, `CookieCarousel`, `BonusPicker`, `BallotReview` |
 | Waiting page and "See who made what"                                 | `pages/voter/{WaitingRoom,WhoMadeWhatPage}.tsx`; components `WaitingScene`, `WhoMadeWhat`                                                                                                                                                          |
 | Results page (ornaments, reveal, breakdown pop-up)                   | `pages/voter/{ResultsPage,RevealSlide}.tsx`; components `Ornaments`, `CategoryResults`, `BakerLeaderboard`, `VoteBreakdown`, `SlideShow`                                                                                                           |
+| Voting stats (per-voter timing, drop-off, devices)                   | recorded by `lib/voterStats.ts`, `useScreenTime.ts`, `device.ts`; page `pages/admin/VotingStatsPage.tsx`, component `VotingStats`; summary `packages/shared/src/voterStats.ts`                                                                     |
 | Pop-ups and Back button                                              | `lib/useBackToClose.ts`, `useSwipeToClose.ts`; components `BottomSheet`, `ConfirmDialog`                                                                                                                                                           |
 | Firestore reads (hooks) and writes                                   | `lib/data.ts` (read hooks), `lib/mutations.ts` (admin writes), `lib/useSubscription.ts`                                                                                                                                                            |
 | Pure domain logic (ballot rules, Borda, plates, categories, tallies) | `packages/shared/src/` (`ballot`, `scoring`, `plates`, `categories`, `cookies`, `whoMadeWhat`, `shuffle`, `status`, types in `types.ts`)                                                                                                           |
@@ -129,7 +130,8 @@ Paths are under `apps/web/src/` unless stated. Routes are in `app/routes.ts`.
 and under an event: `categories/{id}` (`name`, `order`, optional `bonus`), `plates/{id}` (photo,
 `cookies[]` with boxes, `cookieCategories`), `private/setup` (admin only: `bakerIds`,
 `cookieBakers`, `plateBakers`), `ballots/{uid}` (one per voter), `results/live` and
-`whoMadeWhat/live` (written only by Cloud Functions), `votePins/{id}` (admin), `viewers/{randomId}` (admin; "here now" visits).
+`whoMadeWhat/live` (written only by Cloud Functions), `votePins/{id}` (admin), `viewers/{randomId}` (admin; "here now" visits),
+`voterStats/{randomId}` (admin; anonymous per-voter timing, drop-off and device stats).
 
 ### Running one test
 

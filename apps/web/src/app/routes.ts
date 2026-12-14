@@ -66,6 +66,13 @@ export const routes: RouteObject[] = [
                     Component: (await import('../pages/admin/WarRoomPage.tsx')).WarRoomPage,
                   })),
               },
+              {
+                path: '/admin/events/:eventId/stats',
+                lazy: () =>
+                  loadChunk(async () => ({
+                    Component: (await import('../pages/admin/VotingStatsPage.tsx')).VotingStatsPage,
+                  })),
+              },
             ],
           },
           {
