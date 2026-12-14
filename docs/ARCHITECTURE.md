@@ -146,13 +146,18 @@ events/{eventId}/plates/{plateId}       one per photo                  public re
     photo: { path, url, width, height },
     cookies: [{ id, box: { x, y, width, height } }],    // box normalised 0..1
     cookieCategories: { [cookieId]: categoryId },
-    categoryId?: string | null }                        // "whole photo is" category, or mixed
+    categoryId?: string | null,                         // "whole photo is" category, or mixed
+    formLabels?: string[],                              // imported photo: labels drawn on it (1, 2… / A, B…)
+    cookieLabels?: { [cookieId]: label } }              // imported photo: each boxed cookie's label
 
 events/{eventId}/private/setup                                         admin only
   { bakerIds: string[],                                 // event roster
     cookieBakers: { [cookieId]: bakerId },
     plateBakers?: { [plateId]: bakerId },               // "whole photo is" baker
     assignments?: legacy { [categoryId]: { [cookieId]: bakerId } } }
+
+events/{eventId}/private/import                                        admin only
+  { responses: [{ [plateId]: label }] }                 // past year's Google Form votes, one per response
 ```
 
 **Photos are separate from categories (owner decision, 2026-12-12).** A photo may be
@@ -870,6 +875,18 @@ voters' ballots. It runs `tallyResults` from `packages/shared` and writes
 - a category written (added, renamed, reordered, deleted)
 - a plate written (cookies boxed or removed, a cookie's category changed)
 - event `status` changed
+- `private/import` written (a past year's votes imported)
+
+**Past years from Google Forms (owner, 2026-12-14).** Earlier contests ran on Google
+Forms: one question per photo, a label (1, 2… or A, B…) drawn by each cookie, one
+favourite per photo. A one-off (owner: only 2023–2025 need it): a session turned each form
+and its responses into an import file (`PastEventImport`, kept out of the repo because it
+holds votes); the admin page `/admin/import` makes a `closed` event from it, dated when it was
+held, with a category and a plate per question and the responses in `private/import`. The
+admin then boxes each photo's cookies in label order (each new box takes the next free
+label, `labelNewCookies`) and tags bakers as usual. The tally adds one ballot per response
+(`importedBallots`): each pick is a 1st place for the cookie with that label, so the winners
+match the form's, and picks of cookies not boxed yet wait until they are.
 
 Recomputing from scratch is idempotent and self-healing. It costs about N reads
 per ballot (~20K reads for a 200-voter event, within the 50K/day free quota).

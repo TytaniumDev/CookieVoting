@@ -1,5 +1,6 @@
 import {
   isLegacyEvent,
+  labelNewCookies,
   legacyMigration,
   mergeCookieEdits,
   newBonusDetails,
@@ -279,9 +280,26 @@ export async function saveCookies(
   await runTransaction(db, async (tx) => {
     const plate = (await tx.get(plateRef)).data() as PlateDoc | undefined
     if (!plate) return
+    const cookies = mergeCookieEdits(base, next, plate.cookies)
+    const stored = new Set(plate.cookies.map((c) => c.id))
+    const kept = new Set(cookies.map((c) => c.id))
+    // On a photo imported from a Google Form, new boxes take the next free labels.
+    const labels = plate.formLabels
+      ? labelNewCookies(
+          plate.formLabels,
+          Object.fromEntries(
+            Object.entries(plate.cookieLabels ?? {}).filter(([id]) => kept.has(id)),
+          ),
+          cookies.filter((c) => !stored.has(c.id)).map((c) => c.id),
+        )
+      : {}
     tx.update(plateRef, {
-      cookies: mergeCookieEdits(base, next, plate.cookies),
+      cookies,
       ...Object.fromEntries(removedIds.map((id) => [`cookieCategories.${id}`, deleteField()])),
+      ...(plate.formLabels && {
+        ...Object.fromEntries(removedIds.map((id) => [`cookieLabels.${id}`, deleteField()])),
+        ...Object.fromEntries(Object.entries(labels).map(([id, l]) => [`cookieLabels.${id}`, l])),
+      }),
     })
     if (removedIds.length > 0) {
       tx.update(

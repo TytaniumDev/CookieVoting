@@ -1305,3 +1305,18 @@ Adding admins needs no owner step: see SETUP.md §9.
   (voter stats block), stories `VotingStats/*`.
 - Next time: stats start with this release, so this year's earlier ballots aren't in them.
   A year-over-year comparison could put two events side by side.
+
+### Session — 2026-12-14 (past years from Google Forms)
+
+- Owner asked to bring the 2023–2025 Google Forms contests in so their results show on the
+  results page; the owner tags the cookies. See ARCHITECTURE.md → Scoring → Past years.
+- A one-off for those three years, not a general tool (owner). New:
+  `packages/shared/src/formsImport.ts` (file format, label assignment, imported ballots), admin
+  page `/admin/import` (`PastYearImport` component, `lib/importPastEvent.ts`), trigger
+  `onImportedVotesWritten`, label on each box of an imported photo.
+- Tests: unit (`formsImport.test.ts`, `tallyInput.test.ts`),
+  stories `PastYearImport/*`, E2E `import.spec.ts`.
+- Responses are private to the form owner, so the import files are built in the session
+  from the CSVs the owner downloads and handed over in project files, never committed (the
+  repo is public).
+- Next time: the 2025 form's free-text "favourite overall" answers aren't imported.

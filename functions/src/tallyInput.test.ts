@@ -97,4 +97,21 @@ describe('buildTallyInput', () => {
     expect(input.cookieBakers).toEqual({ a1: 'ann' })
     expect(input.ballots).toHaveLength(1)
   })
+
+  it('adds votes imported from a Google Form as ballots after the real ones', () => {
+    const input = buildTallyInput({
+      categories: [{ id: 'a', data: category('Stars', 0) }],
+      plates: [
+        {
+          id: 'p1',
+          data: { ...plate(0, { a1: 'a', a2: 'a' }), cookieLabels: { a1: 'A', a2: 'B' } },
+        },
+      ],
+      setup: undefined,
+      bakerNames: new Map(),
+      ballots: [{ a: ['a1'] }],
+      importedResponses: [{ p1: 'B' }, { p1: 'C' }],
+    })
+    expect(input.ballots).toEqual([{ a: ['a1'] }, { a: ['a2'] }, {}])
+  })
 })

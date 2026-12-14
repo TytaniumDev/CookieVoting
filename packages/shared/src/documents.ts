@@ -3,6 +3,7 @@
  * Timestamps are generic so this package stays free of Firebase SDK types: the web
  * app and Cloud Functions plug in their own SDK's `Timestamp`.
  */
+import type { ImportedResponse } from './formsImport.ts'
 import type {
   BakerStanding,
   BallotRankings,
@@ -27,6 +28,7 @@ export const paths = {
   plates: (eventId: string) => `events/${eventId}/plates`,
   plate: (eventId: string, plateId: string) => `events/${eventId}/plates/${plateId}`,
   setup: (eventId: string) => `events/${eventId}/private/setup`,
+  importedVotes: (eventId: string) => `events/${eventId}/private/import`,
   ballots: (eventId: string) => `events/${eventId}/ballots`,
   ballot: (eventId: string, uid: string) => `events/${eventId}/ballots/${uid}`,
   results: (eventId: string) => `events/${eventId}/results/live`,
@@ -138,6 +140,14 @@ export interface PlateDoc {
    * category, and the Cookies step only asks for bakers. Null or absent: mixed.
    */
   categoryId?: string | null
+  /**
+   * Set on a photo imported from a past year's Google Form: the labels drawn by its
+   * cookies (1, 2… or A, B…), which the form's votes name. Cookies boxed on it take the
+   * next free label (`labelNewCookies`).
+   */
+  formLabels?: string[]
+  /** cookieId -> its label from `formLabels`, on an imported photo. */
+  cookieLabels?: Record<string, string>
 }
 
 /** `events/{eventId}/private/setup`: hidden from voters until results open. */
@@ -156,6 +166,15 @@ export interface SetupDoc {
    * `cookieBakers()`, which merges it in.
    */
   assignments?: Record<string, Record<string, string>>
+}
+
+/**
+ * `events/{eventId}/private/import`: the votes of a past year imported from Google Forms
+ * (`PastEventImport`). The results count each response as a ballot (`importedBallots`).
+ */
+export interface ImportedVotesDoc {
+  /** One per form response: plateId -> the label picked on that photo. */
+  responses: ImportedResponse[]
 }
 
 /** `events/{eventId}/ballots/{uid}` */

@@ -136,6 +136,14 @@ export function AdminHomePage() {
           ))}
         </ul>
       )}
+      {events.status === 'ready' && (
+        <p className="text-ink-muted">
+          Have results from an old Google Form?{' '}
+          <Link to="/admin/import" className="font-bold text-primary underline">
+            Import a past year
+          </Link>
+        </p>
+      )}
     </section>
   )
 }

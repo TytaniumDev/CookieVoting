@@ -26,6 +26,12 @@ export const onSetupWritten = onDocumentWritten('events/{eventId}/private/setup'
   recompute(event.params.eventId, 'setup'),
 )
 
+/** Votes were imported from a past year's Google Form. */
+export const onImportedVotesWritten = onDocumentWritten(
+  'events/{eventId}/private/import',
+  (event) => recompute(event.params.eventId, 'import'),
+)
+
 /** A category was added, renamed, reordered or deleted. */
 export const onCategoryWritten = onDocumentWritten(
   'events/{eventId}/categories/{categoryId}',

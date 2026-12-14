@@ -5,6 +5,7 @@ import {
   type BakerDoc,
   type BallotDoc,
   type CategoryDoc,
+  type ImportedVotesDoc,
   type PlateDoc,
   type ResultsDoc,
   type SetupDoc,
@@ -29,11 +30,12 @@ export type RecomputeOutcome = 'written' | 'skipped-stale'
 export async function recomputeResults(db: Firestore, eventId: string): Promise<RecomputeOutcome> {
   const { input, readTime } = await db.runTransaction(
     async (tx) => {
-      const [categoriesSnap, platesSnap, setupSnap, ballotsSnap] = await Promise.all([
+      const [categoriesSnap, platesSnap, setupSnap, ballotsSnap, importSnap] = await Promise.all([
         tx.get(db.collection(paths.categories(eventId))),
         tx.get(db.collection(paths.plates(eventId))),
         tx.get(db.doc(paths.setup(eventId))),
         tx.get(db.collection(paths.ballots(eventId))),
+        tx.get(db.doc(paths.importedVotes(eventId))),
       ])
       const setup = setupSnap.data() as SetupDoc | undefined
       const bakerRefs = (setup?.bakerIds ?? []).map((id) => db.doc(paths.baker(id)))
@@ -56,6 +58,7 @@ export async function recomputeResults(db: Firestore, eventId: string): Promise<
           setup,
           bakerNames,
           ballots: ballotsSnap.docs.map((doc) => (doc.data() as BallotDoc<Timestamp>).rankings),
+          importedResponses: (importSnap.data() as ImportedVotesDoc | undefined)?.responses,
         }),
       }
     },
