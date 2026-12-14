@@ -8,7 +8,9 @@ import {
 import {
   deleteDoc,
   doc,
+  FieldPath,
   getDoc,
+  increment,
   serverTimestamp,
   setDoc,
   Timestamp,
@@ -424,5 +426,86 @@ describe('war room', () => {
     await assertFails(deleteDoc(visit))
     await assertFails(getDoc(visit))
     await assertSucceeds(getDoc(doc(admin(), 'events/voting-event/viewers/v1')))
+  })
+})
+
+describe('voter stats', () => {
+  const newStats = () => ({
+    startedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    device: { kind: 'phone', os: 'iOS', browser: 'Safari', installed: false, screenWidth: 390 },
+    visits: 1,
+    loadMs: 2400,
+    screenMs: {},
+    reviewEdits: 0,
+    sendFailures: 0,
+    changesAfterSending: 0,
+  })
+
+  it('lets a voter make their record and add to it, and only admins read it', async () => {
+    const stats = doc(voter(), 'events/voting-event/voterStats/s1')
+    await assertSucceeds(setDoc(stats, newStats()))
+    await assertSucceeds(
+      updateDoc(
+        stats,
+        new FieldPath('screenMs', 'choc'),
+        increment(12_000),
+        'visits',
+        increment(1),
+        'updatedAt',
+        serverTimestamp(),
+      ),
+    )
+    await assertSucceeds(
+      updateDoc(stats, {
+        sentAt: serverTimestamp(),
+        sendMs: 800,
+        bonusSkipped: 0,
+        choseOwn: false,
+        updatedAt: serverTimestamp(),
+      }),
+    )
+    // Another voter who knows the id may add to it too: it's a random id only the page has.
+    await assertSucceeds(
+      updateDoc(doc(voter('voter-2'), 'events/voting-event/voterStats/s1'), {
+        reviewEdits: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    )
+    await assertFails(getDoc(stats))
+    await assertFails(deleteDoc(stats))
+    await assertSucceeds(getDoc(doc(admin(), 'events/voting-event/voterStats/s1')))
+  })
+
+  it('makes records only while voting is open, and only signed in', async () => {
+    await assertSucceeds(
+      setDoc(doc(voter(), 'events/results-event/voterStats/s1'), {
+        ...newStats(),
+        choseResults: true,
+      }),
+    )
+    await assertFails(setDoc(doc(voter(), 'events/setup-event/voterStats/s1'), newStats()))
+    await assertFails(setDoc(doc(voter(), 'events/closed-event/voterStats/s1'), newStats()))
+    await assertFails(setDoc(doc(anonymous(), 'events/voting-event/voterStats/s1'), newStats()))
+  })
+
+  it('keeps records to their shape', async () => {
+    const stats = doc(voter(), 'events/voting-event/voterStats/s1')
+    await assertFails(setDoc(stats, { ...newStats(), uid: 'voter-1' }))
+    await assertFails(setDoc(stats, { ...newStats(), startedAt: Timestamp.fromMillis(0) }))
+    await assertFails(
+      setDoc(stats, {
+        ...newStats(),
+        device: { ...newStats().device, userAgent: 'Mozilla/5.0 (iPhone)' },
+      }),
+    )
+    await assertSucceeds(setDoc(stats, newStats()))
+    await assertFails(
+      updateDoc(stats, { startedAt: Timestamp.fromMillis(0), updatedAt: serverTimestamp() }),
+    )
+    await assertFails(updateDoc(stats, { 'device.kind': 'computer', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(stats, { visits: 'lots', updatedAt: serverTimestamp() }))
+    // Every change stamps updatedAt.
+    await assertFails(updateDoc(stats, { visits: increment(1) }))
   })
 })

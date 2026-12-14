@@ -1,4 +1,10 @@
-import type { BallotRankings, CategoryPlaces, CategoryRanking } from '@cookie-voting/shared'
+import {
+  firstPlaces,
+  REVIEW_SCREEN,
+  type BallotRankings,
+  type CategoryPlaces,
+  type CategoryRanking,
+} from '@cookie-voting/shared'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Alert } from '../../components/Alert/Alert.tsx'
@@ -16,8 +22,16 @@ import { recordVoteLocation } from '../../lib/warRoom.ts'
 import type { Event } from '../../lib/data.ts'
 import { reconnectFirestore } from '../../lib/firebase.ts'
 import { reportError, reportSlow } from '../../lib/monitoring.ts'
+import { useScreenTime } from '../../lib/useScreenTime.ts'
 import { useTakingLong } from '../../lib/useTakingLong.ts'
 import { useTimedWait } from '../../lib/useTimedWait.ts'
+import {
+  recordBallotOpened,
+  recordReviewEdit,
+  recordScreenTime,
+  recordSendFailure,
+  recordSent,
+} from '../../lib/voterStats.ts'
 import {
   atFromParams,
   paramsFor,
@@ -139,6 +153,14 @@ export function BallotFlow({
     saveBallotDraft(event.id, uid, { medals, at })
   }, [event.id, uid, medals, at])
 
+  // The Voting stats page (`lib/voterStats.ts`): visits, and time on each screen.
+  useEffect(() => {
+    recordBallotOpened(event.id, uid)
+  }, [event.id, uid])
+  useScreenTime(category?.id ?? REVIEW_SCREEN, (screen, ms) =>
+    recordScreenTime(event.id, uid, screen, ms),
+  )
+
   useEffect(() => {
     if (slow) reportSlow('submit-ballot')
   }, [slow])
@@ -148,16 +170,27 @@ export function BallotFlow({
     setError(null)
     onSubmit?.()
     const ballot: BallotRankings = Object.fromEntries(categories.map((c) => [c.id, rankingFor(c)]))
+    const sendStarted = performance.now()
     try {
       // Resolves once the server has it; the page then moves on to the thank-you screen
       // without waiting for the ballot listener, which a stalled connection can hold up.
       const rankings = await submitBallot(event.id, uid, ballot)
+      recordSent(event.id, uid, {
+        sendMs: performance.now() - sendStarted,
+        bonusSkipped: categories.filter((c) => c.bonus && rankingFor(c).length === 0).length,
+        // Best overall's own choice: a cookie that isn't one of their 1st places.
+        choseOwn: categories.some(
+          (c) =>
+            c.fromFirstPlaces && rankingFor(c).some((id) => !firstPlaces(medals, c.id).has(id)),
+        ),
+      })
       clearBallotDraft(event.id, uid)
       // A pin on the admins' war room map; nothing waits for it.
       void recordVoteLocation(event.id)
       // The page then leaves the ballot's screens (`useLeaveBallotScreens`).
       onSent(rankings)
     } catch (e) {
+      recordSendFailure(event.id, uid)
       const code = (e as { code?: string }).code
       // Voting closing first is expected; anything else is a vote the voter couldn't send.
       if (code !== 'permission-denied') reportError(e, 'submit-ballot')
@@ -205,7 +238,10 @@ export function BallotFlow({
         <BallotReview
           categories={categories}
           rankings={Object.fromEntries(categories.map((c) => [c.id, rankingFor(c)]))}
-          onEdit={(index) => setScreen(index, true)}
+          onEdit={(index) => {
+            recordReviewEdit(event.id, uid)
+            setScreen(index, true)
+          }}
           onSubmit={() => void submit()}
           submitting={submitting}
         />

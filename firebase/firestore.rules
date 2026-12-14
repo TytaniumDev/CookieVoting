@@ -135,6 +135,42 @@ service cloud.firestore {
           && request.resource.data.lastSeen == request.time;
       }
 
+      // Voting stats (owner, 2026-12-14): how each voter got through the ballot, for the
+      // admins' Voting stats page. The page makes its record under a random id that only it
+      // knows (not its uid, so stats can't be tied to a ballot) and adds to it as the voter
+      // goes. Only admins can read them. Shapes are checked loosely: it's a tally, not a vote.
+      match /voterStats/{statsId} {
+        function validStats() {
+          let data = request.resource.data;
+          return data.keys().hasOnly(['startedAt', 'updatedAt', 'device', 'visits', 'loadMs',
+              'screenMs', 'reviewEdits', 'sendFailures', 'sentAt', 'sendMs', 'bonusSkipped',
+              'choseOwn', 'choseResults', 'changesAfterSending'])
+            && data.updatedAt == request.time
+            && data.device is map
+            && data.device.keys().hasOnly(['kind', 'os', 'browser', 'installed', 'screenWidth'])
+            && data.device.kind in ['phone', 'tablet', 'computer']
+            && data.device.os is string && data.device.os.size() <= 20
+            && data.device.browser is string && data.device.browser.size() <= 20
+            && data.device.installed is bool
+            && data.device.screenWidth is number
+            && data.visits is int
+            && data.screenMs is map && data.screenMs.size() <= 60
+            && data.reviewEdits is int
+            && data.sendFailures is int
+            && data.changesAfterSending is int
+            && (!('sentAt' in data) || data.sentAt is timestamp);
+        }
+        allow read: if isAdmin();
+        allow create: if signedIn()
+          && eventStatus(eventId) in ['voting', 'results']
+          && validStats()
+          && request.resource.data.startedAt == request.time;
+        allow update: if signedIn()
+          && validStats()
+          && request.resource.data.startedAt == resource.data.startedAt
+          && request.resource.data.device == resource.data.device;
+      }
+
       // Which baker made each cookie, without votes (Cloud Functions write it with the
       // results). Before results open, only voters who have locked their picks may read it
       // (owner, 2026-12-13), so nobody changes a vote after seeing who made what.

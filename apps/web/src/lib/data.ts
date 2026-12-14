@@ -13,6 +13,7 @@ import {
   type PlateDoc,
   type ResultsDoc,
   type ViewerDoc,
+  type VoterStatsDoc,
   type VotePinDoc,
   type SetupDoc,
   type WhoMadeWhatDoc,
@@ -54,6 +55,7 @@ export type Results = ResultsDoc<Timestamp>
 export type WhoMadeWhat = WhoMadeWhatDoc<Timestamp>
 export type VotePin = WithId<VotePinDoc<Timestamp>>
 export type Viewer = WithId<ViewerDoc<Timestamp>>
+export type VoterStats = WithId<VoterStatsDoc<Timestamp>>
 
 /**
  * Types documents as the shapes in docs/ARCHITECTURE.md. Rules and Cloud Functions keep
@@ -96,6 +98,8 @@ export const refs = {
     collection(db, paths.votePins(eventId)).withConverter(converter<VotePinDoc<Timestamp>>()),
   viewers: (eventId: string) =>
     collection(db, paths.viewers(eventId)).withConverter(converter<ViewerDoc<Timestamp>>()),
+  voterStats: (eventId: string) =>
+    collection(db, paths.voterStats(eventId)).withConverter(converter<VoterStatsDoc<Timestamp>>()),
 }
 
 /** Listens to one document; `null` when it doesn't exist. */
@@ -268,6 +272,25 @@ export function useViewers(eventId: string): Subscription<Viewer[]> {
     watchQuery(query(refs.viewers(eventId), where('lastSeen', '>', since))),
     `viewers/${eventId}`,
   )
+}
+
+/**
+ * Every voter's stats for the Voting stats page (admin only). Read once rather than
+ * listened to: they're for looking back on, and a live page would read every voter's
+ * record again each time one moves on a screen.
+ */
+export function useVoterStats(eventId: string): Subscription<VoterStats[]> {
+  return useSubscription<VoterStats[]>((onData, onError) => {
+    let active = true
+    getDocs(refs.voterStats(eventId))
+      .then((snapshot) => {
+        if (active) onData(snapshot.docs.map((d) => d.data()))
+      })
+      .catch((error: Error) => active && onError(error))
+    return () => {
+      active = false
+    }
+  }, `voterStats/${eventId}`)
 }
 
 /**

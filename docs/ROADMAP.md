@@ -1289,3 +1289,17 @@ Adding admins needs no owner step: see SETUP.md §9.
   (`lib/usePageVisible.ts`), and `startWait` makes each wait its own transaction.
 - Not changed: App Check stays enforced (owner decision, 2026-12-13); the LCP monitor still
   counts results-page loads, whose reveal pushes LCP past 6 s.
+
+### Session — 2026-12-14 (voting stats)
+
+- Owner asked for analytics on the voting page for next year: time to vote, drop-offs,
+  devices. Compared Google Analytics, PostHog, Sentry and Plausible; free plans keep event
+  data 30 days to 14 months, so the owner picked Firestore records, which last.
+- New `events/{id}/voterStats/{randomId}` (anonymous, not the uid), recorded by
+  `lib/voterStats.ts` and `useScreenTime`; device from `lib/device.ts`. New admin page
+  `/admin/events/:id/stats` (Voting step → Voting stats) with `VotingStats`. Summary logic
+  in `packages/shared/src/voterStats.ts`. See ARCHITECTURE.md → Voting stats.
+- Tests: unit (`voterStats.test.ts`, `device.test.ts`, `useScreenTime.test.tsx`), rules
+  (voter stats block), stories `VotingStats/*`.
+- Next time: stats start with this release, so this year's earlier ballots aren't in them.
+  A year-over-year comparison could put two events side by side.

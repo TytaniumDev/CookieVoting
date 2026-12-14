@@ -155,6 +155,12 @@ export function VotingStep({
         >
           Open the war room
         </Link>
+        <Link
+          to={`/admin/events/${event.id}/stats`}
+          className={buttonClasses({ variant: 'secondary' })}
+        >
+          Voting stats
+        </Link>
         {event.status !== 'voting' && (
           <Link to={`/event/${event.id}/results`} className={buttonClasses()}>
             See results

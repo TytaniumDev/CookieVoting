@@ -23,6 +23,7 @@ import { reconnectFirestore } from '../../lib/firebase.ts'
 import { reportError, reportSlow } from '../../lib/monitoring.ts'
 import { useTakingLong } from '../../lib/useTakingLong.ts'
 import { useTimedWait } from '../../lib/useTimedWait.ts'
+import { recordChangeAfterSending } from '../../lib/voterStats.ts'
 import type { VotableCategory } from './BallotFlow.tsx'
 import { CategoryStep } from './CategoryStep.tsx'
 import { placesIn, withFirstPlaces } from './ballotScreen.ts'
@@ -156,6 +157,7 @@ export function WaitingRoom({
     const ranking = places.filter((id) => id !== null)
     try {
       await updateBallotCategory(event.id, uid, category.id, ranking)
+      recordChangeAfterSending(event.id, uid)
       setSavedEdits((edits) => ({ ...edits, [category.id]: ranking }))
       close()
     } catch (e) {

@@ -15,6 +15,7 @@ import { useVoter } from '../../lib/auth.ts'
 import { loadBallotDraft } from '../../lib/ballotDraft.ts'
 import { useBallot, useCategories, useEvent, useEventPlates } from '../../lib/data.ts'
 import { hasSkippedVoting, skipVoting } from '../../lib/skippedVoting.ts'
+import { recordChoseResults } from '../../lib/voterStats.ts'
 import { useWarRoomVisit } from '../../lib/warRoom.ts'
 import { BallotFlow, type VotableCategory } from './BallotFlow.tsx'
 import { cameFromResults } from './fromResults.ts'
@@ -147,6 +148,7 @@ export function VoterEventPage() {
         onVote={() => setChosenToVote(true)}
         onSkipToResults={() => {
           skipVoting(eventId, uid!)
+          recordChoseResults(eventId, uid!)
           setSkipped(true)
         }}
       />

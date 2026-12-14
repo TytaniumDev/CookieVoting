@@ -35,6 +35,8 @@ export const paths = {
   votePinMarker: (eventId: string, uid: string) => `events/${eventId}/votePinMarkers/${uid}`,
   viewers: (eventId: string) => `events/${eventId}/viewers`,
   viewer: (eventId: string, viewerId: string) => `events/${eventId}/viewers/${viewerId}`,
+  voterStats: (eventId: string) => `events/${eventId}/voterStats`,
+  voterStat: (eventId: string, statsId: string) => `events/${eventId}/voterStats/${statsId}`,
   platePhoto: (eventId: string, fileName: string) => `events/${eventId}/plates/${fileName}`,
 } as const
 
@@ -231,4 +233,63 @@ export interface VotePinDoc<T> {
 export interface ViewerDoc<T> {
   location: VoteLocation | null
   lastSeen: T
+}
+
+/** What kind of device a voter used, from its browser (`describeDevice` in the web app). */
+export interface VoterDevice {
+  kind: 'phone' | 'tablet' | 'computer'
+  /** `iOS`, `iPadOS`, `Android`, `Windows`, `macOS`, `ChromeOS`, `Linux` or `Other`. */
+  os: string
+  /**
+   * `Safari`, `Chrome`, `Firefox`, `Edge`, `Samsung Internet`, `In-app` (a link opened
+   * inside Facebook, Instagram, …) or `Other`.
+   */
+  browser: string
+  /** Opened from the home screen (an installed web app) rather than in a browser tab. */
+  installed: boolean
+  /** Screen width in CSS pixels. */
+  screenWidth: number
+}
+
+/**
+ * `events/{eventId}/voterStats/{statsId}`: how one voter got through the ballot, for the
+ * admins' Voting stats page (owner, 2026-12-14: see next year how long voting took, where
+ * people stopped and which devices they used). One per voter and browser, under a random
+ * id that only that browser knows (not the voter's uid, so it can't be tied to a ballot).
+ * Admins read it; nobody else can.
+ */
+export interface VoterStatsDoc<T> {
+  /** When the voter first opened the ballot (or chose the results instead). */
+  startedAt: T
+  updatedAt: T
+  device: VoterDevice
+  /** Page loads that showed the ballot, counting reloads and coming back later. */
+  visits: number
+  /**
+   * Milliseconds from opening the link to the first ballot screen, on the first visit.
+   * Absent when the voter came from another page of the app.
+   */
+  loadMs?: number
+  /**
+   * Milliseconds on screen per ballot screen, by category id, plus `review`
+   * (`REVIEW_SCREEN`). A screen is listed once the voter has seen it. Time with the page in
+   * the background doesn't count.
+   */
+  screenMs: Record<string, number>
+  /** Times the voter went back to a category from the review. */
+  reviewEdits: number
+  /** Sends that failed (connection trouble or voting closed first). */
+  sendFailures: number
+  /** Set once the ballot was sent. */
+  sentAt?: T
+  /** Milliseconds sending took (until the server had the ballot). */
+  sendMs?: number
+  /** Bonus categories the voter skipped, as sent. */
+  bonusSkipped?: number
+  /** In Best overall, the voter chose a cookie with "Choose your own". */
+  choseOwn?: boolean
+  /** The voter chose the results instead of voting (results were already open). */
+  choseResults?: boolean
+  /** Categories the voter changed from the waiting room after sending. */
+  changesAfterSending: number
 }
