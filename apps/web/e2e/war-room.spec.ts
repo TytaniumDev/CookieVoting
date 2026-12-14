@@ -30,7 +30,7 @@ test('the war room shows ballots, places and voters on the site live', async ({
   // From the dashboard's live event card.
   await page
     .locator('div', {
-      has: page.getByRole('heading', { name: 'Christmas Cookie Bake-Off 2025' }),
+      has: page.getByRole('heading', { name: 'Christmas Cookie Decorating Contest 2025' }),
     })
     .getByRole('link', { name: 'War room' })
     .last()

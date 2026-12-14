@@ -22,7 +22,7 @@ test('an iPhone loads the event over long polling and votes', async ({ page }) =
     if (isListenAnswer(request)) answers.push(new URL(request.url()).searchParams.get('CI')!)
   })
 
-  await page.goto('/event/bake-off-2025')
+  await page.goto('/event/decorating-contest-2025')
   const categories = ['Gingerbread People', 'Stars', 'Candy Canes', 'Stockings', 'Trees', 'Cats']
   await voteEverywhere(page, categories, [1, 2, 3])
   await expect(page.getByRole('heading', { name: 'Your picks' })).toBeVisible()

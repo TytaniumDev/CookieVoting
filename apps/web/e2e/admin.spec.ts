@@ -20,12 +20,14 @@ test('people who are not admins are turned away', async ({ page }) => {
 })
 
 test('an admin creates an event and manages its bakers', async ({ page }, testInfo) => {
-  const eventName = `E2E Bake-Off ${testInfo.project.name} ${Date.now()}`
+  const eventName = `E2E Decorating Contest ${testInfo.project.name} ${Date.now()}`
   const newBaker = `Zed ${testInfo.project.name} ${Date.now()}`
 
   await signInAs(page, 'admin@example.com')
   await expect(page.getByRole('heading', { name: 'Your events' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /christmas cookie bake-off 2025/i })).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: /christmas cookie decorating contest 2025/i }),
+  ).toBeVisible()
 
   await page.getByRole('link', { name: 'New event' }).click()
   await page.getByLabel('Event name').fill(eventName)

@@ -7,7 +7,7 @@ import { giveMedal, voteEverywhere } from './ballot.ts'
 test('a voter ranks every category and submits once', async ({ page }) => {
   // The link opens straight on the first category (no start page), with no Back button.
   await page.goto('/event/decorating-contest-2025')
-  await expect(page.getByRole('banner')).toContainText('Christmas Cookie Bake-Off 2025')
+  await expect(page.getByRole('banner')).toContainText('Christmas Cookie Decorating Contest 2025')
   await expect(page.getByText('Category 1 of 6')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeHidden()
   // Safari 26 tints its toolbars from the page background: cranberry on the ballot.

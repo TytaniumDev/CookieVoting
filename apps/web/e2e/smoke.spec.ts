@@ -9,7 +9,7 @@ test('the web app manifest is linked and served, for Add to Home Screen', async 
   page,
   request,
 }) => {
-  await page.goto('/event/bake-off-2025')
+  await page.goto('/event/decorating-contest-2025')
   const href = await page.locator('link[rel="manifest"]').getAttribute('href')
   const manifest = (await (await request.get(href ?? '')).json()) as Record<string, unknown>
   expect(manifest).toMatchObject({ name: 'Cookie Voting', display: 'standalone' })
