@@ -5,6 +5,7 @@ import {
   getActiveSpan,
   getRootSpan,
   init,
+  SEMANTIC_ATTRIBUTE_SENTRY_OP,
   spanToJSON,
   startInactiveSpan,
   updateSpanName,
@@ -112,6 +113,6 @@ export function namePageLoad(route: string) {
   const active = getActiveSpan()
   if (!active) return
   const root = getRootSpan(active)
-  if (spanToJSON(root).op !== 'pageload') return
+  if (spanToJSON(root).attributes[SEMANTIC_ATTRIBUTE_SENTRY_OP] !== 'pageload') return
   updateSpanName(root, route)
 }
