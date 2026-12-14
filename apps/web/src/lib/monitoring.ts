@@ -2,8 +2,12 @@ import {
   captureException,
   captureMessage,
   consoleLoggingIntegration,
+  getActiveSpan,
+  getRootSpan,
   init,
+  spanToJSON,
   startInactiveSpan,
+  updateSpanName,
 } from '@sentry/react'
 import { reactRouterBrowserTracingIntegration } from '@sentry/react/react-router'
 
@@ -95,4 +99,19 @@ export function reportSlow(action: string) {
 export function startWait(action: string): () => void {
   const span = startInactiveSpan({ name: action, op: 'ui.wait', forceTransaction: true })
   return () => span.end()
+}
+
+/**
+ * Names the page load after `route` if this page took over while it was still running.
+ * A voter who has voted opens the event link and is sent on to the results, so their page
+ * load is traced as the voting page (`/event/:eventId`). The results page holds its photos
+ * back for the timed reveal, so its LCP is the reveal, not a slow load; naming the load
+ * lets Sentry's slow-page monitor leave results pages out (owner decision, 2026-12-14).
+ */
+export function namePageLoad(route: string) {
+  const active = getActiveSpan()
+  if (!active) return
+  const root = getRootSpan(active)
+  if (spanToJSON(root).op !== 'pageload') return
+  updateSpanName(root, route)
 }
