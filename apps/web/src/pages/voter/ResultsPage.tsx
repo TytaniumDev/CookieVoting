@@ -5,7 +5,7 @@ import {
   placedCookies,
   type CookieStanding,
 } from '@cookie-voting/shared'
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { AppBarTitle } from '../../app/AppBarSlot.tsx'
 import { Alert } from '../../components/Alert/Alert.tsx'
@@ -29,6 +29,7 @@ import {
   VoteBreakdown,
   type VoteBreakdownProps,
 } from '../../components/VoteBreakdown/VoteBreakdown.tsx'
+import { namePageLoad } from '../../lib/monitoring.ts'
 import { hasSkippedVoting } from '../../lib/skippedVoting.ts'
 import { useVoter } from '../../lib/auth.ts'
 import { useBallot, useCategories, useEvent, useEventPlates, useResults } from '../../lib/data.ts'
@@ -67,6 +68,8 @@ export function ResultsPage() {
   const { eventId = '' } = useParams()
   // People leave this page open, on a phone or a TV, waiting for and watching the reveal.
   useWakeLock()
+  // A voter sent here from the event link is traced as the results page (see namePageLoad).
+  useEffect(() => namePageLoad('/event/:eventId/results'), [])
   const event = useEvent(eventId)
   const open = event.status === 'ready' && !!event.data && areResultsOpen(event.data.status)
   // Only listen once results are open: until then the rules deny the read.

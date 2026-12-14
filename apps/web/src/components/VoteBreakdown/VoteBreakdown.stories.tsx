@@ -62,7 +62,8 @@ export const OpenAndClose: Story = {
   render: () => <Opener />,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'See the votes' }))
-    await expect(screen.getByRole('dialog', { name: 'Ann' })).toBeVisible()
+    // The sheet opens in an effect after the click (showModal), so wait for it.
+    await expect(await screen.findByRole('dialog', { name: 'Ann' })).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.getByRole('dialog', { hidden: true })).not.toBeVisible())
   },

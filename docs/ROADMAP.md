@@ -1287,8 +1287,10 @@ Adding admins needs no owner step: see SETUP.md §9.
   when Sentry ended the page load.
 - Changes: `useTakingLong` and `useTimedWait` count only time on screen
   (`lib/usePageVisible.ts`), and `startWait` makes each wait its own transaction.
-- Not changed: App Check stays enforced (owner decision, 2026-12-13); the LCP monitor still
-  counts results-page loads, whose reveal pushes LCP past 6 s.
+- Not changed: App Check stays enforced (owner decision, 2026-12-13).
+- Owner chose to stop the slow-page (LCP) monitor counting results pages. Page loads that
+  end on the results page are named `/event/:eventId/results` (`namePageLoad`), and the
+  monitor skips that transaction.
 
 ### Session — 2026-12-14 (voting stats)
 
