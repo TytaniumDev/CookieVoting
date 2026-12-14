@@ -2,10 +2,10 @@ import type { EventPlate } from './plates.ts'
 import type { BallotRankings } from './types.ts'
 
 /**
- * A past year's contest from Google Forms, ready to become an event (owner, 2026-12-14).
- * Each form question was one photo of cookies with a label (1, 2… or A, B…) drawn by each
- * cookie, and each voter picked one favourite per photo. `firebase/scripts/formsImport.ts`
- * builds this file from a form and its responses CSV; the admin Import page reads it.
+ * A past year's contest from Google Forms, ready to become an event (owner, 2026-12-14: a
+ * one-off for 2023–2025). Each form question was one photo of cookies with a label (1, 2…
+ * or A, B…) drawn by each cookie, and each voter picked one favourite per photo. The files
+ * were built in a session from each form and its responses; the admin Import page reads them.
  */
 export interface PastEventImport {
   version: 1

@@ -1309,13 +1309,12 @@ Adding admins needs no owner step: see SETUP.md §9.
 ### Session — 2026-12-14 (past years from Google Forms)
 
 - Owner asked to bring the 2023–2025 Google Forms contests in so their results show on the
-  results page; he tags the cookies himself. See ARCHITECTURE.md → Scoring → Past years.
-- New: `packages/shared/src/formsImport.ts` (file format, label assignment, imported
-  ballots), `firebase/scripts/formsImport.ts` (`npm run forms-import -w
-@cookie-voting/firebase -- <form id> <responses.csv> <out.json> [--names "A,B"]`), admin
+  results page; the owner tags the cookies. See ARCHITECTURE.md → Scoring → Past years.
+- A one-off for those three years, not a general tool (owner). New:
+  `packages/shared/src/formsImport.ts` (file format, label assignment, imported ballots), admin
   page `/admin/import` (`PastYearImport` component, `lib/importPastEvent.ts`), trigger
   `onImportedVotesWritten`, label on each box of an imported photo.
-- Tests: unit (`formsImport.test.ts` in shared and firebase/scripts, `tallyInput.test.ts`),
+- Tests: unit (`formsImport.test.ts`, `tallyInput.test.ts`),
   stories `PastYearImport/*`, E2E `import.spec.ts`.
 - Responses are private to the form owner, so the import files are built in the session
   from the CSVs the owner downloads and handed over in project files, never committed (the

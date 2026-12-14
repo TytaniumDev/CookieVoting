@@ -879,9 +879,9 @@ voters' ballots. It runs `tallyResults` from `packages/shared` and writes
 
 **Past years from Google Forms (owner, 2026-12-14).** Earlier contests ran on Google
 Forms: one question per photo, a label (1, 2… or A, B…) drawn by each cookie, one
-favourite per photo. `firebase/scripts/formsImport.ts` turns a form's public page and its
-responses CSV into an import file (`PastEventImport`, kept out of the repo because it holds
-votes); the admin page `/admin/import` makes a `closed` event from it, dated when it was
+favourite per photo. A one-off (owner: only 2023–2025 need it): a session turned each form
+and its responses into an import file (`PastEventImport`, kept out of the repo because it
+holds votes); the admin page `/admin/import` makes a `closed` event from it, dated when it was
 held, with a category and a plate per question and the responses in `private/import`. The
 admin then boxes each photo's cookies in label order (each new box takes the next free
 label, `labelNewCookies`) and tags bakers as usual. The tally adds one ballot per response

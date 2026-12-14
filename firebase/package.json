@@ -7,8 +7,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "seed": "node scripts/seed.ts",
-    "test": "vitest run --dir scripts",
-    "forms-import": "node scripts/formsImport.ts"
+    "test": "vitest run --dir scripts"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
