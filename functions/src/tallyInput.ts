@@ -2,11 +2,13 @@ import {
   cookieBakers,
   cookiesByCategory,
   eventPlates,
+  importedBallots,
   inDisplayOrder,
   isBonus,
   isFromFirstPlaces,
   type BallotRankings,
   type CategoryDoc,
+  type ImportedResponse,
   type PlateDoc,
   type SetupDoc,
   type TallyInput,
@@ -21,6 +23,8 @@ export interface EventSnapshot {
   /** bakerId -> name, for the bakers on the roster that still exist. */
   bakerNames: ReadonlyMap<string, string>
   ballots: readonly BallotRankings[]
+  /** Votes imported from a past year's Google Form, if any (`ImportedVotesDoc`). */
+  importedResponses?: readonly ImportedResponse[]
 }
 
 /** Turns raw Firestore data into the input `tallyResults` expects. */
@@ -48,6 +52,6 @@ export function buildTallyInput(snapshot: EventSnapshot): TallyInput {
     })),
     cookieBakers: cookieBakers(snapshot.setup),
     bakers,
-    ballots: snapshot.ballots,
+    ballots: [...snapshot.ballots, ...importedBallots(snapshot.importedResponses ?? [], plates)],
   }
 }

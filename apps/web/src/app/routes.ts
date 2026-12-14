@@ -46,6 +46,14 @@ export const routes: RouteObject[] = [
                   })),
               },
               {
+                path: '/admin/import',
+                lazy: () =>
+                  loadChunk(async () => ({
+                    Component: (await import('../pages/admin/ImportPastYearPage.tsx'))
+                      .ImportPastYearPage,
+                  })),
+              },
+              {
                 path: '/admin/admins',
                 lazy: () =>
                   loadChunk(async () => ({

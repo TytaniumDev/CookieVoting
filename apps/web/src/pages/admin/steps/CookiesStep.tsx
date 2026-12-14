@@ -1,4 +1,10 @@
-import { cookieBakers, plateName, type Cookie, type EventPlate } from '@cookie-voting/shared'
+import {
+  cookieBakers,
+  labelNewCookies,
+  plateName,
+  type Cookie,
+  type EventPlate,
+} from '@cookie-voting/shared'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Alert } from '../../../components/Alert/Alert.tsx'
@@ -220,10 +226,13 @@ export function CookiesStep({
     plate.cookies.map((cookie) => {
       const baker = bakerName.get(allBakers[cookie.id] ?? '')
       const category = categoryName.get(plate.cookieCategories[cookie.id] ?? '')
-      // Only what varies on this photo; what the whole photo is goes without saying.
-      const shown = [tagging.asksBaker && baker, tagging.asksCategory && category].filter(
-        (part): part is string => !!part,
-      )
+      // Only what varies on this photo; what the whole photo is goes without saying. A photo
+      // imported from a Google Form shows each cookie's label, to check against the photo.
+      const shown = [
+        plate.cookieLabels?.[cookie.id],
+        tagging.asksBaker && baker,
+        tagging.asksCategory && category,
+      ].filter((part): part is string => !!part)
       const needs = [
         askBaker && !baker && 'a baker',
         askCategory && !category && 'a category',
@@ -294,6 +303,10 @@ export function CookiesStep({
   const whose = tagging.baker ? `${bakerName.get(tagging.baker)}’s ` : ''
   const which = askCategory && tagging.category ? `${categoryName.get(tagging.category)} ` : ''
   const nextUp = (askBaker && tagging.baker) || (askCategory && tagging.category)
+  // On a photo imported from a Google Form, cookies are boxed in the order of its labels.
+  const nextLabel = plate.formLabels
+    ? labelNewCookies(plate.formLabels, plate.cookieLabels ?? {}, ['next']).next
+    : undefined
   const allTagged = plate.cookies.length > 0 && noBaker === 0 && noCategory === 0
   const banner =
     roster.length === 0 ||
@@ -315,7 +328,7 @@ export function CookiesStep({
         }`}
       >
         <span aria-hidden="true">👆 </span>Tap {whose}
-        {which}cookie
+        {which}cookie{nextLabel && ` ${nextLabel}`}
       </p>
     ) : (askBaker || askCategory) && plate.cookies.length > 0 ? (
       <p className="rounded-full bg-success px-4 py-1.5 font-bold text-on-success shadow-raised">
@@ -494,7 +507,7 @@ export function CookiesStep({
             // Leaves room for the Next button under the photo.
             spaceBelow={84}
             banner={<div aria-live="polite">{banner}</div>}
-            tags={askBaker || askCategory ? tags : undefined}
+            tags={askBaker || askCategory || plate.formLabels ? tags : undefined}
             onCreate={(cookie) => {
               const category = askCategory ? tagging.category : photoCategory
               const baker = askBaker ? tagging.baker : photoBaker
