@@ -51,7 +51,11 @@ describe('monitoring', () => {
 
   it('times a wait as a ui.wait span', () => {
     const stop = startWait('submit-ballot')
-    expect(startInactiveSpan).toHaveBeenCalledWith({ name: 'submit-ballot', op: 'ui.wait' })
+    expect(startInactiveSpan).toHaveBeenCalledWith({
+      name: 'submit-ballot',
+      op: 'ui.wait',
+      forceTransaction: true,
+    })
     expect(end).not.toHaveBeenCalled()
     stop()
     expect(end).toHaveBeenCalledOnce()

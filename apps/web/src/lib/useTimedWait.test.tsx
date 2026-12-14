@@ -1,10 +1,26 @@
-import { renderHook } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { startWait } from './monitoring.ts'
 import { useTimedWait } from './useTimedWait.ts'
 
 const { stop } = vi.hoisted(() => ({ stop: vi.fn<() => void>() }))
 vi.mock('./monitoring.ts', () => ({ startWait: vi.fn<() => () => void>(() => stop) }))
+
+let visibility: DocumentVisibilityState = 'visible'
+
+beforeEach(() => {
+  visibility = 'visible'
+  vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
+  vi.mocked(startWait).mockClear()
+  stop.mockClear()
+})
+
+function setVisibility(state: DocumentVisibilityState) {
+  visibility = state
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+}
 
 describe('useTimedWait', () => {
   it('times each stretch of being busy', () => {
@@ -19,11 +35,24 @@ describe('useTimedWait', () => {
   })
 
   it('ends the wait on unmount', () => {
-    vi.mocked(startWait).mockClear()
-    stop.mockClear()
     const { unmount } = renderHook(() => useTimedWait(true, 'Loading the event'))
     expect(startWait).toHaveBeenCalledExactlyOnceWith('Loading the event')
     unmount()
     expect(stop).toHaveBeenCalledOnce()
+  })
+
+  it('times only the stretches the page is on screen', () => {
+    renderHook(() => useTimedWait(true, 'Loading the event'))
+    expect(startWait).toHaveBeenCalledOnce()
+    setVisibility('hidden')
+    expect(stop).toHaveBeenCalledOnce()
+    setVisibility('visible')
+    expect(startWait).toHaveBeenCalledTimes(2)
+  })
+
+  it("doesn't start timing while the page is in the background", () => {
+    visibility = 'hidden'
+    renderHook(() => useTimedWait(true, 'Loading the event'))
+    expect(startWait).not.toHaveBeenCalled()
   })
 })
