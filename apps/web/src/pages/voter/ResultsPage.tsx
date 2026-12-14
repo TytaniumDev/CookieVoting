@@ -53,7 +53,7 @@ function picture(cookie: PhotoCookie | undefined): ReactNode {
   return <CookieThumb photo={cookie.photo} cookie={cookie} alt="" round className="w-full" />
 }
 
-const BAKER_HINT = { label: 'See their cookies', caption: 'Tap a baker to see their cookies' }
+const BAKER_HINT = { label: 'See their cookies', caption: 'Tap a artist to see their cookies' }
 
 /**
  * The results (PRD §9), festive (owner decision 2026-10-14): one slide per category with
@@ -160,12 +160,12 @@ export function ResultsPage() {
     id: standing.cookieId,
     rank: standing.rank,
     tied,
-    name: standing.bakerName ?? 'No baker',
+    name: standing.bakerName ?? 'No artist',
     detail: pts(standing.points),
     picture: picture(cookies.get(standing.cookieId)),
   })
 
-  // Each baker's best cookie is their picture on the Top bakers slide.
+  // Each baker's best cookie is their picture on the Top artists slide.
   const bestCookie = new Map<string, { categoryId: string; cookieId: string; points: number }>()
   for (const category of resultCategories) {
     for (const s of category.standings) {
@@ -238,16 +238,16 @@ export function ResultsPage() {
     }),
     {
       id: 'top-bakers',
-      label: '🏆 Top bakers',
+      label: '🏆 Top artists',
       content: (
         <RevealSlide
-          title="Top bakers"
+          title="Top artists"
           items={bakerItems}
           mode={modeOf('top-bakers')}
           onDone={() => finish('top-bakers')}
           onSelect={setSelectedBaker}
           selectHint={BAKER_HINT}
-          empty="No bakers yet."
+          empty="No artists yet."
         />
       ),
     },
@@ -294,7 +294,7 @@ export function ResultsPage() {
     if (!category || !standing?.votes) return null
     return {
       picture: picture(cookies.get(standing.cookieId)),
-      name: standing.bakerName ?? 'No baker',
+      name: standing.bakerName ?? 'No artist',
       category: category.name,
       rank: standing.rank,
       tied: tiedRanks(category.standings).has(standing.rank),

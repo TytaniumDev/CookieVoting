@@ -6,7 +6,7 @@ import type { EventStatus } from './types.ts'
 
 /**
  * The admin flow's steps (PRD §6), in order. Every step is reachable at any time. Boxing
- * cookies and tagging each with its baker are one step (owner decision, 2026-10-14). Bonus
+ * cookies and tagging each with its artist are one step (owner decision, 2026-10-14). Bonus
  * categories, picked from cookies already tagged, are an optional step of their own
  * (owner, 2026-12-12).
  */
@@ -21,7 +21,7 @@ export const SETUP_STEPS = [
 export type SetupStep = (typeof SETUP_STEPS)[number]
 
 export const SETUP_STEP_LABELS: Record<SetupStep, string> = {
-  bakers: 'Bakers',
+  bakers: 'Artists',
   categories: 'Categories',
   cookies: 'Cookies',
   bonus: 'Bonus',

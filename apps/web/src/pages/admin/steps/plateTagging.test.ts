@@ -31,7 +31,7 @@ describe('plateTagging', () => {
     })
   })
 
-  it("on one baker's plate, asks only for categories and moves to the next one", () => {
+  it("on one artist's plate, asks only for categories and moves to the next one", () => {
     const tagging = plateTagging({
       ...base,
       photoBaker: 'ann',
@@ -48,7 +48,7 @@ describe('plateTagging', () => {
     })
   })
 
-  it("on one baker's plate, skips categories they have a cookie in on other photos", () => {
+  it("on one artist's plate, skips categories they have a cookie in on other photos", () => {
     const tagging = plateTagging({
       ...base,
       photoBaker: 'ann',
@@ -71,7 +71,7 @@ describe('plateTagging', () => {
     expect(tagging.baker).toBe('bob')
   })
 
-  it("on one baker's plate, suggests nothing once every category has a cookie", () => {
+  it("on one artist's plate, suggests nothing once every category has a cookie", () => {
     const tagging = plateTagging({
       ...base,
       photoBaker: 'ann',

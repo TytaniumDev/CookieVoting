@@ -57,7 +57,7 @@ export const Default: Story = {
   play: async ({ args }) => {
     // A modal dialog renders in the top layer, outside the story's canvas element.
     await expect(dialog().getByRole('heading', { name: 'Ann' })).toBeVisible()
-    await expect(dialog().getByText('1st of 8 bakers')).toBeVisible()
+    await expect(dialog().getByText('1st of 8 artists')).toBeVisible()
     await expect(dialog().getByText('294 pts in all')).toBeVisible()
     await expect(dialog().getAllByRole('listitem')).toHaveLength(6)
     await expect(dialog().getByText('2nd of 5')).toBeVisible()
@@ -110,7 +110,7 @@ export const NoPoints: Story = {
     },
   },
   play: async () => {
-    await expect(dialog().getByText('8th of 8 bakers')).toBeVisible()
+    await expect(dialog().getByText('8th of 8 artists')).toBeVisible()
     await expect(dialog().queryByRole('group')).toBeNull()
     await expect(dialog().getByText('1 cookie · tap one for its votes')).toBeVisible()
   },

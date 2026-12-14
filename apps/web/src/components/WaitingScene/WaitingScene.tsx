@@ -15,7 +15,7 @@ export interface WaitingSceneProps {
 const LINES: Record<WaitingSceneName, readonly string[]> = {
   snowman: ['Ho ho ho!', 'Still counting!', 'Ooh, that one’s close!', 'Got any cookies?', 'Wheee!'],
   globe: ['Whoosh!', 'Let it snow!', 'So cozy in here', 'Again! Again!'],
-  oven: ['No peeking!', 'Almost golden…', 'Smells good, right?', 'Not done yet!'],
+  oven: ['No peeking!', 'Almost golden…', 'Looking good, right?', 'Not done yet!'],
 }
 
 const LABELS: Record<WaitingSceneName, string> = {

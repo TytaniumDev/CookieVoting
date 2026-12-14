@@ -61,7 +61,9 @@ export const AllStepsDone: Story = { args: { currentStep: null } }
 export const Renameable: Story = {
   args: { onRename: fn() },
   play: async ({ canvas, args }) => {
-    const pencil = canvas.getByRole('button', { name: 'Rename Christmas Cookie Bake-Off 2025' })
+    const pencil = canvas.getByRole('button', {
+      name: 'Rename Christmas Cookie Bake-Off 2025',
+    })
     await expect(canvas.getByRole('link')).not.toContainElement(pencil)
     await userEvent.click(pencil)
     await expect(args.onRename).toHaveBeenCalled()

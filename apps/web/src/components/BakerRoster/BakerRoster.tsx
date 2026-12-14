@@ -55,10 +55,10 @@ export function BakerRoster({
     <div className="space-y-6">
       <section aria-labelledby="roster-heading" className="space-y-3">
         <h2 id="roster-heading" className="text-2xl">
-          Bakers in this event <span className="text-ink-muted">({roster.length})</span>
+          Artists in this event <span className="text-ink-muted">({roster.length})</span>
         </h2>
         {roster.length === 0 ? (
-          <p className="text-ink-muted">No bakers yet. Find or add them below.</p>
+          <p className="text-ink-muted">No artists yet. Find or add them below.</p>
         ) : (
           <ul className="divide-y divide-border rounded-card border border-border bg-surface">
             {roster.map((baker) => (
@@ -80,7 +80,7 @@ export function BakerRoster({
 
       <section aria-labelledby="find-heading" className="space-y-3">
         <h2 id="find-heading" className="text-2xl">
-          Add a baker
+          Add an artist
         </h2>
         <form
           className="space-y-3"
@@ -96,13 +96,13 @@ export function BakerRoster({
         >
           <TextField
             label="Name"
-            hint="Search everyone who has baked before, or type a new name."
+            hint="Search past artists, or type a new name."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             autoComplete="off"
           />
           {query && (
-            <ul aria-label="Matching bakers" className="space-y-2">
+            <ul aria-label="Matching artists" className="space-y-2">
               {matches.map((baker) => (
                 <li key={baker.id}>
                   <Button

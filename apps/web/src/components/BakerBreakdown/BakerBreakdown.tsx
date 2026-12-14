@@ -34,7 +34,7 @@ export interface BakerBreakdownProps {
     name: string
     rank: number
     tied: boolean
-    /** How many bakers there are, for "2nd of 8 bakers". */
+    /** How many artists there are, for "2nd of 8 artists". */
     bakers: number
     points: number
     /** The baker's best cookie, round. */
@@ -72,7 +72,7 @@ const pts = (n: number) => `${n} ${n === 1 ? 'pt' : 'pts'}`
 const SPRING = 'ease-[cubic-bezier(0.3,1.6,0.45,1)]'
 
 /**
- * Every cookie one baker entered, best first, with where it placed and its points
+ * Every cookie one artist entered, best first, with where it placed and its points
  * (owner decision 2026-10-14). A bar shows how the cookies make up the baker's total:
  * hovering or tapping a piece lights up its cookie's row, with a bubble naming it, and
  * hovering a row lights up its piece. Tapping a row shows that cookie's votes. A
@@ -113,7 +113,7 @@ export function BakerBreakdown({ baker, onClose }: BakerBreakdownProps) {
                 </h2>
                 <p className="font-bold text-ink-muted">
                   {baker.tied ? 'Tied ' : ''}
-                  {ordinal(baker.rank)} of {baker.bakers} bakers
+                  {ordinal(baker.rank)} of {baker.bakers} artists
                 </p>
                 <p className="font-display text-xl font-bold">{pts(baker.points)} in all</p>
               </div>

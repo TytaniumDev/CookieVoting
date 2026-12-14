@@ -47,16 +47,16 @@ export function WhoMadeWhatPage({
       <div className="text-ink">
         {whoMadeWhat.status === 'error' ? (
           <Alert tone="danger" title="Something went wrong">
-            We couldn't load the bakers. Check your connection and try again.
+            We couldn't load the artists. Check your connection and try again.
           </Alert>
         ) : whoMadeWhat.status === 'loading' ? (
           <Card>
-            <Spinner layout="section" label="Loading the bakers" />
+            <Spinner layout="section" label="Loading the artists" />
           </Card>
         ) : whoMadeWhat.data === null ? (
           // Events from before this feature get the list with their next vote.
           <Card className="text-center">
-            <p className="text-ink-muted">The bakers aren't listed yet. Check back in a moment.</p>
+            <p className="text-ink-muted">The artists aren't listed yet. Check back in a moment.</p>
           </Card>
         ) : (
           <WhoMadeWhat categories={categories} whoMadeWhat={whoMadeWhat.data} />

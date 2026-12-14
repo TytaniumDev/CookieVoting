@@ -130,7 +130,7 @@ export function BonusStep({
           />
           <BonusOption
             label="Include in total vote results"
-            hint="Its points add to each baker's total on the leaderboard. Off: it's a prize of its own."
+            hint="Its points add to each artist's total on the leaderboard. Off: it's a prize of its own."
             checked={selected.bonus?.inTotal === true}
             onChange={(on) => void run(() => setBonusInTotal(eventId, selected.id, on))}
           />

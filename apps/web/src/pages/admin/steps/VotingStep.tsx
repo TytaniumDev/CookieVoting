@@ -36,7 +36,7 @@ export function VotingStep({
 
   if (event.status === 'setup') {
     const checks = [
-      { id: 'bakers', done: progress.done.bakers, label: 'Add the bakers', step: 'bakers' },
+      { id: 'bakers', done: progress.done.bakers, label: 'Add the artists', step: 'bakers' },
       {
         id: 'categories',
         done: progress.done.categories,
@@ -54,8 +54,8 @@ export function VotingStep({
         done: progress.boxed && progress.unassignedCookies === 0,
         label:
           progress.unassignedCookies > 0 && progress.boxed
-            ? `Tag every cookie with its baker (${progress.unassignedCookies} left)`
-            : 'Tag every cookie with its baker',
+            ? `Tag every cookie with its artist (${progress.unassignedCookies} left)`
+            : 'Tag every cookie with its artist',
         step: 'cookies',
       },
       {

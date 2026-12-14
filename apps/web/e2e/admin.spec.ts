@@ -20,19 +20,21 @@ test('people who are not admins are turned away', async ({ page }) => {
 })
 
 test('an admin creates an event and manages its bakers', async ({ page }, testInfo) => {
-  const eventName = `E2E Bake-Off ${testInfo.project.name} ${Date.now()}`
+  const eventName = `E2E Decorating Contest ${testInfo.project.name} ${Date.now()}`
   const newBaker = `Zed ${testInfo.project.name} ${Date.now()}`
 
   await signInAs(page, 'admin@example.com')
   await expect(page.getByRole('heading', { name: 'Your events' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /christmas cookie bake-off 2025/i })).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: /christmas cookie decorating contest 2025/i }),
+  ).toBeVisible()
 
   await page.getByRole('link', { name: 'New event' }).click()
   await page.getByLabel('Event name').fill(eventName)
   await page.getByRole('button', { name: 'Create event' }).click()
 
   await expect(page.getByRole('heading', { name: eventName })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^bakers/i })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: /^artists/i })).toHaveAttribute(
     'aria-current',
     'step',
   )
@@ -94,7 +96,7 @@ test('removing a baker whose cookies are tagged asks first', async ({ page }) =>
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { name: 'Your events' })).toBeVisible()
 
-  await page.goto('/admin/events/bake-off-2025?step=bakers')
+  await page.goto('/admin/events/decorating-contest-2025?step=bakers')
   await page.getByRole('button', { name: 'Remove Ann' }).click()
   const dialog = page.getByRole('dialog', { name: 'Remove Ann?' })
   await expect(dialog.getByText(/cookies? lose/)).toBeVisible()
@@ -323,14 +325,14 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
   // Voting is gated until everything is ready.
   await page.getByRole('button', { name: /^voting/i }).click()
   await expect(page.getByRole('button', { name: 'Open voting' })).toBeDisabled()
-  await page.getByRole('link', { name: 'Add the bakers' }).click()
+  await page.getByRole('link', { name: 'Add the artists' }).click()
   for (const name of ['ann', 'bob']) {
     await page.getByLabel('Name', { exact: true }).fill(name)
     await page.getByRole('button', { name: new RegExp(`^add ${name}$`, 'i') }).click()
   }
   await page.getByRole('button', { name: /^categories/i }).click()
   await addCategory(page, 'Stars')
-  // Cookies: the whole photo is Stars, so each new box only needs a baker: it gets the
+  // Cookies: the whole photo is Stars, so each new box only needs an artist: it gets the
   // highlighted one, who then moves on.
   await page.getByRole('button', { name: /^cookies/i }).click()
   await uploadPhotos(page, ['4-cookies_stars.jpg'])
@@ -349,7 +351,7 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
 
   // Reassigning: tap a box, pick another baker; Ann is next again until she's tagged.
   await plate.getByRole('button', { name: 'Cookie 1, Ann' }).click()
-  const menu = page.getByRole('dialog', { name: 'Who baked this cookie?' })
+  const menu = page.getByRole('dialog', { name: 'Who made this cookie?' })
   await expect(menu.getByRole('button', { name: 'Ann' })).toHaveAttribute('aria-pressed', 'true')
   await menu.getByRole('button', { name: 'Bob' }).click()
   await expect(plate.getByRole('button', { name: 'Cookie 1, Bob' })).toBeVisible()
@@ -394,7 +396,7 @@ test('an admin tags cookies with bakers, opens voting and then results', async (
   await expect(row.getByText(/ballots in all/)).toBeVisible()
 })
 
-test("one baker's photo asks for each cookie's category", async ({ page }, testInfo) => {
+test("one artist's photo asks for each cookie's category", async ({ page }, testInfo) => {
   await signInAs(page, 'admin@example.com')
   await page.getByRole('link', { name: 'New event' }).click()
   await page.getByLabel('Event name').fill(`E2E Baker photo ${testInfo.project.name} ${Date.now()}`)
@@ -412,7 +414,7 @@ test("one baker's photo asks for each cookie's category", async ({ page }, testI
   await page.getByRole('button', { name: /^cookies/i }).click()
   await uploadPhotos(page, ['4-cookies_stars.jpg'])
   await expect(page.getByText('Tap a cookie to tag it')).toBeVisible()
-  const bakers = page.getByRole('group', { name: 'Bakers' })
+  const bakers = page.getByRole('group', { name: 'Artists' })
   if (wide) {
     await expect(bakers.getByRole('button', { name: 'Ann (0 cookies)' })).toBeVisible()
     await expect(page.getByRole('group', { name: 'Ann’s categories' })).toBeVisible()
@@ -437,7 +439,7 @@ test("one baker's photo asks for each cookie's category", async ({ page }, testI
   if (wide) await expect(bakers.getByRole('button', { name: 'Ann (1 cookie)' })).toBeVisible()
 
   // Saying it's all Ann's leaves only the categories, ticking the ones she already has.
-  await page.getByLabel('Whole photo’s baker').selectOption({ label: 'Ann' })
+  await page.getByLabel('Whole photo’s artist').selectOption({ label: 'Ann' })
   if (!wide) await expect(bakers).toBeHidden()
   await expect(
     page

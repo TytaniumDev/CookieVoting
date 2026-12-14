@@ -14,7 +14,7 @@ export interface CategoryResultsProps {
   onSelect?: (standing: CookieStanding) => void
 }
 
-/** Every cookie in one category, best first, with its baker and Borda points (PRD §9). */
+/** Every cookie in one category, best first, with its artist and Borda points (PRD §9). */
 export function CategoryResults({ result, cookies, onSelect }: CategoryResultsProps) {
   const headingId = useId()
   const tied = tiedRanks(result.standings)
@@ -35,7 +35,7 @@ export function CategoryResults({ result, cookies, onSelect }: CategoryResultsPr
                   key={standing.cookieId}
                   rank={standing.rank}
                   tied={tied.has(standing.rank)}
-                  title={standing.bakerName ?? 'No baker'}
+                  title={standing.bakerName ?? 'No artist'}
                   points={standing.points}
                   image={
                     cookie && (

@@ -267,7 +267,7 @@ export async function deletePlate(eventId: string, plate: Plate): Promise<void> 
 /**
  * Saves one plate-editor change (`base` → `next`). It's replayed onto the plate as
  * stored now, so another device's edits made meanwhile survive. Cookies the change
- * removed also lose their baker and category.
+ * removed also lose their artist and category.
  */
 export async function saveCookies(
   eventId: string,
@@ -344,7 +344,7 @@ export async function setPlateCategory(
 }
 
 /**
- * Marks a photo as one baker's plate (or mixed, with null). Setting a baker gives them
+ * Marks a photo as one artist's plate (or mixed, with null). Setting a baker gives them
  * every cookie already on it too.
  */
 export async function setPlateBaker(

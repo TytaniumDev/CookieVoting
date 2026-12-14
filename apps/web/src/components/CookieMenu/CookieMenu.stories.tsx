@@ -12,11 +12,11 @@ const categories = ['Stars', 'Trees', 'Stockings'].map((name) => ({
 }))
 
 const bakerChoice = (value: string | null, onChange = fn()): CookieMenuChoice => ({
-  question: 'Who baked it?',
+  question: 'Who made it?',
   options: bakers,
   value,
   onChange,
-  empty: 'Add bakers to the event first.',
+  empty: 'Add artists to the event first.',
   tone: 'baker',
 })
 const categoryChoice = (value: string | null, onChange = fn()): CookieMenuChoice => ({
@@ -33,7 +33,7 @@ const meta = {
   parameters: { layout: 'padded' },
   args: {
     title: 'This cookie',
-    heading: 'Who baked this cookie?',
+    heading: 'Who made this cookie?',
     choices: [bakerChoice('ben')],
     onDelete: fn(),
     onClose: fn(),
@@ -58,7 +58,7 @@ export const Tagged: Story = {
 export const NeedsABaker: Story = {
   args: { choices: [bakerChoice(null)] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('dialog', { name: 'Who baked this cookie?' })).toBeVisible()
+    await expect(canvas.getByRole('dialog', { name: 'Who made this cookie?' })).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'Alice' })).toHaveFocus()
   },
 }
@@ -73,7 +73,7 @@ export const Category: Story = {
   },
 }
 
-/** A new cookie on a mixed photo: it asks who baked it first, then the category. */
+/** A new cookie on a mixed photo: it asks who made it first, then the category. */
 export const NewOnMixedPhoto: Story = {
   args: { heading: 'This cookie', choices: [bakerChoice(null), categoryChoice(null)] },
   play: async ({ args, canvas }) => {
@@ -107,7 +107,7 @@ export const BakerPicked: Story = {
     await userEvent.click(within(category).getByRole('button', { name: 'Stockings' }))
     await expect(args.choices[1]!.onChange).toHaveBeenCalledWith('stockings')
 
-    await userEvent.click(canvas.getByRole('button', { name: /^Change: Who baked it\?/ }))
+    await userEvent.click(canvas.getByRole('button', { name: /^Change: Who made it\?/ }))
     await expect(canvas.getByRole('button', { name: 'Ben' })).toHaveFocus()
     await expect(canvas.queryByRole('group', { name: 'Which category?' })).toBeNull()
   },
@@ -134,6 +134,6 @@ export const DeleteAndClose: Story = {
 export const NoBakers: Story = {
   args: { choices: [{ ...bakerChoice(null), options: [] }] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Add bakers to the event first.')).toBeVisible()
+    await expect(canvas.getByText('Add artists to the event first.')).toBeVisible()
   },
 }

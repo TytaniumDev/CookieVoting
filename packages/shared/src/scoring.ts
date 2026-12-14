@@ -134,7 +134,7 @@ export interface BakerCookie {
 }
 
 /**
- * Every cookie one baker entered, best first (ties keep category order). Their points
+ * Every cookie one artist entered, best first (ties keep category order). Their points
  * add up to the baker's total, so this is the breakdown of a baker's score: bonus
  * categories that don't count toward it are left out.
  */

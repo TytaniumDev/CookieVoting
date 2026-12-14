@@ -11,7 +11,7 @@ export interface PlateTaggingInput {
   bakers: Readonly<Record<string, string>>
   /** cookieId -> categoryId, event-wide (every photo's `cookieCategories`) */
   categories: Readonly<Record<string, string>>
-  /** Set when the whole photo is one baker's plate (on the roster), else null. */
+  /** Set when the whole photo is one artist's plate (on the roster), else null. */
   photoBaker: string | null
   /** Set when the whole photo is one category's plate (one of the event's), else null. */
   photoCategory: string | null
@@ -21,13 +21,13 @@ export interface PlateTaggingInput {
 }
 
 export interface PlateTagging {
-  /** Whether cookies on this photo are each tagged with a baker (it's not one baker's). */
+  /** Whether cookies on this photo are each tagged with a baker (it's not one artist's). */
   asksBaker: boolean
   /** Whether cookies on this photo are each put in a category (it's not one category's). */
   asksCategory: boolean
   /**
    * Whether each cookie is tagged from its menu instead of chips: on a photo that's
-   * neither one baker's nor one category's (owner decision, 2026-12-13).
+   * neither one artist's nor one category's (owner decision, 2026-12-13).
    */
   picksFromMenu: boolean
   /** What the next tapped cookie is tagged with; null when there's nothing to suggest. */
@@ -37,7 +37,7 @@ export interface PlateTagging {
 
 /**
  * What the next tap on a photo tags a cookie with. What the whole photo is stays fixed.
- * On one baker's plate the next category is the chip the admin tapped, else the first
+ * On one artist's plate the next category is the chip the admin tapped, else the first
  * that baker has no cookie in anywhere in the event; on one category's plate, likewise
  * the next baker without a cookie in it. A mixed photo suggests nothing: tapping a
  * cookie opens its menu to pick the baker, then the category (owner decision, 2026-12-13).

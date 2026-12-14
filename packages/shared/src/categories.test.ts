@@ -76,7 +76,7 @@ describe('newBonusName', () => {
   it('offers the first unused idea, then numbered names', () => {
     expect(newBonusName([])).toBe('Best overall')
     expect(newBonusName(['best OVERALL'])).toBe('Most festive')
-    const all = ['Best overall', 'Most festive', 'Best decorated', 'Most creative', 'Best tasting']
+    const all = ['Best overall', 'Most festive', 'Best decorated', 'Most creative', 'Cutest']
     expect(newBonusName(all)).toBe('Bonus 1')
     expect(newBonusName([...all, 'Bonus 1'])).toBe('Bonus 2')
   })

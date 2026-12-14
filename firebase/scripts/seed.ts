@@ -52,8 +52,8 @@ interface SeedEvent {
 
 const EVENTS: SeedEvent[] = [
   {
-    id: 'bake-off-2025',
-    name: 'Christmas Cookie Bake-Off 2025',
+    id: 'decorating-contest-2025',
+    name: 'Christmas Cookie Decorating Contest 2025',
     status: 'voting',
     ballotCount: 12,
     categories: [
@@ -66,8 +66,8 @@ const EVENTS: SeedEvent[] = [
     ],
   },
   {
-    id: 'bake-off-2024',
-    name: 'Christmas Cookie Bake-Off 2024',
+    id: 'decorating-contest-2024',
+    name: 'Christmas Cookie Decorating Contest 2024',
     status: 'results',
     ballotCount: 20,
     categories: [

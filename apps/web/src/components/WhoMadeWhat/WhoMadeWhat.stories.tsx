@@ -40,7 +40,7 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    const bakers = canvas.getByRole('region', { name: 'Bakers' })
+    const bakers = canvas.getByRole('region', { name: 'Artists' })
     const names = within(bakers)
       .getAllByRole('button')
       .map((row) => row.textContent)
@@ -68,14 +68,14 @@ export const UntaggedCookie: Story = {
   },
   play: async ({ canvas }) => {
     const trees = within(canvas.getByRole('region', { name: 'Trees' }))
-    await expect(trees.getByText('No baker')).toBeVisible()
+    await expect(trees.getByText('No artist')).toBeVisible()
   },
 }
 
 export const NoBakers: Story = {
   args: { whoMadeWhat: { bakers: {}, cookieBakers: {} } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('No bakers yet.')).toBeVisible()
+    await expect(canvas.getByText('No artists yet.')).toBeVisible()
   },
 }
 
@@ -95,7 +95,7 @@ export const ManyCookies: Story = {
 /** Tapping a baker shows all their cookies big; tapping a cookie shows it big. */
 export const TapToEnlarge: Story = {
   play: async ({ canvas }) => {
-    const bakers = within(canvas.getByRole('region', { name: 'Bakers' }))
+    const bakers = within(canvas.getByRole('region', { name: 'Artists' }))
     await userEvent.click(bakers.getByRole('button', { name: /Carmen/ }))
     const sheet = within(screen.getByRole('dialog', { name: 'Carmen' }))
     await expect(sheet.getByRole('img', { name: "Carmen's Stars cookie" })).toBeVisible()

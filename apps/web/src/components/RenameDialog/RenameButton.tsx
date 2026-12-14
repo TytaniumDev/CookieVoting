@@ -4,7 +4,7 @@ export interface RenameButtonProps extends Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
   'children'
 > {
-  /** What it renames, for screen readers, e.g. "Rename Bake-Off". */
+  /** What it renames, for screen readers, e.g. "Rename Decorating Contest". */
   'aria-label': string
   /** `bar` for the red app bar; `surface` for cards. */
   tone?: 'surface' | 'bar'

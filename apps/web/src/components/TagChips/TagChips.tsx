@@ -3,12 +3,12 @@ import { useEffect, useRef } from 'react'
 export interface TagChip {
   id: string
   name: string
-  /** How many cookies on the current plate are tagged with this baker or category. */
+  /** How many cookies on the current plate are tagged with this artist or category. */
   count: number
 }
 
 export interface TagChipsProps {
-  /** Names the row for screen readers: "Bakers" or "Categories". */
+  /** Names the row for screen readers: "Artists" or "Categories". */
   label: string
   /**
    * Bakers are round cranberry chips; categories are rounded-square pine ones, so the two

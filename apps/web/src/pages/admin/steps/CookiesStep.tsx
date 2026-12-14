@@ -45,10 +45,10 @@ import { countTags, cookiesTagged, plateTagging } from './plateTagging.ts'
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
 
 /**
- * Upload the plate photos, then box every cookie on each and tag it with its baker and
- * category in one go. A photo can be one category's plate, one baker's plate or mixed
+ * Upload the plate photos, then box every cookie on each and tag it with its artist and
+ * category in one go. A photo can be one category's plate, one artist's plate or mixed
  * (`WholePhoto`, owner decision 2026-12-12): whatever the whole photo is, every cookie
- * gets. On one baker's or one category's plate, a chip row asks for the rest: tapping a
+ * gets. On one artist's or one category's plate, a chip row asks for the rest: tapping a
  * cookie boxes it and tags it with the highlighted chip, then the highlight moves on
  * (`plateTagging`). On a mixed photo, tapping a cookie boxes it and opens its menu to
  * pick the baker, then the category (owner decision 2026-12-13). Ticks count the whole
@@ -133,10 +133,10 @@ export function CookiesStep({
       </div>
     )
   }
-  if (bakers.status === 'loading') return <Spinner layout="section" label="Loading bakers" />
+  if (bakers.status === 'loading') return <Spinner layout="section" label="Loading artists" />
   if (bakers.status === 'error') {
     return (
-      <Alert tone="danger" title="Couldn't load bakers">
+      <Alert tone="danger" title="Couldn't load artists">
         {bakers.error.message}
       </Alert>
     )
@@ -194,7 +194,7 @@ export function CookiesStep({
   const askCategory = tagging.asksCategory && categories.length > 0
 
   // The chips tick what's already tagged anywhere in the event: on one category's plate,
-  // who has a cookie in it; on one baker's plate, which categories they have one in.
+  // who has a cookie in it; on one artist's plate, which categories they have one in.
   const bakerCounts = countTags(
     cookiesTagged(eventCookieIds, eventCategories, photoCategory),
     allBakers,
@@ -219,7 +219,7 @@ export function CookiesStep({
     null
   const eventBakerCounts = countTags(eventCookieIds, allBakers)
   const shownCategoryCounts = shownBaker ? categoriesOf(shownBaker) : new Map<string, number>()
-  // Categories are picked from chips only on one baker's photo, for that baker.
+  // Categories are picked from chips only on one artist's photo, for that baker.
   const picksCategory = askCategory && !tagging.picksFromMenu && shownBaker === photoBaker
 
   const tags: Record<string, CookieTag> = Object.fromEntries(
@@ -234,15 +234,14 @@ export function CookiesStep({
         tagging.asksCategory && category,
       ].filter((part): part is string => !!part)
       const needs = [
-        askBaker && !baker && 'a baker',
+        askBaker && !baker && 'an artist',
         askCategory && !category && 'a category',
       ].filter((part): part is string => !!part)
       const tag: CookieTag = {
         name: shown.join(' · '),
         ...(needs.length > 0 && {
           needs: `needs ${needs.join(' and ')}`,
-          prompt:
-            needs.length === 2 ? 'Tap to tag' : !baker ? 'Who baked this?' : 'Which category?',
+          prompt: needs.length === 2 ? 'Tap to tag' : !baker ? 'Who made this?' : 'Which category?',
         }),
       }
       return [cookie.id, tag]
@@ -287,7 +286,7 @@ export function CookiesStep({
         tone="warning"
         title={`${noBaker} ${plural(noBaker, 'cookie needs', 'cookies need')} a baker`}
       >
-        Tap {plural(noBaker, 'it', 'each one')} to choose who baked it.
+        Tap {plural(noBaker, 'it', 'each one')} to choose who made it.
       </Alert>
     ),
     !tagging.picksFromMenu && askCategory && tagging.category === null && noCategory > 0 && (
@@ -347,14 +346,14 @@ export function CookiesStep({
     const closeIfDone = (hasBoth: boolean) => (hasBoth || choices.length === 1) && close()
     if (tagging.asksBaker) {
       choices.push({
-        question: 'Who baked it?',
+        question: 'Who made it?',
         options: roster,
         value: bakerName.has(bakerOf ?? '') ? bakerOf! : null,
         onChange: (id) => {
           tagBaker(cookie.id, id)
           closeIfDone(categoryName.has(categoryOf ?? ''))
         },
-        empty: 'Add bakers to the event first.',
+        empty: 'Add artists to the event first.',
         tone: 'baker',
       })
     }
@@ -381,7 +380,7 @@ export function CookiesStep({
       choices.length !== 1
         ? title
         : tagging.asksBaker
-          ? 'Who baked this cookie?'
+          ? 'Who made this cookie?'
           : 'Which category is this cookie?'
     return (
       <CookieMenu
@@ -465,8 +464,8 @@ export function CookiesStep({
         <div aria-live="polite" className="space-y-2 empty:hidden">
           {noCategories}
           {roster.length === 0 && (
-            <Alert tone="warning" title="No bakers yet">
-              <Link to="?step=bakers">Add the event's bakers</Link> to tag each cookie. You can box
+            <Alert tone="warning" title="No artists yet">
+              <Link to="?step=bakers">Add the event's artists</Link> to tag each cookie. You can box
               cookies meanwhile.
             </Alert>
           )}
@@ -487,7 +486,7 @@ export function CookiesStep({
         )}
         {showChips && askBaker && (
           <TagChips
-            label="Bakers"
+            label="Artists"
             tone="baker"
             chips={roster.map((b) => ({ ...b, count: bakerCounts.get(b.id) ?? 0 }))}
             active={tagging.baker}
@@ -564,7 +563,7 @@ export function CookiesStep({
           })
         }}
       >
-        Its cookies are deleted too, with their bakers and categories.
+        Its cookies are deleted too, with their artists and categories.
       </ConfirmDialog>
     </div>
   )

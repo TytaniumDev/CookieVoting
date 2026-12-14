@@ -37,10 +37,10 @@ export function BakersStep({ eventId, setup }: { eventId: string; setup: Setup |
     }
   }
 
-  if (bakers.status === 'loading') return <Spinner layout="section" label="Loading bakers" />
+  if (bakers.status === 'loading') return <Spinner layout="section" label="Loading artists" />
   if (bakers.status === 'error') {
     return (
-      <Alert tone="danger" title="Couldn't load bakers">
+      <Alert tone="danger" title="Couldn't load artists">
         {bakers.error.message}
       </Alert>
     )
@@ -57,7 +57,7 @@ export function BakersStep({ eventId, setup }: { eventId: string; setup: Setup |
   function remove(id: string) {
     const cookies = taggedCookies(id)
     if (cookies === 0) void track(id, removeBakerFromEvent(eventId, id))
-    else setRemoving({ id, name: byId.get(id)?.name ?? 'this baker', cookies })
+    else setRemoving({ id, name: byId.get(id)?.name ?? 'this artist', cookies })
   }
 
   return (
@@ -81,7 +81,7 @@ export function BakersStep({ eventId, setup }: { eventId: string; setup: Setup |
         }}
       />
       <p className="text-ink-muted">
-        You can skip this and come back later; bakers are needed before cookies are assigned.
+        You can skip this and come back later; artists are needed before cookies are assigned.
       </p>
       <ConfirmDialog
         open={removing !== null}
@@ -96,8 +96,8 @@ export function BakersStep({ eventId, setup }: { eventId: string; setup: Setup |
       >
         <p>
           {removing?.cookies === 1
-            ? 'Their cookie loses its baker and will need tagging again.'
-            : `Their ${removing?.cookies} cookies lose their baker and will need tagging again.`}
+            ? 'Their cookie loses its artist and will need tagging again.'
+            : `Their ${removing?.cookies} cookies lose their artist and will need tagging again.`}
         </p>
       </ConfirmDialog>
     </div>

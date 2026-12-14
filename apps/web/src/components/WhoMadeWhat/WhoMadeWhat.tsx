@@ -22,7 +22,7 @@ const thumb = (cookie: PhotoCookie) => (
 
 /**
  * The results page's All results without any votes (owner, 2026-12-13): a Bakers card
- * with each baker's cookies, then each category's cookies with who made them. Shown from
+ * with each artist's cookies, then each category's cookies with who made them. Shown from
  * the waiting page, so people can see who made what before results open. Tapping a baker
  * shows all their cookies big, and tapping a cookie shows it big (owner, 2026-12-13).
  */
@@ -36,10 +36,10 @@ export function WhoMadeWhat({ categories, whoMadeWhat }: WhoMadeWhatProps) {
       <Card tone="festive">
         <section aria-labelledby={bakersId}>
           <h2 id={bakersId} className="text-2xl">
-            Bakers
+            Artists
           </h2>
           {bakers.length === 0 ? (
-            <p className="text-ink-muted">No bakers yet.</p>
+            <p className="text-ink-muted">No artists yet.</p>
           ) : (
             <ul className="divide-y divide-border">
               {bakers.map((baker) => (
@@ -110,7 +110,7 @@ function CategoryMakers({
 }: {
   category: WhoMadeWhatCategory
   whoMadeWhat: WhoMadeWhatData
-  /** Shows the cookie big; `baker` is their name or "No baker". */
+  /** Shows the cookie big; `baker` is their name or "No artist". */
   onSelect: (cookie: PhotoCookie, baker: string) => void
 }) {
   const headingId = useId()
@@ -126,7 +126,7 @@ function CategoryMakers({
           <ul className="divide-y divide-border">
             {category.cookies.map((cookie) => {
               const bakerId = cookieBakers[cookie.id]
-              const name = (bakerId === undefined ? undefined : bakers[bakerId]) ?? 'No baker'
+              const name = (bakerId === undefined ? undefined : bakers[bakerId]) ?? 'No artist'
               return (
                 <StandingRow
                   key={cookie.id}

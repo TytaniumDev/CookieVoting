@@ -23,7 +23,7 @@ async function checkScreen(page: Page, name: string) {
 test('every voter screen is accessible and fits 375 px', async ({ page }) => {
   test.skip(test.info().project.name !== 'mobile', 'One viewport is enough')
 
-  await page.goto('/event/bake-off-2025')
+  await page.goto('/event/decorating-contest-2025')
   for (const [n, place] of [
     [1, '1st'],
     [2, '2nd'],
@@ -39,7 +39,7 @@ test('every voter screen is accessible and fits 375 px', async ({ page }) => {
   )
   await checkScreen(page, 'category')
 
-  await page.goto('/event/bake-off-2024/results')
+  await page.goto('/event/decorating-contest-2024/results')
   // After the timed reveal, the winner's ornament is a button.
   await page
     .getByRole('button', { name: /1st place.*See its votes/ })
@@ -56,7 +56,7 @@ test('every voter screen is accessible and fits 375 px', async ({ page }) => {
   await checkScreen(page, 'cookie votes')
   await page.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: '📜 All results' }).click()
-  await page.getByRole('heading', { name: 'Bakers', exact: true }).waitFor()
+  await page.getByRole('heading', { name: 'Artists', exact: true }).waitFor()
   await checkScreen(page, 'all results')
   await page
     .getByRole('button', { name: /See their cookies/ })
@@ -64,9 +64,9 @@ test('every voter screen is accessible and fits 375 px', async ({ page }) => {
     .click()
   await page
     .getByRole('dialog')
-    .getByText(/of \d+ bakers/)
+    .getByText(/of \d+ artists/)
     .waitFor()
-  await checkScreen(page, 'baker cookies')
+  await checkScreen(page, 'artist cookies')
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
 
   await page.emulateMedia({ reducedMotion: null })

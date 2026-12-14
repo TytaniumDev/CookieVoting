@@ -96,7 +96,7 @@ export function TaggingProgress({
           : 'grid-cols-[minmax(0,max-content)]'
       } ${className}`}
     >
-      <Row label="Bakers" lead={bakerLead}>
+      <Row label="Artists" lead={bakerLead}>
         {bakers.map((chip) => {
           const isSelected = chip.id === baker
           return (

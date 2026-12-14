@@ -67,15 +67,15 @@ test('two admins on a phone and a laptop set up one event together', async ({
   await expect(phonePlate.getByRole('button', { name: cookies })).toHaveCount(1)
 
   // The laptop adds a baker; the phone's Cookies step asks for her cookie straight away.
-  await laptop.getByRole('button', { name: /^bakers/i }).click()
+  await laptop.getByRole('button', { name: /^artists/i }).click()
   await laptop.getByLabel('Name', { exact: true }).fill('ann')
   await laptop.getByRole('button', { name: /^add ann$/i }).click()
   await expect(phone.getByText('Tap Ann’s cookie')).toBeVisible()
 
-  // The phone tags the cookie; the laptop sees who baked it.
+  // The phone tags the cookie; the laptop sees who made it.
   await phonePlate.getByRole('button', { name: cookies }).click()
   await phone
-    .getByRole('dialog', { name: /who baked/i })
+    .getByRole('dialog', { name: /who made/i })
     .getByRole('button', { name: 'Ann' })
     .click()
   await laptop.getByRole('button', { name: /^cookies/i }).click()
@@ -97,7 +97,7 @@ test('two admins on a phone and a laptop set up one event together', async ({
   await laptop.keyboard.press('Enter')
   // Ann already has a Stars cookie, so nobody is suggested: the menu asks.
   await laptop
-    .getByRole('dialog', { name: /who baked/i })
+    .getByRole('dialog', { name: /who made/i })
     .getByRole('button', { name: 'Ann' })
     .click()
   await expect(laptopPlate2.getByRole('button', { name: /^cookie \d, ann$/i })).toBeVisible()

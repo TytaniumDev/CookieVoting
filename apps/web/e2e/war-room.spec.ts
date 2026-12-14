@@ -2,10 +2,10 @@ import { expect, test, type Browser, type Page, type TestInfo } from '@playwrigh
 import { voteEverywhere, voterUid } from './ballot.ts'
 import { signInAs } from './signIn.ts'
 
-// Data comes from firebase/scripts/seed.ts: bake-off-2025 is open for voting with 12
+// Data comes from firebase/scripts/seed.ts: decorating-contest-2025 is open for voting with 12
 // ballots, each with a pin on the war room map (the last one with no location).
 
-const EVENT = 'bake-off-2025'
+const EVENT = 'decorating-contest-2025'
 const CATEGORIES = ['Gingerbread People', 'Stars', 'Candy Canes', 'Stockings', 'Trees', 'Cats']
 const emulator =
   'http://127.0.0.1:8080/v1/projects/demo-cookie-voting/databases/(default)/documents'
@@ -29,7 +29,9 @@ test('the war room shows ballots, places and voters on the site live', async ({
   await signInAs(page, 'admin@example.com')
   // From the dashboard's live event card.
   await page
-    .locator('div', { has: page.getByRole('heading', { name: 'Christmas Cookie Bake-Off 2025' }) })
+    .locator('div', {
+      has: page.getByRole('heading', { name: 'Christmas Cookie Decorating Contest 2025' }),
+    })
     .getByRole('link', { name: 'War room' })
     .last()
     .click()

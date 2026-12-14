@@ -18,7 +18,7 @@ export function cookieRows(page: Page, category: string): Locator {
 export function bakerRows(page: Page): Locator {
   return page
     .getByRole('region', { name: 'All results' })
-    .getByRole('region', { name: 'Bakers', exact: true })
+    .getByRole('region', { name: 'Artists', exact: true })
     .getByRole('listitem')
 }
 
