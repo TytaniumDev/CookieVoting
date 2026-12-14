@@ -73,9 +73,9 @@ export interface PlateEditorProps {
 export interface CookieTag {
   /** What it's tagged with so far, e.g. "Ann · Stars"; '' when nothing yet. */
   name: string
-  /** What's still missing, e.g. "needs a baker". Marks the box as still to do. */
+  /** What's still missing, e.g. "needs an artist". Marks the box as still to do. */
   needs?: string
-  /** Shown on the box while `name` is '', e.g. "Who baked this?". */
+  /** Shown on the box while `name` is '', e.g. "Who made this?". */
   prompt?: string
 }
 
@@ -193,7 +193,7 @@ export function PlateEditor({
     onChange(sorted, base)
   }
 
-  /** Adds a cookie, selects it, and lets the page tag it or ask who baked it. */
+  /** Adds a cookie, selects it, and lets the page tag it or ask who made it. */
   function add(cookie: Cookie, now: readonly Cookie[] = shown, base: readonly Cookie[] = cookies) {
     setSelectedId(cookie.id)
     setMenuId(null)

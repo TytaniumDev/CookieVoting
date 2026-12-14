@@ -132,7 +132,7 @@ export const Narrow: Story = {
     ),
   ],
   play: async ({ canvas }) => {
-    const chips = canvas.getByRole('group', { name: 'Bakers' }).lastElementChild!
+    const chips = canvas.getByRole('group', { name: 'Artists' }).lastElementChild!
     await expect(chips.scrollWidth).toBeGreaterThan(chips.clientWidth)
   },
 }
@@ -146,9 +146,9 @@ export const WithWholePhoto: Story = {
     ),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByLabelText('Whole photo’s baker')).toHaveValue('')
+    await expect(canvas.getByLabelText('Whole photo’s artist')).toHaveValue('')
     await expect(canvas.getByLabelText('Whole photo’s category')).toHaveValue('star')
-    await expect(canvas.getByRole('group', { name: 'Bakers' })).toHaveTextContent(
+    await expect(canvas.getByRole('group', { name: 'Artists' })).toHaveTextContent(
       /^This photo:Mixed/,
     )
   },
@@ -159,10 +159,10 @@ export const NarrowWithWholePhoto: Story = {
   ...WithWholePhoto,
   decorators: Narrow.decorators,
   play: async ({ canvas }) => {
-    const row = canvas.getByRole('group', { name: 'Bakers' })
+    const row = canvas.getByRole('group', { name: 'Artists' })
     const chips = row.lastElementChild!
     await expect(chips.scrollWidth).toBeGreaterThan(chips.clientWidth)
-    const lead = canvas.getByLabelText('Whole photo’s baker')
+    const lead = canvas.getByLabelText('Whole photo’s artist')
     const before = lead.getBoundingClientRect().left
     chips.scrollLeft = 200
     await expect(lead.getBoundingClientRect().left).toBe(before)

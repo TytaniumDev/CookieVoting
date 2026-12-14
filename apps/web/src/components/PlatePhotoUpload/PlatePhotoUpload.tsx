@@ -32,7 +32,7 @@ function FileInput({ label, onFiles }: { label: string } & Pick<PlatePhotoUpload
 
 /**
  * Uploads plate photos, several at once, e.g. straight from the phone that took them.
- * A photo can be one category's plate, one baker's plate or a mix; each cookie on it is
+ * A photo can be one category's plate, one artist's plate or a mix; each cookie on it is
  * tagged next.
  */
 export function PlatePhotoUpload({
@@ -66,7 +66,7 @@ export function PlatePhotoUpload({
       <h2 className="text-2xl">Plate photos</h2>
       <p className="text-ink-muted">
         Photograph each plate, then upload them all at once. A photo can be one category’s plate,
-        one baker’s plate or a mix: you tag each cookie next.
+        one artist’s plate or a mix: you tag each cookie next.
       </p>
       {progress ? (
         <ProgressBar label={label!} value={percent} max={100} valueText={`${percent}%`} />

@@ -274,7 +274,7 @@ export const TapFindsNothing: Story = {
 
 const roster = ['Alice', 'Ben', 'Carmen', 'Dev'].map((name) => ({ id: name.toLowerCase(), name }))
 
-/** Tags each box with its baker, like the Cookies step does; one still needs a baker. */
+/** Tags each box with its artist, like the Cookies step does; one still needs an artist. */
 function Tagging(props: PlateEditorProps & { initialTags: Record<string, string> }) {
   const [cookies, setCookies] = useState(props.cookies)
   const [tags, setTags] = useState(props.initialTags)
@@ -291,7 +291,7 @@ function Tagging(props: PlateEditorProps & { initialTags: Record<string, string>
             c.id,
             baker
               ? { name: baker }
-              : { name: '', needs: 'needs a baker', prompt: 'Who baked this?' },
+              : { name: '', needs: 'needs an artist', prompt: 'Who made this?' },
           ]
         }),
       )}
@@ -306,17 +306,17 @@ function Tagging(props: PlateEditorProps & { initialTags: Record<string, string>
       renderMenu={(cookie, { close, remove }) => (
         <CookieMenu
           title="This cookie"
-          heading="Who baked this cookie?"
+          heading="Who made this cookie?"
           choices={[
             {
-              question: 'Who baked it?',
+              question: 'Who made it?',
               options: roster,
               value: tags[cookie.id] ?? null,
               onChange: (id) => {
                 setTags((t) => ({ ...t, [cookie.id]: id }))
                 close()
               },
-              empty: 'Add bakers to the event first.',
+              empty: 'Add artists to the event first.',
               tone: 'baker',
             },
           ]}
@@ -332,7 +332,7 @@ export const Tagged: Story = {
   render: (args) => <Tagging {...args} initialTags={{ a: 'alice', b: 'ben', c: 'carmen' }} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button', { name: 'Cookie 1, Alice' })).toBeVisible()
-    await expect(canvas.getByRole('button', { name: 'Cookie 4, needs a baker' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Cookie 4, needs an artist' })).toBeVisible()
   },
 }
 
@@ -343,7 +343,7 @@ export const TagsOutsideTheBox: Story = {
     const outside = (name: string) => {
       const box = canvas.getByRole('button', { name })
       const tag = within(box)
-        .getByText(/alice|dev|who baked/i)
+        .getByText(/alice|dev|who made/i)
         .getBoundingClientRect()
       return { box: box.getBoundingClientRect(), tag }
     }
@@ -367,7 +367,7 @@ export const NewCookieIsTagged: Story = {
   },
 }
 
-/** Tapping a tagged box opens the baker menu with its baker marked; picking another retags it. */
+/** Tapping a tagged box opens the baker menu with its artist marked; picking another retags it. */
 export const Reassign: Story = {
   render: (args) => <Tagging {...args} initialTags={{ a: 'alice', b: 'ben', c: 'carmen' }} />,
   play: async ({ canvas }) => {
@@ -378,7 +378,7 @@ export const Reassign: Story = {
       { x: 0.7, y: 0.25 },
       canvas.getByRole('button', { name: 'Cookie 2, Ben' }),
     )
-    const menu = await canvas.findByRole('dialog', { name: 'Who baked this cookie?' })
+    const menu = await canvas.findByRole('dialog', { name: 'Who made this cookie?' })
     await expect(within(menu).getByRole('button', { name: 'Ben' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -397,7 +397,7 @@ export const ExtraCookieAsks: Story = {
   play: async ({ canvas }) => {
     const plate = canvas.getByRole('group', { name: 'Stars plate' })
     drag(plate, { x: 0.47, y: 0.5 }, { x: 0.47, y: 0.5 })
-    const menu = await canvas.findByRole('dialog', { name: 'Who baked this cookie?' })
+    const menu = await canvas.findByRole('dialog', { name: 'Who made this cookie?' })
     await expect(within(menu).getByRole('button', { name: 'Alice' })).toHaveFocus()
     await userEvent.click(within(menu).getByRole('button', { name: 'Delete this cookie' }))
     await expect(canvas.getAllByRole('button', { name: /^cookie \d/i })).toHaveLength(4)
@@ -410,9 +410,7 @@ export const MenuFromKeyboard: Story = {
   play: async ({ canvas }) => {
     canvas.getByRole('button', { name: 'Cookie 1, Alice' }).focus()
     await userEvent.keyboard('{Enter}')
-    await expect(
-      await canvas.findByRole('dialog', { name: 'Who baked this cookie?' }),
-    ).toBeVisible()
+    await expect(await canvas.findByRole('dialog', { name: 'Who made this cookie?' })).toBeVisible()
     await userEvent.keyboard('{Escape}')
     await expect(canvas.queryByRole('dialog')).toBeNull()
   },

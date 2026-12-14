@@ -24,10 +24,10 @@ export const Large: Story = { args: { size: 'lg' } }
 
 /** Part of a page that is still loading: centred in its container, label shown. */
 export const Section: Story = {
-  args: { layout: 'section', label: 'Loading bakers' },
+  args: { layout: 'section', label: 'Loading artists' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('status')).toHaveTextContent('Loading bakers')
-    await expect(canvas.getByText('Loading bakers')).not.toHaveClass('sr-only')
+    await expect(canvas.getByRole('status')).toHaveTextContent('Loading artists')
+    await expect(canvas.getByText('Loading artists')).not.toHaveClass('sr-only')
   },
 }
 

@@ -6,11 +6,11 @@ import { tiedRanks } from '../StandingRow/tiedRanks.ts'
 
 export interface BakerLeaderboardProps {
   bakers: readonly BakerStanding[]
-  /** How many cookies each baker entered, shown under their name. */
+  /** How many cookies each artist entered, shown under their name. */
   cookieCount?: (bakerId: string) => number
-  /** Shown beside each baker, e.g. their best cookie. */
+  /** Shown beside each artist, e.g. their best cookie. */
   image?: (baker: BakerStanding) => ReactNode
-  /** Makes each baker a button, e.g. to list their cookies. */
+  /** Makes each artist a button, e.g. to list their cookies. */
   onSelect?: (baker: BakerStanding) => void
 }
 
@@ -24,10 +24,10 @@ export function BakerLeaderboard({ bakers, cookieCount, image, onSelect }: Baker
     <Card tone="festive">
       <section aria-labelledby={headingId}>
         <h2 id={headingId} className="text-2xl">
-          Bakers
+          Artists
         </h2>
         {bakers.length === 0 ? (
-          <p className="text-ink-muted">No bakers yet.</p>
+          <p className="text-ink-muted">No artists yet.</p>
         ) : (
           <ol className="divide-y divide-border">
             {bakers.map((baker) => (

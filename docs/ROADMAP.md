@@ -1320,3 +1320,12 @@ Adding admins needs no owner step: see SETUP.md §9.
   from the CSVs the owner downloads and handed over in project files, never committed (the
   repo is public).
 - Next time: the 2025 form's free-text "favourite overall" answers aren't imported.
+
+### Session: wording audit (2026-12-14)
+
+- Owner: nobody tastes anything (friends decorate cookies, photograph them, remote friends
+  vote). Removed taste language (link preview, meta tags, manifest, `og-image.png`, the
+  "Best tasting" bonus idea → "Cutest") and renamed **baker → artist** in all user-facing text
+  (steps, tags, pop-ups, results, errors). Jokes and scenes (oven, "Nom nom") stay.
+- Code, Firestore fields and URLs (`bakers`, `?step=bakers`, `bakerId`) keep the old name on
+  purpose. Write new user-facing copy with "artist", never "baker" or anything about taste.

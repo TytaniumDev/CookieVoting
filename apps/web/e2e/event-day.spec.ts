@@ -64,7 +64,7 @@ async function setUpEvent(admin: Page, eventName: string): Promise<string> {
   await admin.getByLabel('Event name').fill(eventName)
   await admin.getByRole('button', { name: 'Create event' }).click()
   await expect(admin.getByRole('heading', { name: eventName })).toBeVisible()
-  await expect(admin.getByRole('heading', { name: /bakers in this event/i })).toBeVisible()
+  await expect(admin.getByRole('heading', { name: /artists in this event/i })).toBeVisible()
 
   for (const name of BAKERS) {
     await admin.getByLabel('Name', { exact: true }).fill(name)
@@ -267,12 +267,12 @@ test('a whole event day, from an empty dashboard to late voters', async ({
   const trio = admin.getByRole('group', { name: 'Photo 2 plate' })
   await trio.getByRole('button', { name: 'Cookie 1, Ann' }).click()
   await admin
-    .getByRole('dialog', { name: 'Who baked this cookie?' })
+    .getByRole('dialog', { name: 'Who made this cookie?' })
     .getByRole('button', { name: 'Bob' })
     .click()
   await trio.getByRole('button', { name: 'Cookie 2, Bob' }).click()
   await admin
-    .getByRole('dialog', { name: 'Who baked this cookie?' })
+    .getByRole('dialog', { name: 'Who made this cookie?' })
     .getByRole('button', { name: 'Ann' })
     .click()
   await expect(trio.getByRole('button', { name: 'Cookie 1, Bob' })).toBeVisible()

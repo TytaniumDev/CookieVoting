@@ -24,7 +24,7 @@ function Stateful(props: TagChipsProps) {
 const meta = {
   component: TagChips,
   parameters: { layout: 'padded' },
-  args: { label: 'Bakers', tone: 'baker', chips: bakers([]), active: 'alice', onSelect: fn() },
+  args: { label: 'Artists', tone: 'baker', chips: bakers([]), active: 'alice', onSelect: fn() },
   render: (args) => <Stateful {...args} />,
   decorators: [
     (Story) => (
@@ -93,7 +93,7 @@ export const LongRoster: Story = {
     active: 'hiroshi',
   },
   play: async ({ canvas }) => {
-    const group = canvas.getByRole('group', { name: 'Bakers' })
+    const group = canvas.getByRole('group', { name: 'Artists' })
     await expect(group.scrollWidth).toBeGreaterThan(group.clientWidth)
   },
 }

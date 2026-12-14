@@ -78,7 +78,7 @@ function Picker({
 }
 
 export interface WholePhotoChipProps {
-  /** Which setting it is: names it "Whole photo’s baker" or "Whole photo’s category". */
+  /** Which setting it is: names it "Whole photo’s artist" or "Whole photo’s category". */
   kind: 'baker' | 'category'
   options: readonly WholePhotoOption[]
   /** What the whole photo is, or null when it's mixed. */
@@ -88,7 +88,7 @@ export interface WholePhotoChipProps {
 
 /**
  * One of the whole photo's settings as a dashed chip, to start the baker or category row
- * on wide screens (owner decision, 2026-12-13): "This photo: Mixed", or the one baker or
+ * on wide screens (owner decision, 2026-12-13): "This photo: Mixed", or the one artist or
  * category the whole photo is. A native select underneath, so it opens the usual list.
  */
 export function WholePhotoChip({ kind, options, value, onChange }: WholePhotoChipProps) {
@@ -106,7 +106,7 @@ export function WholePhotoChip({ kind, options, value, onChange }: WholePhotoChi
       </span>
       <span aria-hidden="true">{options.find((o) => o.id === value)?.name ?? 'Mixed'} ▾</span>
       <select
-        aria-label={`Whole photo’s ${kind}`}
+        aria-label={`Whole photo’s ${kind === 'baker' ? 'artist' : kind}`}
         value={value ?? MIXED}
         onChange={(e) => onChange(e.target.value === MIXED ? null : e.target.value)}
         className="absolute inset-0 cursor-pointer opacity-0"
@@ -145,7 +145,12 @@ export function WholePhoto({
         value={category}
         onChange={onCategoryChange}
       />
-      <Picker label="Whole photo’s baker" options={bakers} value={baker} onChange={onBakerChange} />
+      <Picker
+        label="Whole photo’s artist"
+        options={bakers}
+        value={baker}
+        onChange={onBakerChange}
+      />
       <button
         type="button"
         aria-label="Delete this photo"

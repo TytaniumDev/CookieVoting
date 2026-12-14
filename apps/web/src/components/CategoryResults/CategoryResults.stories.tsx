@@ -46,7 +46,7 @@ export const WithTies: Story = {
     await expect(canvas.getAllByText(/Tied 2nd/)).toHaveLength(2)
     await expect(canvas.getAllByRole('img', { name: '2nd place' })).toHaveLength(2)
     await expect(canvas.getByRole('img', { name: '4th place' })).toBeVisible()
-    await expect(canvas.getByText('No baker')).toBeVisible()
+    await expect(canvas.getByText('No artist')).toBeVisible()
   },
 }
 

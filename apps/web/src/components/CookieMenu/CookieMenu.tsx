@@ -11,13 +11,13 @@ export interface CookieMenuOption {
 }
 
 export interface CookieMenuChoice {
-  /** The question this list answers, e.g. "Who baked it?"; shown when there are two. */
+  /** The question this list answers, e.g. "Who made it?"; shown when there are two. */
   question: string
   options: readonly CookieMenuOption[]
   /** The cookie's current pick, marked in the list, or null when it has none. */
   value: string | null
   onChange: (id: string) => void
-  /** Shown instead of an empty list, e.g. "Add bakers to the event first." */
+  /** Shown instead of an empty list, e.g. "Add artists to the event first." */
   empty: string
   /** Bakers are cranberry like their chips; categories are pine like theirs. */
   tone: 'baker' | 'category'
@@ -28,7 +28,7 @@ export interface CookieMenuChoice {
 export interface CookieMenuProps {
   /** Names the cookie, e.g. "This cookie". */
   title: string
-  /** The menu's heading and name: what it asks, e.g. "Who baked this cookie?". */
+  /** The menu's heading and name: what it asks, e.g. "Who made this cookie?". */
   heading: string
   /**
    * One list per thing to pick: its baker, its category, or both on a mixed photo. With
@@ -48,7 +48,7 @@ const marked = {
 }
 
 /**
- * A cookie's menu on the plate: who baked it and which category it's in (whichever the
+ * A cookie's menu on the plate: who made it and which category it's in (whichever the
  * photo still asks for), each with the current pick marked, and Delete. Picking retags
  * the cookie. With both, it asks one at a time, baker first (owner decision, 2026-12-13).
  * Focus starts on the open list's current pick (or its first option) so keyboard users

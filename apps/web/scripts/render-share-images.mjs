@@ -106,7 +106,7 @@ const card = page(
     ${medal(3, 870, 290)}
     ${medal(1, 732, 372)}
     <text x="600" y="530" text-anchor="middle" font-family="Fredoka Variable" font-weight="600" font-size="92" fill="${c('on-primary')}">Cookie Voting</text>
-    <text x="600" y="584" text-anchor="middle" font-family="Nunito Variable" font-weight="700" font-size="34" fill="${c('accent-subtle')}">Taste, rank your top three, crown the best baker</text>
+    <text x="600" y="584" text-anchor="middle" font-family="Nunito Variable" font-weight="700" font-size="34" fill="${c('accent-subtle')}">Pick your top three, crown the best artist</text>
   </svg>`,
 )
 
@@ -140,7 +140,7 @@ const icons = [
 const manifest = {
   name: 'Cookie Voting',
   short_name: 'Cookie Voting',
-  description: 'Taste the cookies, rank your top three and crown the best baker.',
+  description: 'Check out the cookies, rank your top three and crown the best artist.',
   display: 'standalone',
   background_color: c('primary'),
   theme_color: c('primary'),

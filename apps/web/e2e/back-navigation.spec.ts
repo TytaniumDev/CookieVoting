@@ -10,8 +10,8 @@ test('Back closes the results pop-ups one at a time, without leaving the results
   page,
 }) => {
   // A voter on the event (the ballot, as they haven't voted) opens the results.
-  await page.goto('/event/bake-off-2024')
-  await page.goto('/event/bake-off-2024/results')
+  await page.goto('/event/decorating-contest-2024')
+  await page.goto('/event/decorating-contest-2024/results')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const all = await openAllResults(page)
   const dialogs = page.locator('dialog[open]')
@@ -31,7 +31,7 @@ test('Back closes the results pop-ups one at a time, without leaving the results
 
   // A baker's cookies, with a cookie's votes on top: Back closes the top one only.
   await all
-    .getByRole('region', { name: 'Bakers', exact: true })
+    .getByRole('region', { name: 'Artists', exact: true })
     .getByRole('button', { name: /See their cookies/ })
     .first()
     .click()
@@ -47,12 +47,12 @@ test('Back closes the results pop-ups one at a time, without leaving the results
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   await expect(dialogs).toHaveCount(0)
   await page.goBack()
-  await expect(page).toHaveURL(/\/event\/bake-off-2024$/)
+  await expect(page).toHaveURL(/\/event\/decorating-contest-2024$/)
 })
 
 test('after a reload with a pop-up open, Back leaves the results', async ({ page }) => {
-  await page.goto('/event/bake-off-2024')
-  await page.goto('/event/bake-off-2024/results')
+  await page.goto('/event/decorating-contest-2024')
+  await page.goto('/event/decorating-contest-2024/results')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const all = await openAllResults(page)
   await all
@@ -63,7 +63,7 @@ test('after a reload with a pop-up open, Back leaves the results', async ({ page
   await page.reload()
   await expect(page.getByRole('heading', { name: /\d+ votes?$/ })).toBeVisible()
   await page.goBack()
-  await expect(page).toHaveURL(/\/event\/bake-off-2024$/)
+  await expect(page).toHaveURL(/\/event\/decorating-contest-2024$/)
 })
 
 test('a late voter goes from the results to vote and back, and Back then leaves', async ({
@@ -71,7 +71,7 @@ test('a late voter goes from the results to vote and back, and Back then leaves'
 }) => {
   // Whatever the voter was on before the results link: Back from the results goes there.
   await page.goto('/page-before')
-  await page.goto('/event/bake-off-2024/results')
+  await page.goto('/event/decorating-contest-2024/results')
   await page.getByRole('link', { name: /Vote now/ }).click()
   await voteEverywhere(page, ['Gingerbread', 'Mixed Shapes'], [1, 2, 3])
   await page.getByRole('link', { name: 'View results' }).click()
@@ -82,17 +82,17 @@ test('a late voter goes from the results to vote and back, and Back then leaves'
 })
 
 test('once votes are sent, Forward does not reopen the ballot', async ({ page }) => {
-  await page.goto('/event/bake-off-2025')
+  await page.goto('/event/decorating-contest-2025')
   await voteEverywhere(
     page,
     ['Gingerbread People', 'Stars', 'Candy Canes', 'Stockings', 'Trees', 'Cats'],
     [1, 2, 3],
   )
   await expect(page.getByRole('heading', { name: 'Your picks' })).toBeVisible()
-  await expect(page).toHaveURL(/\/event\/bake-off-2025$/)
+  await expect(page).toHaveURL(/\/event\/decorating-contest-2025$/)
   await page.goForward()
   await expect(page.getByRole('heading', { name: 'Your picks' })).toBeVisible()
-  await expect(page).toHaveURL(/\/event\/bake-off-2025$/)
+  await expect(page).toHaveURL(/\/event\/decorating-contest-2025$/)
 })
 
 test('admin Back: past a new event to the events, and through setup steps, plates and pop-ups', async ({
@@ -105,7 +105,7 @@ test('admin Back: past a new event to the events, and through setup steps, plate
   await page.getByRole('link', { name: 'New event' }).click()
   await page.getByLabel('Event name').fill(`E2E Back ${testInfo.project.name} ${Date.now()}`)
   await page.getByRole('button', { name: 'Create event' }).click()
-  await expect(page.getByRole('button', { name: /^bakers/i })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: /^artists/i })).toHaveAttribute(
     'aria-current',
     'step',
   )
@@ -113,7 +113,7 @@ test('admin Back: past a new event to the events, and through setup steps, plate
   await expect(page.getByRole('heading', { name: 'Your events' })).toBeVisible()
 
   // Each step and photo is a history entry (owner decision 2026-12-08).
-  await page.goto('/admin/events/bake-off-2025')
+  await page.goto('/admin/events/decorating-contest-2025')
   const step = (name: string) => page.getByRole('button', { name: new RegExp(`^.?${name}`) })
   await step('Categories').click()
   await step('Cookies').click()

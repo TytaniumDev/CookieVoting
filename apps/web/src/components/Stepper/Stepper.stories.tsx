@@ -4,7 +4,7 @@ import { expect, userEvent } from 'storybook/test'
 import { Stepper, type StepperStep } from './Stepper.tsx'
 
 const steps: StepperStep[] = [
-  { id: 'bakers', label: 'Bakers', done: true },
+  { id: 'bakers', label: 'Artists', done: true },
   { id: 'categories', label: 'Categories', done: true },
   { id: 'cookies', label: 'Cookies', done: false },
   { id: 'bonus', label: 'Bonus', done: true },
@@ -39,7 +39,7 @@ export const InProgress: Story = {
       'aria-current',
       'step',
     )
-    await expect(canvas.getByRole('button', { name: /bakers \(done\)/i })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: /artists \(done\)/i })).toBeVisible()
   },
 }
 

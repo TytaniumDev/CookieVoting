@@ -36,7 +36,7 @@ export function NewEventPage() {
         <h1 className="text-3xl">New event</h1>
         <TextField
           label="Event name"
-          placeholder="Christmas Cookie Bake-Off"
+          placeholder="Christmas Cookie Decorating Contest"
           value={name}
           onChange={(e) => setName(e.target.value)}
           required

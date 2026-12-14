@@ -51,7 +51,7 @@ export const OneCategory: Story = {
 export const OneBaker: Story = {
   args: { baker: 'ann' },
   play: async ({ args, canvas }) => {
-    await expect(canvas.getByLabelText('Whole photo’s baker')).toHaveValue('ann')
+    await expect(canvas.getByLabelText('Whole photo’s artist')).toHaveValue('ann')
     await userEvent.click(canvas.getByRole('button', { name: 'Delete this photo' }))
     await expect(args.onDelete).toHaveBeenCalled()
   },
@@ -78,7 +78,7 @@ export const Chip: Story = {
   play: async ({ args, canvas }) => {
     await expect(canvas.getByText('Mixed ▾')).toBeVisible()
     await expect(canvas.getByText('Trees ▾')).toBeVisible()
-    await userEvent.selectOptions(canvas.getByLabelText('Whole photo’s baker'), 'Bob')
+    await userEvent.selectOptions(canvas.getByLabelText('Whole photo’s artist'), 'Bob')
     await expect(args.onBakerChange).toHaveBeenCalledWith('bob')
   },
 }

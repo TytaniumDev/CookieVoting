@@ -9,7 +9,7 @@ export interface VoteBreakdownProps {
   cookie: {
     /** A round picture of the cookie, e.g. a round `CookieThumb`. */
     picture: ReactNode
-    /** The baker's name, or "No baker". */
+    /** The baker's name, or "No artist". */
     name: string
     category: string
     rank: number

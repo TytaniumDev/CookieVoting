@@ -32,7 +32,7 @@ export const Success: Story = {
 export const Warning: Story = {
   args: {
     tone: 'warning',
-    title: '2 cookies need a baker',
+    title: '2 cookies need an artist',
     children: 'Assign every cookie before opening voting.',
   },
 }

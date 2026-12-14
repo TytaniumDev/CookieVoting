@@ -83,7 +83,7 @@ export const BONUS_NAME_IDEAS = [
   'Most festive',
   'Best decorated',
   'Most creative',
-  'Best tasting',
+  'Cutest',
 ] as const
 
 /**

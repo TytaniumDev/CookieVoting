@@ -56,7 +56,7 @@ export const WithBakers: Story = {}
 export const Empty: Story = {
   args: { roster: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/no bakers yet/i)).toBeVisible()
+    await expect(canvas.getByText(/no artists yet/i)).toBeVisible()
   },
 }
 

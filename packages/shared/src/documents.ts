@@ -157,7 +157,7 @@ export interface SetupDoc {
   /** cookieId -> bakerId */
   cookieBakers?: Record<string, string>
   /**
-   * plateId -> bakerId for photos of one baker's plate: new cookies on it get this
+   * plateId -> bakerId for photos of one artist's plate: new cookies on it get this
    * baker, and the Cookies step only asks for categories. Absent: mixed.
    */
   plateBakers?: Record<string, string>
