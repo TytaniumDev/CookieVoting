@@ -1272,3 +1272,20 @@ Adding admins needs no owner step: see SETUP.md §9.
   zoomed, Zoom out resets), E2E mobile (real CDP touches zoom the map, not the page).
 - Next time: `PlateEditor` has its own pinch and pan code (pointer events, pixel views);
   it could move onto `panZoom.ts` if it's ever reworked.
+
+### Session — 2026-12-14 (slow loads after the iPhone fixes)
+
+- Sunday afternoon's slow-load alerts were all on the build with every fix (long polling,
+  preconnect). Firestore itself answered fast. Where time went: the first visit's App Check
+  reCAPTCHA token (p75 2.6 s, Android tail 3–7 s), and on the results page the timed
+  reveal, which holds the cookie photo back several seconds, so most LCP-over-6 s loads
+  were the reveal, not a slow page.
+- The iPhone left on "Loading the event" (COOKIE-VOTING-H, 4:52 PM PT) went to the
+  background about 1 s into loading: nothing ran for 14 s, then the page loaded in under
+  a second when the voter came back. The 10 s timer fired on return, so "Still loading"
+  showed just as the page finished, and the spinner's `ui.wait` span was cut to 164 ms
+  when Sentry ended the page load.
+- Changes: `useTakingLong` and `useTimedWait` count only time on screen
+  (`lib/usePageVisible.ts`), and `startWait` makes each wait its own transaction.
+- Not changed: App Check stays enforced (owner decision, 2026-12-13); the LCP monitor still
+  counts results-page loads, whose reveal pushes LCP past 6 s.

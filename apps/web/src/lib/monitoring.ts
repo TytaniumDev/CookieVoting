@@ -87,8 +87,12 @@ export function reportSlow(action: string) {
  * Times something the user waits on (a page's spinner, a vote sending) as a `ui.wait`
  * span named `action`, so Sentry has how long every wait took, not only the ones that
  * passed 10 s. Call the returned function when the wait ends.
+ *
+ * Each wait is its own transaction rather than a child of the page load: Sentry ends a
+ * page load early (when the page goes to the background, or after 15 s) and cuts its
+ * open children off at that moment, which once recorded a 14 s wait as 164 ms.
  */
 export function startWait(action: string): () => void {
-  const span = startInactiveSpan({ name: action, op: 'ui.wait' })
+  const span = startInactiveSpan({ name: action, op: 'ui.wait', forceTransaction: true })
   return () => span.end()
 }

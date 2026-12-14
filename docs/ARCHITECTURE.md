@@ -524,7 +524,11 @@ admin save or sign-in; "voting has closed" and a closed sign-in pop-up aren't fa
 `useSubscription` reports it, grouped by what it reads and the Firestore error code) and
 `slow` (a load or save still waiting after 10 s, one issue per wait). Every wait the user
 sees (`PageLoading`'s spinner, sending a ballot, saving a change) is also timed as a
-`ui.wait` span (`useTimedWait`), so slow-but-not-stuck waits show. Every page load and
+`ui.wait` span (`useTimedWait`), so slow-but-not-stuck waits show. Each wait is its own
+Sentry transaction, not a child of the page load (Sentry can end a page load early and
+cuts off any wait still open in it), and only time on screen counts (`usePageVisible`): a phone pauses a page
+in the background, so a stretch ends when the page is hidden and a new one starts when it
+comes back. Every page load and
 navigation is traced (`tracesSampleRate: 1`; a few hundred voters a year is far inside
 the free span quota), with web vitals, and Firebase's console warnings and errors are sent
 as Sentry logs beside the trace. React Router's skipped view transitions (AbortError) are
@@ -745,7 +749,8 @@ without waiting for that listener: Firestore reports a write as saved only once
 the listen connection has caught up too, and phones (iPhones especially) can
 leave that connection stalled while writes still go through (2026-10-15 reports:
 voters stuck on the spinning submit button). If a send or a voter page's load
-runs past 10 s (`useTakingLong`), the page says so and offers a retry
+runs past 10 s on screen (`useTakingLong`; time in the background doesn't count, and
+the timer starts over when the voter comes back), the page says so and offers a retry
 (`SlowNotice`: reconnect Firestore for a send, which resends the queued write;
 reload for a load, `PageLoading`) and logs a Sentry warning. A resend whose
 first try already landed is refused by the rules, so `submitBallot` then reads
