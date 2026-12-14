@@ -1,7 +1,14 @@
-import { captureException, captureMessage, startInactiveSpan } from '@sentry/react'
+import {
+  captureException,
+  captureMessage,
+  getActiveSpan,
+  startInactiveSpan,
+  updateSpanName,
+} from '@sentry/react'
 import { describe, expect, it, vi } from 'vitest'
 import {
   IGNORED_ERRORS,
+  namePageLoad,
   reportError,
   reportLoadFailed,
   reportSlow,
@@ -13,8 +20,13 @@ vi.mock('@sentry/react', () => ({
   captureException: vi.fn<() => string>(),
   captureMessage: vi.fn<() => string>(),
   consoleLoggingIntegration: vi.fn<() => object>(),
+  getActiveSpan: vi.fn<() => object | undefined>(),
+  getRootSpan: vi.fn<(span: object) => object>((span) => span),
   init: vi.fn<() => void>(),
+  SEMANTIC_ATTRIBUTE_SENTRY_OP: 'sentry.op',
+  spanToJSON: vi.fn<(span: object) => object>((span) => span),
   startInactiveSpan: vi.fn<() => { end: () => void }>(() => ({ end })),
+  updateSpanName: vi.fn<() => void>(),
 }))
 vi.mock('@sentry/react/react-router', () => ({
   reactRouterBrowserTracingIntegration: vi.fn<() => object>(),
@@ -59,6 +71,24 @@ describe('monitoring', () => {
     expect(end).not.toHaveBeenCalled()
     stop()
     expect(end).toHaveBeenCalledOnce()
+  })
+
+  it('renames a page load that is still running', () => {
+    const pageload = { attributes: { 'sentry.op': 'pageload' } }
+    vi.mocked(getActiveSpan).mockReturnValue(pageload as never)
+    namePageLoad('/event/:eventId/results')
+    expect(updateSpanName).toHaveBeenCalledExactlyOnceWith(pageload, '/event/:eventId/results')
+  })
+
+  it('leaves a navigation, or no span, alone', () => {
+    vi.mocked(updateSpanName).mockClear()
+    vi.mocked(getActiveSpan).mockReturnValue({
+      attributes: { 'sentry.op': 'navigation' },
+    } as never)
+    namePageLoad('/event/:eventId/results')
+    vi.mocked(getActiveSpan).mockReturnValue(undefined)
+    namePageLoad('/event/:eventId/results')
+    expect(updateSpanName).not.toHaveBeenCalled()
   })
 
   it.each([

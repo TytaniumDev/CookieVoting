@@ -534,7 +534,10 @@ the free span quota), with web vitals, and Firebase's console warnings and error
 as Sentry logs beside the trace. React Router's skipped view transitions (AbortError) are
 ignored as harmless. Sentry alerts email the owner, production only: a new or returning
 `ux` issue; any `ux` issue 5+ times in an hour; 3+ `ui.wait` spans over 5 s, or 3+ page
-loads with LCP over 6 s, in an hour. They count slow ones rather than use a p75, because
+loads with LCP over 6 s, in an hour. The LCP monitor leaves out results pages, whose timed
+reveal holds the photos back, so their LCP is the reveal (owner decision, 2026-12-14); a
+voter sent on from the event link to the results has their page load renamed to the
+results route (`namePageLoad`) so the monitor can tell. They count slow ones rather than use a p75, because
 outside events an hour often has one visit, and one slow phone shouldn't email anyone
 (2026-12-13). The limits sit above a normal first visit: a new voter's page waits about
 3 s for App Check's reCAPTCHA token before Firebase sends anything, so the event spinner
