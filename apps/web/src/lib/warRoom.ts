@@ -7,7 +7,7 @@ import { app, db, emulatorHost, usingEmulators } from './firebase.ts'
 let functions: Promise<Functions> | null = null
 
 /** The Functions SDK, loaded on first use so it stays out of the voter's first download. */
-function loadFunctions(): Promise<Functions> {
+export function loadFunctions(): Promise<Functions> {
   functions ??= import('firebase/functions').then(({ connectFunctionsEmulator, getFunctions }) => {
     const instance = getFunctions(app, 'us-west1')
     if (usingEmulators) connectFunctionsEmulator(instance, emulatorHost, 5001)

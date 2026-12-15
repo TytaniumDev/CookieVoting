@@ -1329,3 +1329,14 @@ Adding admins needs no owner step: see SETUP.md §9.
   (steps, tags, pop-ups, results, errors). Jokes and scenes (oven, "Nom nom") stay.
 - Code, Firestore fields and URLs (`bakers`, `?step=bakers`, `bakerId`) keep the old name on
   purpose. Write new user-facing copy with "artist", never "baker" or anything about taste.
+
+### Session: delete event (2026-12-15)
+
+- Owner couldn't remove a test event. Added a trash can beside the pencil on each dashboard
+  card; it opens a `ConfirmDialog` (danger) before deleting.
+- Rules forbid clients deleting ballots and results, so the page deletes the plate photo
+  files, then calls the `deleteEvent` callable (admin-checked, `recursiveDelete` with the
+  Admin SDK). `recomputeResults` now skips (`skipped-no-event`) when the event is gone so the
+  deletion's own triggers don't recreate `results/live`.
+- Tests: `DeleteButton`/`EventCard` stories, `results.emulator.test.ts`, E2E `admin.spec.ts`.
+- Owner step: none, but the new function deploys with the next CI deploy to `main`.

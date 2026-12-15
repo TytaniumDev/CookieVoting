@@ -925,6 +925,16 @@ keep event data 2 to 14 months on their free plans.
   release, so earlier events show the empty state.
 - **Reads.** The page reads the records once (`getDocs`) rather than listening.
 
+### Deleting an event (admin)
+
+The dashboard's trash can asks for confirmation, then `deleteEvent` (`lib/mutations.ts`)
+deletes the plate photo files from Storage (admins may) and calls the `deleteEvent`
+callable. The callable checks the caller is a verified admin, deletes the event document
+first, then `recursiveDelete`s everything under it. Clients can't do this themselves
+because the rules forbid deleting ballots and results. Deleting the event first makes
+`recomputeResults` skip (`skipped-no-event`), so trigger runs from the deletions don't
+recreate `results/live`. Bakers (the global roster) stay.
+
 ### War room (admin)
 
 `/admin/events/:id/war-room` shows Ballots in (`results/live.ballotCount`), Voting now

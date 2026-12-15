@@ -89,6 +89,26 @@ test('an admin renames an event from the dashboard and from its page', async ({
   await expect(page.getByRole('link', { name: new RegExp(dashboardName) })).toBeVisible()
 })
 
+test('an admin deletes an event after confirming', async ({ page }, testInfo) => {
+  const eventName = `E2E Delete ${testInfo.project.name} ${Date.now()}`
+  await signInAs(page, 'admin@example.com')
+  await page.getByRole('link', { name: 'New event' }).click()
+  await page.getByLabel('Event name').fill(eventName)
+  await page.getByRole('button', { name: 'Create event' }).click()
+  await expect(page.getByRole('heading', { name: eventName })).toBeVisible()
+  await page.getByRole('link', { name: 'Cookie Voting' }).click()
+
+  // Cancelling keeps it.
+  await page.getByRole('button', { name: `Delete ${eventName}` }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('link', { name: new RegExp(eventName) })).toBeVisible()
+
+  // Confirming removes it.
+  await page.getByRole('button', { name: `Delete ${eventName}` }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete event' }).click()
+  await expect(page.getByRole('link', { name: new RegExp(eventName) })).toBeHidden()
+})
+
 test('removing a baker whose cookies are tagged asks first', async ({ page }) => {
   await signInAs(page, 'admin@example.com')
   // The address admins might type lands on their events.

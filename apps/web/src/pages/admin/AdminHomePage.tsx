@@ -17,6 +17,7 @@ import {
   type Event,
 } from '../../lib/data.ts'
 import { voterUrl } from '../../lib/links.ts'
+import { useDeleteEvent } from './useDeleteEvent.tsx'
 import { useRenameEvent } from './useRenameEvent.tsx'
 import { StageControl } from './StageControl.tsx'
 
@@ -26,6 +27,7 @@ function EventRow({ event }: { event: Event }) {
   const plates = useEventPlates(event.id, categories)
   const setup = useSetup(event.id)
   const rename = useRenameEvent(event)
+  const remove = useDeleteEvent(event)
   const progress =
     categories.status === 'ready' && plates.status === 'ready' && setup.status === 'ready'
       ? setupProgress({
@@ -44,11 +46,13 @@ function EventRow({ event }: { event: Event }) {
         to={`/admin/events/${event.id}`}
         currentStep={progress?.current ? SETUP_STEP_LABELS[progress.current] : null}
         onRename={rename.open}
+        onDelete={remove.open}
       >
         {event.status !== 'setup' && <LiveControls event={event} />}
       </EventCard>
       {/* Beside the card, not in it: a child would give a setup card an empty footer. */}
       {rename.dialog}
+      {remove.dialog}
     </>
   )
 }
