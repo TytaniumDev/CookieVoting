@@ -3,6 +3,7 @@ import { paths, type ResultsDoc, type WhoMadeWhatDoc } from '@cookie-voting/shar
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { deleteEventData, isAdminCaller } from '../src/deleteEvent.ts'
 import { recomputeResults } from '../src/recomputeResults.ts'
 
 const PROJECT_ID = 'demo-cookie-voting'
@@ -169,5 +170,33 @@ describe('recomputeResults', () => {
     })
     expect(await recomputeResults(db, eventId)).toBe('skipped-stale')
     expect((await readResults())?.ballotCount).toBe(99)
+  })
+})
+
+describe('deleteEventData', () => {
+  it('removes the event and everything under it, and results stay gone', async () => {
+    await castBallot('v1', ['c1', 'c2', 'c3'])
+    await recomputeResults(db, eventId)
+    expect((await readResults())?.ballotCount).toBe(1)
+
+    await deleteEventData(db, eventId)
+
+    expect((await db.doc(paths.event(eventId)).get()).exists).toBe(false)
+    for (const collection of [paths.categories, paths.plates, paths.ballots]) {
+      expect((await db.collection(collection(eventId)).get()).empty).toBe(true)
+    }
+    expect(await readResults()).toBeUndefined()
+    expect(await recomputeResults(db, eventId)).toBe('skipped-no-event')
+    expect(await readResults()).toBeUndefined()
+  })
+})
+
+describe('isAdminCaller', () => {
+  it('needs a verified email on the admin list', async () => {
+    await db.doc(paths.admin('boss@example.com')).set({ addedAt: Timestamp.now() })
+    expect(await isAdminCaller(db, 'Boss@Example.com', true)).toBe(true)
+    expect(await isAdminCaller(db, 'boss@example.com', false)).toBe(false)
+    expect(await isAdminCaller(db, 'other@example.com', true)).toBe(false)
+    expect(await isAdminCaller(db, undefined, true)).toBe(false)
   })
 })

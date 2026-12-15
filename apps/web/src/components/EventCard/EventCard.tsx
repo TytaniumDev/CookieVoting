@@ -2,6 +2,7 @@ import type { EventStatus } from '@cookie-voting/shared'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Badge, type BadgeTone } from '../Badge/Badge.tsx'
+import { DeleteButton } from '../DeleteButton/DeleteButton.tsx'
 import { RenameButton } from '../RenameDialog/RenameButton.tsx'
 
 export interface EventCardProps {
@@ -14,6 +15,8 @@ export interface EventCardProps {
   currentStep?: string | null
   /** Shows a pencil beside the link that calls this, to open a rename pop-up. */
   onRename?: () => void
+  /** Shows a trash can beside the pencil that calls this, to open a delete confirmation. */
+  onDelete?: () => void
   /** Live controls under the link, e.g. the ballot count and voter link while voting. */
   children?: ReactNode
 }
@@ -35,6 +38,7 @@ export function EventCard({
   to,
   currentStep,
   onRename,
+  onDelete,
   children,
 }: EventCardProps) {
   const { label, tone } = statusLabels[status]
@@ -42,7 +46,7 @@ export function EventCard({
     <div className="rounded-card border border-border bg-surface shadow-card transition-shadow has-[a:hover]:shadow-raised">
       {/* The pencil sits beside the link, not in it: a button can't go inside a link. */}
       <div className="flex items-start">
-        <Link to={to} className={`block min-w-0 flex-1 p-4 ${onRename ? 'pr-2' : ''}`}>
+        <Link to={to} className={`block min-w-0 flex-1 p-4 ${onRename || onDelete ? 'pr-2' : ''}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl">{name}</h2>
             <Badge tone={tone}>{label}</Badge>
@@ -53,7 +57,14 @@ export function EventCard({
           </p>
         </Link>
         {onRename && (
-          <RenameButton aria-label={`Rename ${name}`} onClick={onRename} className="mt-2 mr-2" />
+          <RenameButton
+            aria-label={`Rename ${name}`}
+            onClick={onRename}
+            className={`mt-2 ${onDelete ? '' : 'mr-2'}`}
+          />
+        )}
+        {onDelete && (
+          <DeleteButton aria-label={`Delete ${name}`} onClick={onDelete} className="mt-2 mr-2" />
         )}
       </div>
       {children && <div className="border-t border-border p-4">{children}</div>}

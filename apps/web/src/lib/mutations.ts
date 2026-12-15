@@ -36,6 +36,7 @@ import {
 import type { Plate } from './data.ts'
 import { db } from './firebase.ts'
 import { deletePlatePhoto } from './storage.ts'
+import { loadFunctions } from './warRoom.ts'
 
 type NewDoc<T> = { [K in keyof T]: T[K] | FieldValue }
 
@@ -93,6 +94,21 @@ export async function renameEvent(eventId: string, name: string): Promise<void> 
     name: name.trim(),
     updatedAt: serverTimestamp(),
   })
+}
+
+/**
+ * Deletes an event for good: first its photo files, then (through the `deleteEvent`
+ * function, since the rules keep ballots and results out of clients' reach) everything
+ * stored under it. Bakers stay on the global roster.
+ */
+export async function deleteEvent(eventId: string): Promise<void> {
+  const plates = await getDocs(collection(db, paths.plates(eventId)))
+  await Promise.all(plates.docs.map((d) => deletePlatePhoto((d.data() as PlateDoc).photo)))
+  const [{ httpsCallable }, functions] = await Promise.all([
+    import('firebase/functions'),
+    loadFunctions(),
+  ])
+  await httpsCallable(functions, 'deleteEvent')({ eventId })
 }
 
 export async function addBakerToEvent(eventId: string, bakerId: string): Promise<void> {

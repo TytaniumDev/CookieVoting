@@ -69,3 +69,13 @@ export const Renameable: Story = {
     await expect(args.onRename).toHaveBeenCalled()
   },
 }
+
+/** The pencil and trash can sit side by side; the trash can asks to delete. */
+export const WithRenameAndDelete: Story = {
+  args: { onRename: fn(), onDelete: fn() },
+  play: async ({ canvas, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^delete /i }))
+    await expect(args.onDelete).toHaveBeenCalled()
+    await expect(canvas.getByRole('button', { name: /^rename /i })).toBeVisible()
+  },
+}
