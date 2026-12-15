@@ -15,7 +15,7 @@ import { buildTallyInput } from './tallyInput.ts'
 
 type StoredResults = ResultsDoc<Timestamp>
 
-export type RecomputeOutcome = 'written' | 'skipped-stale'
+export type RecomputeOutcome = 'written' | 'skipped-stale' | 'skipped-no-event'
 
 /**
  * Recomputes `events/{eventId}/results/live` from scratch, and beside it
@@ -70,7 +70,13 @@ export async function recomputeResults(db: Firestore, eventId: string): Promise<
   const whoMadeWhatRef = db.doc(paths.whoMadeWhat(eventId))
 
   return db.runTransaction(async (tx) => {
-    const existing = (await tx.get(resultsRef)).data() as StoredResults | undefined
+    const [eventSnap, resultsSnap] = await Promise.all([
+      tx.get(db.doc(paths.event(eventId))),
+      tx.get(resultsRef),
+    ])
+    // The event was deleted while its triggers were still running: don't bring it back.
+    if (!eventSnap.exists) return 'skipped-no-event'
+    const existing = resultsSnap.data() as StoredResults | undefined
     // Timestamp.valueOf() is a lexicographically sortable string with nanosecond precision.
     if (existing && existing.sourceReadTime.valueOf() > readTime.valueOf()) {
       return 'skipped-stale'

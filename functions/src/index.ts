@@ -5,6 +5,7 @@ import { setGlobalOptions } from 'firebase-functions/v2'
 import { logger } from 'firebase-functions'
 import { onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore'
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https'
+import { deleteEventData, isAdminCaller } from './deleteEvent.ts'
 import { recomputeResults } from './recomputeResults.ts'
 import { addViewer, clientIp, lookupLocation, recordVotePin } from './votePins.ts'
 
@@ -92,4 +93,25 @@ export const joinWarRoom = onCall(async (request) => {
   if (viewerId === null) throw new HttpsError('not-found', 'No such event.')
   logger.info('joinWarRoom', { eventId, located: location !== null })
   return { viewerId }
+})
+
+/**
+ * An admin deletes an event for good: the event, its categories, photos' records, setup,
+ * ballots, results and stats. Clients can't delete ballots or results themselves (the
+ * rules forbid it), so this does it with the Admin SDK. Photo files are removed by the
+ * admin's page before it calls this.
+ */
+export const deleteEvent = onCall(async (request) => {
+  const { token } = request.auth ?? {}
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.')
+  if (!(await isAdminCaller(getFirestore(), token?.email, token?.email_verified))) {
+    throw new HttpsError('permission-denied', 'Only admins can delete events.')
+  }
+  const eventId: unknown = (request.data as { eventId?: unknown } | null)?.eventId
+  if (typeof eventId !== 'string' || !/^[\w-]{1,128}$/.test(eventId)) {
+    throw new HttpsError('invalid-argument', 'eventId is required.')
+  }
+  await deleteEventData(getFirestore(), eventId)
+  logger.info('deleteEvent', { eventId })
+  return { deleted: true }
 })
