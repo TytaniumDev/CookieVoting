@@ -1,5 +1,10 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app'
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check'
+import {
+  getToken,
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+  type AppCheck,
+} from 'firebase/app-check'
 import {
   browserLocalPersistence,
   connectAuthEmulator,
@@ -59,11 +64,33 @@ export const app = initializeApp(config)
 
 const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY
 // Before any other service sends a request, so the first one already carries a token.
-if (!usingEmulators && recaptchaSiteKey) {
-  initializeAppCheck(app, {
-    provider: new ReCaptchaEnterpriseProvider(recaptchaSiteKey),
-    isTokenAutoRefreshEnabled: true,
-  })
+const appCheck: AppCheck | null =
+  !usingEmulators && recaptchaSiteKey
+    ? initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(recaptchaSiteKey),
+        isTokenAutoRefreshEnabled: true,
+      })
+    : null
+
+let renewing: Promise<void> | null = null
+
+/**
+ * Asks App Check for a token again, if it has none. When reCAPTCHA fails to load (a dropped
+ * connection, say), App Check has no token, Firestore sends a placeholder, and enforced App
+ * Check turns down even public reads as "permission denied" (Sentry COOKIE-VOTING-J/K/M,
+ * 2026-12-14: an iPhone's results page). App Check itself only tries again 30 s later.
+ * Once a token comes, Firestore reopens its connection with it, so a listener started
+ * after this resolves can be let through. Resolves either way; calls at once share one try.
+ */
+export function renewAppCheck(): Promise<void> {
+  if (!appCheck) return Promise.resolve()
+  renewing ??= getToken(appCheck)
+    .then(() => undefined)
+    .catch(() => undefined)
+    .finally(() => {
+      renewing = null
+    })
+  return renewing
 }
 
 // initializeAuth rather than getAuth leaves out the popup/redirect code voters never use.

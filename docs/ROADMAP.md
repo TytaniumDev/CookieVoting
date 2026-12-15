@@ -1350,3 +1350,15 @@ Adding admins needs no owner step: see SETUP.md §9.
   by themselves (`labelNewCookies` removed; `relabelCookie`, `labelQuestion`,
   `setCookieLabel`).
 - Tests: `formsImport.test.ts`, stories `CookieMenu/ImportedPhoto*`, E2E `import.spec.ts`.
+
+### Session — 2026-12-15 (results page denied without an App Check token)
+
+- Sentry COOKIE-VOTING-J/K/M (2026-12-14, one iPhone visit): the results page's event,
+  categories and plates listeners were all "permission denied", though the rules let anyone
+  read them. Both reCAPTCHA requests had failed, so App Check had no token and enforced App
+  Check turned the reads down; the page showed "Something went wrong". App Check only tries
+  again after 30 s, by which time the listeners had ended.
+- `renewAppCheck()` (`lib/firebase.ts`) asks App Check for a token again; Firestore reopens
+  its connection once one comes. `retryDenied` takes a `beforeRetry` step, and `data.ts`
+  retries the voter pages' listeners with it (`retried`).
+- Tests: `retryDenied.test.ts`. Not tested end to end: the emulators have no App Check.

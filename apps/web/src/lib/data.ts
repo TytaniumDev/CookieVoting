@@ -34,7 +34,7 @@ import {
   type WithFieldValue,
 } from 'firebase/firestore'
 import { useMemo, useState } from 'react'
-import { db } from './firebase.ts'
+import { db, renewAppCheck } from './firebase.ts'
 import { retryDenied } from './retryDenied.ts'
 import { useSubscription, type Subscribe, type Subscription } from './useSubscription.ts'
 
@@ -136,19 +136,27 @@ function watchQuery<T>(q: Query<T>): Subscribe<T[]> {
     onSnapshot(q, (snapshot) => onData(snapshot.docs.map((d) => d.data())), onError)
 }
 
+/**
+ * A listener that Firestore turned down is tried again after getting a new App Check token,
+ * since a page with no token is denied even public reads (see `renewAppCheck`).
+ */
+function retried<T>(subscribe: Subscribe<T>): Subscribe<T> {
+  return retryDenied(subscribe, 3, 1000, renewAppCheck)
+}
+
 /** All events, newest first (admin dashboard). */
 export function useEvents(): Subscription<Event[]> {
   return useSubscription(watchQuery(query(refs.events(), orderBy('createdAt', 'desc'))), 'events')
 }
 
 export function useEvent(eventId: string): Subscription<Event | null> {
-  return useSubscription(watchDoc(refs.event(eventId)), `event/${eventId}`)
+  return useSubscription(retried(watchDoc(refs.event(eventId))), `event/${eventId}`)
 }
 
 /** An event's categories in display order: the normal ones, then the bonus ones. */
 export function useCategories(eventId: string): Subscription<Category[]> {
   const categories = useSubscription(
-    watchQuery(query(refs.categories(eventId), orderBy('order'))),
+    retried(watchQuery(query(refs.categories(eventId), orderBy('order')))),
     `categories/${eventId}`,
   )
   return useMemo(
@@ -163,7 +171,7 @@ export function useCategories(eventId: string): Subscription<Category[]> {
 /** An event's plate photos in upload order. */
 export function usePlates(eventId: string): Subscription<Plate[]> {
   return useSubscription(
-    watchQuery(query(refs.plates(eventId), orderBy('order'))),
+    retried(watchQuery(query(refs.plates(eventId), orderBy('order')))),
     `plates/${eventId}`,
   )
 }
@@ -226,7 +234,7 @@ export function useBallot(eventId: string, uid: string | null): Subscription<Bal
   return useSubscription(
     uid === null
       ? null
-      : retryDenied(watchSavedDoc(refs.ballot(eventId, uid) as DocumentReference<Ballot>)),
+      : retried(watchSavedDoc(refs.ballot(eventId, uid) as DocumentReference<Ballot>)),
     `ballot/${eventId}/${uid}`,
   )
 }
@@ -237,7 +245,9 @@ export function useBallot(eventId: string, uid: string | null): Subscription<Bal
  */
 export function useResults(eventId: string | null): Subscription<Results | null> {
   return useSubscription(
-    eventId === null ? null : watchDoc(refs.results(eventId) as DocumentReference<Results>),
+    eventId === null
+      ? null
+      : retried(watchDoc(refs.results(eventId) as DocumentReference<Results>)),
     `results/${eventId}`,
   )
 }
@@ -248,7 +258,9 @@ export function useResults(eventId: string | null): Subscription<Results | null>
  */
 export function useWhoMadeWhat(eventId: string | null): Subscription<WhoMadeWhat | null> {
   return useSubscription(
-    eventId === null ? null : watchDoc(refs.whoMadeWhat(eventId) as DocumentReference<WhoMadeWhat>),
+    eventId === null
+      ? null
+      : retried(watchDoc(refs.whoMadeWhat(eventId) as DocumentReference<WhoMadeWhat>)),
     `whoMadeWhat/${eventId}`,
   )
 }
