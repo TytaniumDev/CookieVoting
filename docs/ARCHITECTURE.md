@@ -643,7 +643,7 @@ would need. A CI job beside the deploy applies it with `gcloud storage buckets u
 The plate editor shows the photo with cookie boxes overlaid:
 
 - **Tap-to-select (primary):** tap a cookie and a segmentation model running in
-  the browser returns a mask, which becomes a tight bounding box. See
+  the browser returns a mask, which becomes a bounding box padded 12 px (as shown on screen) on every side. See
   [Tap-to-select](#tap-to-select) for the model and how it was chosen.
 - **Manual:** a tap that tap-to-select can't box (or any tap while it loads or
   if it's unavailable) adds a box there, square on screen, to fit with the corner

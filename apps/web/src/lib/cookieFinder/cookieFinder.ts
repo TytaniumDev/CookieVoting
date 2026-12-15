@@ -6,7 +6,7 @@ import type { Box, Point } from '@cookie-voting/shared'
 // storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/.
 // Served from this site so it's cached like any other asset and tests need no network.
 import modelAssetPath from './magic_touch.tflite?url'
-import { cropAround, fromCrop, maskToBox } from './maskToBox.ts'
+import { cropAround, fromCrop, maskToBox, padBox } from './maskToBox.ts'
 
 /**
  * Tap-to-select (ARCHITECTURE.md → Tap-to-select): MediaPipe's Interactive Segmenter
@@ -20,6 +20,8 @@ const INPUT_SIZE = 512
  * model split from its base is boxed whole (ARCHITECTURE.md → Tap-to-select).
  */
 const GAP = 6
+/** Padding added to every side of a found box, in pixels as the photo is shown on screen. */
+const PAD = 12
 
 export interface CookieFinder {
   /** The box of the cookie at `point` (normalised to the photo), or null if none. */
@@ -66,7 +68,11 @@ export async function createCookieFinder(): Promise<CookieFinder> {
         const mask = result.confidenceMasks?.at(-1)
         if (!mask) return null
         const box = maskToBox(mask.getAsFloat32Array(), mask.width, mask.height, tap, 0.5, GAP)
-        return box && fromCrop(box, crop, size)
+        if (!box) return null
+        // Pad in on-screen pixels (the photo's unzoomed size), not photo pixels.
+        const shown =
+          photo.clientWidth > 0 ? { width: photo.clientWidth, height: photo.clientHeight } : size
+        return padBox(fromCrop(box, crop, size), PAD, shown)
       } finally {
         for (const mask of result.confidenceMasks ?? []) mask.close()
       }
