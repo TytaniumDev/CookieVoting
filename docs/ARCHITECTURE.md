@@ -569,8 +569,11 @@ runs 4–4.5 s and LCP lands near 6 s, while a return visit with a cached token 
 0.5 s. `index.html` preconnects to the reCAPTCHA, App Check and Firestore hosts to trim
 the connection setup; the rest is reCAPTCHA's own scoring (owner decision, 2026-12-13:
 keep App Check enforced and alert only past these limits). The project's older "high priority issues" alert skips `ux` and metric
-issues, so each problem sends one email, not two. The voter's ballot listener retries a
-denied read (`retryDenied`): one came just after a voter's anonymous account changed.
+issues, so each problem sends one email, not two. The voter page's listeners (event,
+categories, plates, ballot, results, who made what) retry a denied read (`retryDenied`),
+first asking App Check for a token again (`renewAppCheck`). One came just after a voter's
+anonymous account changed; another when reCAPTCHA failed to load, App Check had no token,
+and enforced App Check turned down even the public reads (2026-12-14).
 
 **Feedback** (owner decision, 2026-12-13): no in-app feedback button. The 💬 _Feedback_
 button (Sentry's feedback form plus a session replay, added 2026-10-15) was removed, with
