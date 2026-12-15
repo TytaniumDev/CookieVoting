@@ -328,8 +328,16 @@ test('tapping each cookie boxes it', async ({ page }, testInfo) => {
       }
     }),
   )
+  // Found boxes carry 12 px of padding on every side, so compare against the label grown the same way.
+  const pad = { x: 12 / rect.width, y: 12 / rect.height }
   for (const { box } of truth.cookies) {
-    expect(Math.max(...found.map((f) => iou(f, box)))).toBeGreaterThanOrEqual(0.8)
+    const padded = {
+      x: box.x - pad.x,
+      y: box.y - pad.y,
+      width: box.width + 2 * pad.x,
+      height: box.height + 2 * pad.y,
+    }
+    expect(Math.max(...found.map((f) => iou(f, padded)))).toBeGreaterThanOrEqual(0.8)
   }
 })
 
