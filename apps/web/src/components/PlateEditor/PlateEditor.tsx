@@ -559,6 +559,8 @@ export function PlateEditor({
           width: `min(100%, calc(${maxHeight === null ? '65dvh' : `${maxHeight}px`} * ${photo.width / photo.height}))`,
         }}
       >
+        {/* Above the photo, never over it: nothing covers a cookie. */}
+        {banner && <div className="mb-2 flex justify-center">{banner}</div>}
         <div
           ref={viewportRef}
           role="group"
@@ -666,16 +668,8 @@ export function PlateEditor({
             )}
           </div>
         </div>
-        {banner && (
-          <div className="pointer-events-none absolute inset-x-2 top-2 z-20 flex justify-center">
-            {banner}
-          </div>
-        )}
-        {/* Over the photo, so hints cost no height; screen readers hear each change. */}
-        <p
-          aria-live="polite"
-          className={`pointer-events-none absolute inset-x-2 bottom-2 flex ${hint ? '' : 'sr-only'}`}
-        >
+        {/* Below the photo, never over it; screen readers hear each change. */}
+        <p aria-live="polite" className={`mt-2 flex justify-center ${hint ? '' : 'sr-only'}`}>
           {hint && (
             <span className="flex items-center gap-2 rounded-control bg-surface/90 px-2 py-1 text-sm text-ink shadow-card">
               {(finding || (!notice && tapToSelect?.status === 'loading')) && (
