@@ -1340,3 +1340,13 @@ Adding admins needs no owner step: see SETUP.md §9.
   deletion's own triggers don't recreate `results/live`.
 - Tests: `DeleteButton`/`EventCard` stories, `results.emulator.test.ts`, E2E `admin.spec.ts`.
 - Owner step: none, but the new function deploys with the next CI deploy to `main`.
+
+### Session — 2026-12-15 (letter picker on imported photos)
+
+- The 2023–2025 events are live (imported 2026-12-14 through the owner's Chrome). Labels
+  that followed box order landed on the wrong cookies, so the owner asked for a picker: on
+  an imported photo each cookie's menu asks "Which letter?" / "Which number?" first, then
+  the artist. Picking a label another cookie has swaps them. New boxes no longer get a label
+  by themselves (`labelNewCookies` removed; `relabelCookie`, `labelQuestion`,
+  `setCookieLabel`).
+- Tests: `formsImport.test.ts`, stories `CookieMenu/ImportedPhoto*`, E2E `import.spec.ts`.

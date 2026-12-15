@@ -883,8 +883,10 @@ favourite per photo. A one-off (owner: only 2023–2025 need it): a session turn
 and its responses into an import file (`PastEventImport`, kept out of the repo because it
 holds votes); the admin page `/admin/import` makes a `closed` event from it, dated when it was
 held, with a category and a plate per question and the responses in `private/import`. The
-admin then boxes each photo's cookies in label order (each new box takes the next free
-label, `labelNewCookies`) and tags bakers as usual. The tally adds one ballot per response
+admin then boxes each photo's cookies and picks, from each cookie's menu, the label
+written by it (owner, 2026-12-15: the old cookies weren't in artist order, so labels can't
+follow box order); a label already on another cookie swaps (`relabelCookie`). Artists are
+tagged as usual. The tally adds one ballot per response
 (`importedBallots`): each pick is a 1st place for the cookie with that label, so the winners
 match the form's, and picks of cookies not boxed yet wait until they are.
 

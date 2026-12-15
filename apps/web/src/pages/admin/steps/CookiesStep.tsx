@@ -1,6 +1,6 @@
 import {
   cookieBakers,
-  labelNewCookies,
+  labelQuestion,
   plateName,
   type Cookie,
   type EventPlate,
@@ -36,6 +36,7 @@ import {
   assignCategory,
   deletePlate,
   saveCookies,
+  setCookieLabel,
   setPlateBaker,
   setPlateCategory,
 } from '../../../lib/mutations.ts'
@@ -233,7 +234,10 @@ export function CookiesStep({
         tagging.asksBaker && baker,
         tagging.asksCategory && category,
       ].filter((part): part is string => !!part)
+      const needsLabel = plate.formLabels !== undefined && !plate.cookieLabels?.[cookie.id]
       const needs = [
+        needsLabel &&
+          (labelQuestion(plate.formLabels!) === 'Which number?' ? 'a number' : 'a letter'),
         askBaker && !baker && 'an artist',
         askCategory && !category && 'a category',
       ].filter((part): part is string => !!part)
@@ -241,7 +245,14 @@ export function CookiesStep({
         name: shown.join(' · '),
         ...(needs.length > 0 && {
           needs: `needs ${needs.join(' and ')}`,
-          prompt: needs.length === 2 ? 'Tap to tag' : !baker ? 'Who made this?' : 'Which category?',
+          prompt:
+            needs.length > 1
+              ? 'Tap to tag'
+              : needsLabel
+                ? labelQuestion(plate.formLabels!)
+                : !baker
+                  ? 'Who made this?'
+                  : 'Which category?',
         }),
       }
       return [cookie.id, tag]
@@ -302,10 +313,6 @@ export function CookiesStep({
   const whose = tagging.baker ? `${bakerName.get(tagging.baker)}’s ` : ''
   const which = askCategory && tagging.category ? `${categoryName.get(tagging.category)} ` : ''
   const nextUp = (askBaker && tagging.baker) || (askCategory && tagging.category)
-  // On a photo imported from a Google Form, cookies are boxed in the order of its labels.
-  const nextLabel = plate.formLabels
-    ? labelNewCookies(plate.formLabels, plate.cookieLabels ?? {}, ['next']).next
-    : undefined
   const allTagged = plate.cookies.length > 0 && noBaker === 0 && noCategory === 0
   const banner =
     roster.length === 0 ||
@@ -327,7 +334,7 @@ export function CookiesStep({
         }`}
       >
         <span aria-hidden="true">👆 </span>Tap {whose}
-        {which}cookie{nextLabel && ` ${nextLabel}`}
+        {which}cookie
       </p>
     ) : (askBaker || askCategory) && plate.cookies.length > 0 ? (
       <p className="rounded-full bg-success px-4 py-1.5 font-bold text-on-success shadow-raised">
@@ -342,46 +349,74 @@ export function CookiesStep({
     const bakerOf = allBakers[cookie.id]
     const categoryOf = plate.cookieCategories[cookie.id]
     const choices: CookieMenuChoice[] = []
-    // On a mixed photo the menu stays open until the cookie has both.
-    const closeIfDone = (hasBoth: boolean) => (hasBoth || choices.length === 1) && close()
+    // With several things to pick, the menu stays open until the cookie has them all.
+    const closeIfDone = (answered: CookieMenuChoice) =>
+      choices.every((c) => c === answered || c.value !== null) && close()
+    if (plate.formLabels) {
+      // An imported photo: the label written by this cookie ties it to its old votes.
+      const labels = plate.cookieLabels ?? {}
+      const choice: CookieMenuChoice = {
+        question: labelQuestion(plate.formLabels),
+        options: plate.formLabels.map((label) => ({
+          id: label,
+          name: label,
+          count: Object.entries(labels).some(([id, l]) => id !== cookie.id && l === label)
+            ? 1
+            : undefined,
+        })),
+        caption: '✓ On another cookie: they swap',
+        value: labels[cookie.id] ?? null,
+        onChange: (label) => {
+          void run(() => setCookieLabel(eventId, plate.id, cookie.id, label))
+          closeIfDone(choice)
+        },
+        empty: '',
+        tone: 'label',
+      }
+      choices.push(choice)
+    }
     if (tagging.asksBaker) {
-      choices.push({
+      const choice: CookieMenuChoice = {
         question: 'Who made it?',
         options: roster,
         value: bakerName.has(bakerOf ?? '') ? bakerOf! : null,
         onChange: (id) => {
           tagBaker(cookie.id, id)
-          closeIfDone(categoryName.has(categoryOf ?? ''))
+          closeIfDone(choice)
         },
         empty: 'Add artists to the event first.',
         tone: 'baker',
-      })
+      }
+      choices.push(choice)
     }
     if (tagging.asksCategory) {
       // Ticks show the categories this cookie's baker already has a cookie in, anywhere.
       const bakerId = photoBaker ?? (bakerName.has(bakerOf ?? '') ? bakerOf! : null)
       const theirs = bakerId ? categoriesOf(bakerId, cookie.id) : new Map<string, number>()
-      choices.push({
+      const choice: CookieMenuChoice = {
         question: 'Which category?',
         options: categories.map((c) => ({ id: c.id, name: c.name, count: theirs.get(c.id) })),
         caption: bakerId ? `✓ ${bakerName.get(bakerId)} has one already` : undefined,
         value: categoryName.has(categoryOf ?? '') ? categoryOf! : null,
         onChange: (id) => {
           tagCategory(cookie.id, id)
-          closeIfDone(bakerName.has(bakerOf ?? ''))
+          closeIfDone(choice)
         },
         empty: 'Add categories first.',
         tone: 'category',
-      })
+      }
+      choices.push(choice)
     }
     // Boxes show no numbers, so the menu speaks of "this cookie".
     const title = 'This cookie'
     const heading =
       choices.length !== 1
         ? title
-        : tagging.asksBaker
-          ? 'Who made this cookie?'
-          : 'Which category is this cookie?'
+        : plate.formLabels
+          ? labelQuestion(plate.formLabels)
+          : tagging.asksBaker
+            ? 'Who made this cookie?'
+            : 'Which category is this cookie?'
     return (
       <CookieMenu
         title={title}
@@ -514,8 +549,13 @@ export function CookiesStep({
               if (baker !== null) tagBaker(cookie.id, baker)
               // A tapped chip is used up.
               setPicked(null)
-              // A mixed photo, or nothing left to suggest: open its menu so the admin picks.
-              return (askBaker && baker === null) || (askCategory && category === null)
+              // A mixed photo, nothing left to suggest, or an imported photo (which label is
+              // written by it): open its menu so the admin picks.
+              return (
+                plate.formLabels !== undefined ||
+                (askBaker && baker === null) ||
+                (askCategory && category === null)
+              )
             }}
             renderMenu={(cookie, { close, remove }) => menuFor(cookie, close, remove)}
             className="lg:min-w-0 lg:flex-1"

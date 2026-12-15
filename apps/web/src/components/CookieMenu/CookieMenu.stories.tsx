@@ -137,3 +137,40 @@ export const NoBakers: Story = {
     await expect(canvas.getByText('Add artists to the event first.')).toBeVisible()
   },
 }
+
+const labelChoice = (value: string | null, onChange = fn()): CookieMenuChoice => ({
+  question: 'Which letter?',
+  options: ['A', 'B', 'C', 'D'].map((label) => ({
+    id: label,
+    name: label,
+    count: label === 'B' ? 1 : undefined,
+  })),
+  caption: '✓ On another cookie: they swap',
+  value,
+  onChange,
+  empty: '',
+  tone: 'label',
+})
+
+/**
+ * A new box on a photo imported from a Google Form: first which letter is written by it
+ * (B is on another cookie already), then who made it.
+ */
+export const ImportedPhotoLetter: Story = {
+  args: { heading: 'This cookie', choices: [labelChoice(null), bakerChoice(null)] },
+  play: async ({ args, canvas }) => {
+    await expect(canvas.getByRole('group', { name: 'Which letter?' })).toBeVisible()
+    await expect(canvas.getByText('✓ On another cookie: they swap')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: /^B/ }))
+    await expect(args.choices[0]!.onChange).toHaveBeenCalledWith('B')
+  },
+}
+
+/** Its letter picked: it folds into a row with Change, and the artist is asked next. */
+export const ImportedPhotoArtist: Story = {
+  args: { heading: 'This cookie', choices: [labelChoice('C'), bakerChoice(null)] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('group', { name: 'Who made it?' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Change: Which letter? (C)' })).toBeVisible()
+  },
+}

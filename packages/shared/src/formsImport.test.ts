@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { importedBallots, labelNewCookies, parsePastEventImport } from './formsImport.ts'
+import {
+  importedBallots,
+  labelQuestion,
+  parsePastEventImport,
+  relabelCookie,
+} from './formsImport.ts'
 import type { EventPlate } from './plates.ts'
 
 const box = { x: 0, y: 0, width: 0.1, height: 0.1 }
@@ -38,17 +43,24 @@ describe('parsePastEventImport', () => {
   })
 })
 
-describe('labelNewCookies', () => {
-  it('gives new cookies the first free labels, in order', () => {
-    expect(labelNewCookies(['1', '2', '3'], { a: '1' }, ['b', 'c'])).toEqual({ b: '2', c: '3' })
+describe('relabelCookie', () => {
+  it('gives a cookie a free label', () => {
+    expect(relabelCookie({ a: 'A' }, 'b', 'B')).toEqual({ a: 'A', b: 'B' })
   })
 
-  it('reuses a label freed by a deleted cookie', () => {
-    expect(labelNewCookies(['A', 'B', 'C'], { a: 'A', c: 'C' }, ['d'])).toEqual({ d: 'B' })
+  it('swaps labels with the cookie that had it', () => {
+    expect(relabelCookie({ a: 'A', b: 'B' }, 'a', 'B')).toEqual({ a: 'B', b: 'A' })
   })
 
-  it('leaves cookies past the last label without one', () => {
-    expect(labelNewCookies(['A'], { a: 'A' }, ['b'])).toEqual({})
+  it('takes the label off the other cookie when this one had none', () => {
+    expect(relabelCookie({ a: 'A' }, 'b', 'A')).toEqual({ b: 'A' })
+  })
+})
+
+describe('labelQuestion', () => {
+  it('asks for a number when every label is one, else a letter', () => {
+    expect(labelQuestion(['1', '2', '10'])).toBe('Which number?')
+    expect(labelQuestion(['A', 'B'])).toBe('Which letter?')
   })
 })
 

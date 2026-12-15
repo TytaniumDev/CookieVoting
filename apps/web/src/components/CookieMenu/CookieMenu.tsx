@@ -19,8 +19,11 @@ export interface CookieMenuChoice {
   onChange: (id: string) => void
   /** Shown instead of an empty list, e.g. "Add artists to the event first." */
   empty: string
-  /** Bakers are cranberry like their chips; categories are pine like theirs. */
-  tone: 'baker' | 'category'
+  /**
+   * Artists are cranberry like their chips; categories are pine like theirs; an imported
+   * photo's labels (which number or letter is written by the cookie) are gold.
+   */
+  tone: 'baker' | 'category' | 'label'
   /** Explains the ticks under the question, e.g. "✓ Aaron has one already". */
   caption?: string
 }
@@ -45,6 +48,7 @@ export interface CookieMenuProps {
 const marked = {
   baker: 'bg-primary-subtle text-on-primary-subtle',
   category: 'bg-secondary-subtle text-on-secondary-subtle',
+  label: 'bg-accent-subtle text-ink',
 }
 
 /**
