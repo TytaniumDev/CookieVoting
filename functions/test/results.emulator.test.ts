@@ -138,8 +138,7 @@ describe('recomputeResults', () => {
     await castBallot('v1', ['c1', 'c2', 'c3'])
     await recomputeResults(db, eventId)
     const doc = (await db.doc(paths.whoMadeWhat(eventId)).get()).data() as
-      | WhoMadeWhatDoc<Timestamp>
-      | undefined
+      WhoMadeWhatDoc<Timestamp> | undefined
     expect(doc).toMatchObject({
       bakers: { ann: 'Ann', bob: 'Bob' },
       cookieBakers: { c1: 'ann', c2: 'bob', c3: 'bob' },
