@@ -51,17 +51,34 @@ test('an admin imports a past year from a Google Form and tags its cookies', asy
     await page.getByRole('button', { name: new RegExp(`^add ${baker}$`, 'i') }).click()
   }
 
-  // Boxed in the order of the labels on the photo, each cookie takes the next one.
+  // Each new box asks which letter is written by it, in any order: here B, then A.
   await page.getByRole('button', { name: /^cookies/i }).click()
-  await expect(page.getByText('Tap Ann’s cookie A')).toBeVisible()
   const plate = page.getByRole('group', { name: 'Photo 1 plate' })
   await expect(plate.locator('img')).toHaveJSProperty('complete', true)
   await plate.scrollIntoViewIfNeeded()
+  const pickLetter = async (letter: string, tag: string) => {
+    const menu = page.getByRole('dialog', { name: 'This cookie' })
+    await menu
+      .getByRole('group', { name: 'Which letter?' })
+      .getByRole('button', { name: new RegExp(`^${letter}\\b`) })
+      .click()
+    await expect(plate.getByRole('button', { name: tag })).toBeVisible()
+    if (await menu.isVisible()) await page.keyboard.press('Escape')
+  }
   await tapOn(page, plate, [0.23, 0.28])
-  await expect(plate.getByRole('button', { name: 'Cookie 1, A · Ann' })).toBeVisible()
-  await expect(page.getByText('Tap Bob’s cookie B')).toBeVisible()
+  await pickLetter('B', 'Cookie 1, B · Ann')
   await tapOn(page, plate, [0.71, 0.73])
+  await pickLetter('A', 'Cookie 2, A · Bob')
+
+  // Picking a letter another cookie has swaps the two.
+  await plate.getByRole('button', { name: 'Cookie 2, A · Bob' }).click()
+  await page.getByRole('button', { name: 'Change: Which letter? (A)' }).click()
+  await page
+    .getByRole('group', { name: 'Which letter?' })
+    .getByRole('button', { name: /^B/ })
+    .click()
   await expect(plate.getByRole('button', { name: 'Cookie 2, B · Bob' })).toBeVisible()
+  await expect(plate.getByRole('button', { name: 'Cookie 1, A · Ann' })).toBeVisible()
 
   // The imported event is closed, so its results are public: Bob's cookie B won 2 votes.
   await page.goto(`/event/${eventId}/results`)

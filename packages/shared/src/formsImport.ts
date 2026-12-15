@@ -73,24 +73,30 @@ export function parsePastEventImport(value: unknown): PastEventImport {
 }
 
 /**
- * Labels for cookies newly boxed on an imported photo: each takes the first of the photo's
- * labels that no cookie has yet, in the order given. So boxing the cookies in the order of
- * the numbers on the photo labels them to match; deleting a box frees its label for the
- * next one. Cookies past the last label get none.
+ * Gives a cookie on an imported photo the label written by it there (owner, 2026-12-15:
+ * picked from the cookie's menu, since the old photos' cookies weren't in any order). Two
+ * cookies on a photo never share a label: one that already has it takes this cookie's old
+ * label instead, or none.
  */
-export function labelNewCookies(
-  formLabels: readonly string[],
+export function relabelCookie(
   cookieLabels: Readonly<Record<string, string>>,
-  newCookieIds: readonly string[],
+  cookieId: string,
+  label: string,
 ): Record<string, string> {
-  const used = new Set(Object.values(cookieLabels))
-  const free = formLabels.filter((label) => !used.has(label))
-  const labelled: Record<string, string> = {}
-  for (const [index, id] of newCookieIds.entries()) {
-    const label = free[index]
-    if (label !== undefined) labelled[id] = label
+  const next = { ...cookieLabels }
+  const old = next[cookieId]
+  for (const [id, l] of Object.entries(cookieLabels)) {
+    if (id === cookieId || l !== label) continue
+    if (old === undefined) delete next[id]
+    else next[id] = old
   }
-  return labelled
+  next[cookieId] = label
+  return next
+}
+
+/** What the cookie menu asks on an imported photo: its number, or its letter. */
+export function labelQuestion(formLabels: readonly string[]): string {
+  return formLabels.every((label) => /^\d+$/.test(label)) ? 'Which number?' : 'Which letter?'
 }
 
 /**

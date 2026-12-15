@@ -142,8 +142,8 @@ export interface PlateDoc {
   categoryId?: string | null
   /**
    * Set on a photo imported from a past year's Google Form: the labels drawn by its
-   * cookies (1, 2… or A, B…), which the form's votes name. Cookies boxed on it take the
-   * next free label (`labelNewCookies`).
+   * cookies (1, 2… or A, B…), which the form's votes name. The admin picks each cookie's label from its menu
+   * (`relabelCookie`).
    */
   formLabels?: string[]
   /** cookieId -> its label from `formLabels`, on an imported photo. */

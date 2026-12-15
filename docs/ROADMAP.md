@@ -1329,3 +1329,13 @@ Adding admins needs no owner step: see SETUP.md §9.
   (steps, tags, pop-ups, results, errors). Jokes and scenes (oven, "Nom nom") stay.
 - Code, Firestore fields and URLs (`bakers`, `?step=bakers`, `bakerId`) keep the old name on
   purpose. Write new user-facing copy with "artist", never "baker" or anything about taste.
+
+### Session — 2026-12-15 (letter picker on imported photos)
+
+- The 2023–2025 events are live (imported 2026-12-14 through the owner's Chrome). Labels
+  that followed box order landed on the wrong cookies, so the owner asked for a picker: on
+  an imported photo each cookie's menu asks "Which letter?" / "Which number?" first, then
+  the artist. Picking a label another cookie has swaps them. New boxes no longer get a label
+  by themselves (`labelNewCookies` removed; `relabelCookie`, `labelQuestion`,
+  `setCookieLabel`).
+- Tests: `formsImport.test.ts`, stories `CookieMenu/ImportedPhoto*`, E2E `import.spec.ts`.
