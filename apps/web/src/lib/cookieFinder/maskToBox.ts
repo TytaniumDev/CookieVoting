@@ -46,6 +46,24 @@ export function fromCrop(
 }
 
 /**
+ * Grows a normalised box by `px` on every side, where `shown` is the photo's size in the
+ * same pixels as `px`, and keeps it inside the photo. The mask hugs the cookie, so the
+ * tap-to-select box is padded a little to sit comfortably around it.
+ */
+export function padBox(box: Box, px: number, shown: { width: number; height: number }): Box {
+  const dx = px / shown.width
+  const dy = px / shown.height
+  const x = Math.max(0, box.x - dx)
+  const y = Math.max(0, box.y - dy)
+  return {
+    x,
+    y,
+    width: Math.min(1, box.x + box.width + dx) - x,
+    height: Math.min(1, box.y + box.height + dy) - y,
+  }
+}
+
+/**
  * Turns the segmenter's confidence mask into the tapped cookie's box: the connected
  * region above `threshold` that contains the tap (or the nearest one within 3% of the
  * width, for a tap just off an edge). Regions less than `gap` pixels apart count as

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cropAround, fromCrop, maskToBox } from './maskToBox.ts'
+import { cropAround, fromCrop, maskToBox, padBox } from './maskToBox.ts'
 
 /** A width × height mask with the given rectangles (in pixels) set to 1. */
 function mask(width: number, height: number, ...rects: [number, number, number, number][]) {
@@ -97,5 +97,23 @@ describe('cropAround and fromCrop', () => {
       width: 0.25,
       height: 1 / 6,
     })
+  })
+})
+
+describe('padBox', () => {
+  it('grows every side by the same pixels', () => {
+    const box = padBox({ x: 0.4, y: 0.4, width: 0.2, height: 0.2 }, 10, { width: 100, height: 200 })
+    expect(box.x).toBeCloseTo(0.3)
+    expect(box.width).toBeCloseTo(0.4)
+    expect(box.y).toBeCloseTo(0.35)
+    expect(box.height).toBeCloseTo(0.3)
+  })
+  it('stays inside the photo', () => {
+    const box = padBox({ x: 0.01, y: 0.9, width: 0.2, height: 0.1 }, 10, {
+      width: 100,
+      height: 100,
+    })
+    expect(box.x).toBe(0)
+    expect(box.y + box.height).toBeCloseTo(1)
   })
 })
